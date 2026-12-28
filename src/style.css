@@ -714,3 +714,117 @@ progress {
     padding: 0 5px;
   }
 }
+
+header button:first-child {
+  padding: 0 3px;
+  color: #eef2f6;
+}
+.project,
+.intro h1 {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.intro {
+  min-width: 0;
+}
+dialog {
+  background: #161b22;
+  width: min(92vw, 480px);
+  max-height: 88dvh;
+  border: 1px solid #ffffff22;
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: 0 16px 70px #0006;
+  overflow: auto;
+}
+dialog::backdrop {
+  background: #060a10a6;
+}
+dialog fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+dialog .drop {
+  border: 1px dashed #88e8b380;
+  border-radius: 12px;
+  padding: 18px 12px;
+  display: flex;
+  position: relative;
+  cursor: pointer;
+  gap: 8px;
+  align-items: center;
+  margin: 15px 0;
+  color: var(--green);
+}
+dialog .drop input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+dialog .drop:focus-within {
+  outline: 2px solid;
+}
+dialog article {
+  padding: 15px;
+  background: #0f141a;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+dialog canvas {
+  width: 100%;
+  height: auto;
+  margin: 8px 0;
+  cursor: default;
+}
+dialog .primary {
+  color: #12241a;
+  background: var(--green);
+  width: 100%;
+  margin-top: 12px;
+}
+dialog .primary:enabled:hover {
+  color: #11211a;
+  background: #b4ffce;
+}
+dialog form {
+  margin: 14px 0;
+}
+dialog form input {
+  border: 1px solid var(--line);
+  padding: 10px;
+  background: #0f141a;
+  border-radius: 8px;
+  font: inherit;
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+dialog .entry {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 44px;
+  height: auto;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+dialog [role="alert"] {
+  color: #ffae94;
+}
+@media (max-width: 480px) {
+  header button:first-child {
+    padding: 0;
+    gap: 2px;
+  }
+  header strong {
+    font-size: 0;
+    gap: 0;
+  }
+  header .save {
+    margin-left: auto;
+  }
+}

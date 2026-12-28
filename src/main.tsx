@@ -42,6 +42,7 @@ import { label } from "./core/registry";
 import { scene } from "./render/scene";
 import { Inventory } from "./Inventory";
 import { stamp, toggle } from "./core/materials";
+import { Projects } from "./Projects";
 import "./style.css";
 function Tool({
   name,
@@ -69,6 +70,8 @@ function Tool({
   );
 }
 function App({ initial }: { initial: Draft }) {
+  const [library, setLibrary] = useState(false),
+    sample = initial.id === "cabin";
   const [history, setHistory] = useState(() => start(initial.plan)),
     { plan } = history,
     blocks = [...plan.values()],
@@ -149,7 +152,7 @@ function App({ initial }: { initial: Draft }) {
     if (mode === "all") setMode("below");
   }
   useEffect(() => {
-    const s = scene(canvas.current!);
+    const s = scene(canvas.current!, initial.plan, sample);
     api.current = s;
     return () => s.dispose();
   }, []);
@@ -165,6 +168,7 @@ function App({ initial }: { initial: Draft }) {
   }, [plan, y, mode, guide, done, flat, hide, ghost]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if (library) return;
       if (e.key === "Escape") {
         setPalette(false);
         setSelected("");
@@ -195,17 +199,25 @@ function App({ initial }: { initial: Draft }) {
   };
   return (
     <>
+      {library && <Projects close={() => setLibrary(false)} show={show} />}
       <header>
-        <strong>
-          <svg className="logo" viewBox="0 0 32 32" aria-hidden>
-            <path fill="#a3edb7" d="M16 1 31 9 16 17 1 9Z" />
-            <path fill="#69d79a" d="M1 12 14.5 19.5V31L1 23.5Z" />
-            <path fill="#39af81" d="M31 12 17.5 19.5V31L23 28V23L31 18.5Z" />
-          </svg>
-          Plancraft
-        </strong>
+        <Tool
+          name="Projekte"
+          disabled={status === "Speichert …" || status.includes("nicht")}
+          action={() => setLibrary(true)}
+        >
+          <strong>
+            <svg className="logo" viewBox="0 0 32 32" aria-hidden>
+              <path fill="#a3edb7" d="M16 1 31 9 16 17 1 9Z" />
+              <path fill="#69d79a" d="M1 12 14.5 19.5V31L1 23.5Z" />
+              <path fill="#39af81" d="M31 12 17.5 19.5V31L23 28V23L31 18.5Z" />
+            </svg>
+            Plancraft
+          </strong>
+          ⌄
+        </Tool>
         <span className="crumb">/</span>
-        <span className="project">Waldhütte</span>
+        <span className="project">{initial.name}</span>
         <div className="spacer" />
         <span
           aria-label="Speicherstatus"
@@ -361,8 +373,8 @@ function App({ initial }: { initial: Draft }) {
                       {selection.y} / {selection.z}
                       {guide && (
                         <small>
-                          Welt: {selection.x} / {64 + selection.y} /{" "}
-                          {selection.z}
+                          Planwelt: {selection.x} /{" "}
+                          {(sample ? 64 : 0) + selection.y} / {selection.z}
                         </small>
                       )}
                       <small>
@@ -535,7 +547,7 @@ function App({ initial }: { initial: Draft }) {
                 value={y}
                 onChange={(e) => change(+e.target.value)}
               />
-              <output>Y {64 + y}</output>
+              <output>Y {(sample ? 64 : 0) + y}</output>
               <Tool
                 name="Nächster Layer"
                 disabled={y === max.y}
@@ -569,13 +581,16 @@ function App({ initial }: { initial: Draft }) {
             <div className="intro">
               <div className="row">
                 <span className="eyebrow">
-                  <MountainSnow /> BEISPIELPROJEKT
+                  <MountainSnow />{" "}
+                  {sample
+                    ? "BEISPIELPROJEKT"
+                    : (initial.source?.format ?? "LOKALES PROJEKT")}
                 </span>
                 <Tool name="Schließen" action={() => setOpen(false)}>
                   <X />
                 </Tool>
               </div>
-              <h1>Waldhütte</h1>
+              <h1>{initial.name}</h1>
               <div className="meta">
                 {max.x - min.x + 1} × {max.y - min.y + 1} × {max.z - min.z + 1}{" "}
                 <small> X / Y / Z</small>
@@ -613,8 +628,12 @@ function App({ initial }: { initial: Draft }) {
   );
 }
 const root = createRoot(document.getElementById("root")!);
+let sequence = 0;
+function show(draft: Draft) {
+  root.render(<App key={++sequence} initial={draft} />);
+}
 load()
-  .then((initial) => root.render(<App initial={initial} />))
+  .then(show)
   .catch(() =>
     root.render(
       <p role="alert">

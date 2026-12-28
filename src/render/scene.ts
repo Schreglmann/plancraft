@@ -1,9 +1,25 @@
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import type { Block, Plan } from "../core/plan";
+import { bounds, type Block, type Plan } from "../core/plan";
 import { stamp } from "../core/materials";
 import { material, parts } from "./models";
-export function scene(el: HTMLCanvasElement) {
+export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
+  const { min, max } = bounds([...initial.values()]);
+  const center = new T.Vector3(
+    (max.x + min.x) / 2,
+    (max.y + min.y) / 2,
+    (max.z + min.z) / 2,
+  );
+  if (sample) center.set(0, 3.55, 1);
+  const scale =
+    sample || !initial.size
+      ? 1
+      : Math.max(
+          0.35,
+          Math.hypot(max.x - min.x + 1, max.y - min.y + 1, max.z - min.z + 1) /
+            21,
+        );
+  const distance = Math.max(1, scale);
   const renderer = new T.WebGLRenderer({
     canvas: el,
     antialias: true,
@@ -11,15 +27,15 @@ export function scene(el: HTMLCanvasElement) {
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   const world = new T.Scene(),
-    camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 500);
+    camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 500 * distance);
   const controls = new OrbitControls(camera, el);
   controls.maxPolarAngle = Math.PI * 0.4999;
   controls.minZoom = 0.28;
-  controls.maxZoom = 16;
+  controls.maxZoom = 16 * distance;
   const sun = new T.DirectionalLight(0xffefd7, 2.1);
   sun.position.set(-6, 11, 7);
   const grid = new T.GridHelper(81, 81, 0x617381, 0x526372);
-  grid.position.y = -0.51;
+  grid.position.set(Math.round(center.x), min.y - 0.51, Math.round(center.z));
   grid.material.transparent = true;
   grid.material.opacity = 0.29;
   world.add(grid, sun, new T.HemisphereLight(0xf6faff, 0xb6b8cf, 1.98));
@@ -35,7 +51,7 @@ export function scene(el: HTMLCanvasElement) {
     const w = el.clientWidth,
       h = el.clientHeight;
     if (!w || !h) return;
-    const half = Math.max(14, (15.8 * h) / w);
+    const half = scale * Math.max(14, (15.8 * h) / w);
     camera.left = (-half * w) / h;
     camera.right = -camera.left;
     camera.top = half;
@@ -48,10 +64,13 @@ export function scene(el: HTMLCanvasElement) {
     controls.enableRotate = !top;
     controls.touches.ONE = top ? T.TOUCH.PAN : T.TOUCH.ROTATE;
     controls.mouseButtons.LEFT = top ? T.MOUSE.PAN : T.MOUSE.ROTATE;
-    controls.target.set(0, 3.55, 1);
+    controls.target.copy(center);
     camera.position
       .copy(controls.target)
-      .add(top ? new T.Vector3(0, 50, 0.001) : new T.Vector3(25, 24, 42));
+      .addScaledVector(
+        top ? new T.Vector3(0, 50, 0.001) : new T.Vector3(25, 24, 42),
+        distance,
+      );
     camera.zoom = 1;
     camera.updateProjectionMatrix();
     controls.update();
@@ -122,7 +141,13 @@ export function scene(el: HTMLCanvasElement) {
         new T.Plane(new T.Vector3(0, 1, 0), 0.5 - level),
         new T.Vector3(),
       );
-      if (p && Math.max(Math.abs(p.x), Math.abs(p.z)) < 40.5)
+      if (
+        p &&
+        Math.max(
+          Math.abs(p.x - grid.position.x),
+          Math.abs(p.z - grid.position.z),
+        ) < 40.5
+      )
         return {
           b: undefined,
           target: { x: Math.round(p.x), y: level, z: Math.round(p.z) },

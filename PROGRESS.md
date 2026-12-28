@@ -10,4 +10,6 @@
 
 **0.4 Importkern:** siehe docs/IMPORT.md. Typprüfung/Build und 16 Tests inklusive neun öffentlichen Beispielen: acht konvertiert, FAWE sponge1.schem mit leerem BlockData abgewiesen. Synthetischer Vergleich beider Formate grün; kein echter Build-It-Vergleich.
 
-**Jetzt:** Import-Worker + Dateiauswahl, Drag & Drop, Vorschau, separate Entwürfe, dynamische Kameragrenzen und Fallbacks unbekannter IDs. Anschließend Bibliothek, JSON und CLI. Keine privaten Fixtures einchecken.
+**0.4 UI / erste Projektverwaltung:** Logo öffnet Projekte. Worker, Vorschau, separate Entwürfe, Dateiwahl und Drop-Zone, Kamera für Importgröße, violetter Modell-Fallback. 18 Vitest- und 16 Chromium-Fälle mit PLANCRAFT_FIXTURES erfolgreich (beide Dateitypen inkl. Reload). Visuelle Kontrolle der importierten Häuser im Browser. Drop-Geste und iOS Files nicht separat getestet. Fehler beim schnellen Neuladen: „Gespeichert“ bezog sich für ein Rendern auf den vorigen Stand; jetzt an Snapshot gebunden, Regression mit MutationObserver und dreifachem Reload-Test. Fehlgeschlagene Projektwahl setzt aktiven Schlüssel nicht mehr.
+
+**Jetzt 0.5:** versioniertes lokales JSON, Agent-CLI, automatisierte Vorschau, Bibliotheks-Thumbnails. Original-Block-Entities getrennt von editierten Platzierungen behandeln. Später: 0.6 BlueMap erst prüfen. Keine privaten Fixtures einchecken.

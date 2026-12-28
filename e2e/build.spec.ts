@@ -42,3 +42,34 @@ for (const [width, height] of [
       await expect(page.getByTestId("progress")).toContainText("0 /");
     });
   });
+
+test("first changed frame cannot report a previous save", async ({ page }) => {
+  await page.goto("/");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await btn("Bauen").click();
+  await btn("Layer abschließen").click();
+  await expect(page.getByRole("status", { name: "Speicherstatus" })).toHaveText(
+    "Gespeichert",
+  );
+  const first = await page.getByTestId("progress").evaluate(
+    (el) =>
+      new Promise((resolve) => {
+        const obs = new MutationObserver(() => {
+          obs.disconnect();
+          resolve(
+            document.querySelector('[aria-label="Speicherstatus"]')
+              ?.textContent,
+          );
+        });
+        obs.observe(el, {
+          subtree: true,
+          childList: true,
+          characterData: true,
+        });
+        document
+          .querySelector<HTMLButtonElement>('[aria-label="Layer öffnen"]')!
+          .click();
+      }),
+  );
+  expect(first).toBe("Speichert …");
+});

@@ -17,3 +17,5 @@
 ## In Entwicklung · 0.4
 
 - Begrenzter Java-NBT-Decoder und Konvertierung von Sponge- und Litematica-Paletten, Offsets, Block States, Regionsdaten und Block Entities. Synthetische und externe Regressionstests.
+
+- Importdialog, Vorschau, getrennte lokale Projekte und leere Baupläne. Speicherrückmeldung an den tatsächlichen Snapshot gebunden; fehlerhafte Projektwechsel verändern die letzte gültige Auswahl nicht.

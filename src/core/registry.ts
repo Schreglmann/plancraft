@@ -29,6 +29,8 @@ export const short = (id: string) => id.replace(/^minecraft:/, "");
 export const label = (id: string) =>
   short(id)
     .split("_")
+    .filter(Boolean)
     .map((s) => s[0].toUpperCase() + s.slice(1))
-    .join(" ");
-export const color = (id: string) => palette[short(id)] ?? "#d072e8";
+    .join(" ") || id;
+export const color = (id: string) =>
+  Object.hasOwn(palette, short(id)) ? palette[short(id)] : "#d072e8";

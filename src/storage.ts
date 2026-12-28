@@ -1,51 +1,112 @@
-import { createStore, get, update } from "idb-keyval";
-import { useEffect, useRef, useState } from "react";
+import { createStore, get, update, keys, set, setMany } from "idb-keyval";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { cabin, type Plan } from "./core/plan";
-export type Draft = { plan: Plan; revision: number; done: Set<string> };
+import type { Blueprint } from "./io/convert";
+export type Draft = {
+  id: string;
+  name: string;
+  source?: Omit<Blueprint, "plan">;
+  plan: Plan;
+  revision: number;
+  done: Set<string>;
+};
 const store = createStore("plancraft-v1", "drafts");
-const key = "cabin";
-export async function load(): Promise<Draft> {
+const cabinName = "Waldhütte";
+export async function projects() {
+  const index = (await keys<string>(store)).filter((k) =>
+    k.startsWith("name:"),
+  );
+  const result = await Promise.all(
+    index.map(async (k) => ({
+      id: k.slice(5),
+      name: (await get<string>(k, store)) ?? "Projekt",
+    })),
+  );
+  return [{ id: "cabin", name: cabinName }, ...result];
+}
+export async function create(name: string, blueprint?: Blueprint) {
+  const id = crypto.randomUUID(),
+    draft: Draft = { id, name, plan: new Map(), done: new Set(), revision: 1 };
+  if (blueprint) {
+    const { plan, ...source } = blueprint;
+    draft.plan = plan;
+    draft.source = source;
+  }
+  await setMany(
+    [
+      [id, draft],
+      ["name:" + id, name],
+      ["active", id],
+    ],
+    store,
+  );
+  return draft;
+}
+export async function load(id?: string): Promise<Draft> {
+  const key = id ?? (await get<string>("active", store)) ?? "cabin";
   const d = await get<Draft>(key, store);
-  if (d === undefined) return { plan: cabin(), revision: 0, done: new Set() };
-  if (!(d?.plan instanceof Map) || !Number.isSafeInteger(d.revision))
+  if (d === undefined && key !== "cabin") throw Error("Projekt fehlt");
+  if (
+    d !== undefined &&
+    (!(d?.plan instanceof Map) ||
+      !Number.isSafeInteger(d.revision) ||
+      (d.done !== undefined && !(d.done instanceof Set)))
+  )
     throw Error("Ungültiger Entwurf");
-  return { ...d, done: d.done ?? new Set() };
+  if (id) await set("active", id, store);
+  if (!d)
+    return {
+      id: key,
+      name: cabinName,
+      plan: cabin(),
+      revision: 0,
+      done: new Set(),
+    };
+
+  return {
+    ...d,
+    id: key,
+    name: d.name ?? cabinName,
+    done: d.done ?? new Set(),
+  };
 }
 class Conflict extends Error {}
 export function useSave(initial: Draft, plan: Plan, done: Set<string>) {
+  // A prior transaction cannot attest to a later render, even before effects run.
+  const snapshot = useMemo(() => ({ plan, done }), [plan, done]);
   const queue = useRef(Promise.resolve()),
     revision = useRef(initial.revision),
-    previous = useRef({ plan: initial.plan, done: initial.done });
-  const [status, setStatus] = useState(
-    initial.revision ? "Gespeichert" : "Lokal",
-  );
+    previous = useRef(snapshot);
+  const [result, report] = useState({
+    snapshot,
+    status: initial.revision ? "Gespeichert" : "Lokal",
+  });
   useEffect(() => {
-    if (previous.current.plan === plan && previous.current.done === done)
-      return;
-    const snapshot = { plan, done };
+    if (previous.current === snapshot) return;
     previous.current = snapshot;
-    setStatus("Speichert …");
     queue.current = queue.current.then(async () => {
       try {
         await update<Draft>(
-          key,
+          initial.id,
           (current) => {
             if ((current?.revision ?? 0) !== revision.current)
               throw new Conflict();
-            return { plan, done, revision: revision.current + 1 };
+            return { ...initial, plan, done, revision: revision.current + 1 };
           },
           store,
         );
         revision.current++;
-        if (snapshot === previous.current) setStatus("Gespeichert");
+        report({ snapshot, status: "Gespeichert" });
       } catch (e) {
-        setStatus(
-          e instanceof Conflict
-            ? "Konflikt – nicht gespeichert"
-            : "Speicherfehler – nicht gespeichert",
-        );
+        report({
+          snapshot,
+          status:
+            e instanceof Conflict
+              ? "Konflikt – nicht gespeichert"
+              : "Speicherfehler – nicht gespeichert",
+        });
       }
     });
-  }, [plan, done]);
-  return status;
+  }, [snapshot]);
+  return snapshot === result.snapshot ? result.status : "Speichert …";
 }
