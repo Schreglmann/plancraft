@@ -1,0 +1,9 @@
+# Architektur
+
+Vite baut eine lokal betreibbare React/TypeScript-App. Kein externer Dienst zum Bearbeiten nötig. Zielbild (Umsetzungsstand siehe PROGRESS):
+
+- **src/core**: reine, deterministische Operationen auf dünn besetzten ganzzahligen XYZ-Koordinaten. +Y oben, +X Osten, +Z Süden. Projektursprung plus lokal = Welt. Fehlender Planeintrag sagt nichts über die Welt. Registry: namespaced IDs und States unabhängig vom sichtbaren Modell. Materialregeln wandeln in Inventory-Items um.
+- **Renderer**: Three.js, Instanzen statt eines Mesh pro Block. Kamera unabhängig vom sichtbaren Layer. Später Chunks, Atlas und lokale Assets. Die 2D-Ansicht liest dieselben Daten.
+- **Editor und Bauhilfe**: Änderungen als Diffs; gebaut ist eine Eigenschaft der konkreten Platzierung. UI steuert Kernoperationen, nicht umgekehrt. Lokale Persistenz via IndexedDB; später versionierte Projekte und optionaler authentifizierter Node/SQLite-Sync mit Konfliktprüfung.
+- **Dateien/Agenten**: begrenzte Worker für Fremdformate; CLI und UI verwenden dieselben Validierungen, keine LLM-Pflicht. DataVersion nicht aus einer Versionsbezeichnung raten.
+- **Terrain**: separater BlueMap-Adapter und LRU-Cache. Nur nachgewiesene Oberflächen sind bekannt. Keine Regiondateien; Annahmen, Aushub, Leerräume und Neubau bleiben getrennt. Keine Tests auf dem Live-Server.
