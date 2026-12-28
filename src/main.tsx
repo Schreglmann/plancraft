@@ -18,6 +18,12 @@ import {
   MountainSnow,
   X,
   Orbit,
+  Hammer,
+  Check,
+  EyeOff,
+  Layers2,
+  Grid3x3,
+  CheckCheck,
   MousePointer2,
   PencilRuler,
   Eraser,
@@ -34,6 +40,8 @@ import { key as posKey, type Block } from "./core/plan";
 import { Cube, Palette } from "./Palette";
 import { label } from "./core/registry";
 import { scene } from "./render/scene";
+import { Inventory } from "./Inventory";
+import { stamp, toggle } from "./core/materials";
 import "./style.css";
 function Tool({
   name,
@@ -65,7 +73,13 @@ function App({ initial }: { initial: Draft }) {
     { plan } = history,
     blocks = [...plan.values()],
     { min, max } = bounds(blocks);
-  const status = useSave(initial, plan);
+  const [done, setDone] = useState(initial.done),
+    [guide, setGuide] = useState(false),
+    [hide, setHide] = useState(false),
+    [ghost, setGhost] = useState(false);
+  const status = useSave(initial, plan, done);
+  const built = (b: Block) => done.has(stamp(b)),
+    completed = blocks.filter(built).length;
   const [level, setY] = useState(max.y),
     y = Math.max(min.y, Math.min(max.y, level));
   const [editor, setEditor] = useState(false),
@@ -84,7 +98,12 @@ function App({ initial }: { initial: Draft }) {
     [full, setFull] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null),
     api = useRef<ReturnType<typeof scene> | null>(null);
-  const shown = visible(blocks, y, mode);
+  const layer = blocks.filter((b) => b.y === y),
+    complete = layer.length > 0 && layer.every(built);
+  const shown = visible(blocks, y, mode).filter(
+    (b) => !guide || !hide || !built(b),
+  );
+  const flat = guide && top && mode === "single";
   const counts = new Map<string, number>();
   for (const b of shown) counts.set(b.id, (counts.get(b.id) ?? 0) + 1);
   const selection = shown.find((b) => posKey(b) === selected);
@@ -135,8 +154,15 @@ function App({ initial }: { initial: Draft }) {
     return () => s.dispose();
   }, []);
   useEffect(() => {
-    api.current?.show(plan, visible([...plan.values()], y, mode));
-  }, [plan, y, mode]);
+    api.current?.show(
+      plan,
+      shown,
+      guide ? done : undefined,
+      flat,
+      guide && ghost && mode === "single" ? y : undefined,
+      hide,
+    );
+  }, [plan, y, mode, guide, done, flat, hide, ghost]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (e.key === "Escape") {
@@ -189,10 +215,30 @@ function App({ initial }: { initial: Draft }) {
           {status}
         </span>
         <Tool
+          name="Bauen"
+          active={guide}
+          action={() => {
+            setEditor(false);
+            setPalette(false);
+            setSelected("");
+            setNotice("");
+            setGuide(!guide);
+            setMode(guide ? "all" : "single");
+            if (!guide) {
+              setY(min.y);
+              setOpen(innerWidth >= 960);
+            }
+          }}
+        >
+          <Hammer />
+          <span className="wide">Bauen</span>
+        </Tool>
+        <Tool
           name="Editor"
           active={editor}
           action={() => {
             setEditor(!editor);
+            setGuide(false);
             setPalette(false);
             setTool("select");
             setNotice("");
@@ -227,7 +273,7 @@ function App({ initial }: { initial: Draft }) {
         </Tool>
       </header>
       <main>
-        <section>
+        <section className={guide ? "guide" : ""}>
           <canvas
             aria-label="3D-Bauplan"
             ref={canvas}
@@ -313,12 +359,31 @@ function App({ initial }: { initial: Draft }) {
                     <div>
                       <b>{label(selection.id)}</b> · {selection.x} /{" "}
                       {selection.y} / {selection.z}
+                      {guide && (
+                        <small>
+                          Welt: {selection.x} / {64 + selection.y} /{" "}
+                          {selection.z}
+                        </small>
+                      )}
                       <small>
                         {Object.entries(selection.states)
                           .map(([k, v]) => `${k}=${v}`)
                           .join(" · ")}
                       </small>
                     </div>
+                    {guide && (
+                      <Tool
+                        name={
+                          built(selection)
+                            ? "Markierung entfernen"
+                            : "Als gebaut markieren"
+                        }
+                        active={built(selection)}
+                        action={() => setDone(toggle(done, [selection]))}
+                      >
+                        <Check />
+                      </Tool>
+                    )}
                     {editor && (
                       <Tool
                         name="Block übernehmen"
@@ -350,6 +415,40 @@ function App({ initial }: { initial: Draft }) {
               <span>Oben</span>
             </Tool>
           </div>
+          {guide && (
+            <div className="guidebar panel">
+              <Tool
+                name="2D-Raster"
+                active={flat}
+                action={() => {
+                  setMode("single");
+                  view(true);
+                  setGrid(true);
+                  api.current?.grid(true);
+                }}
+              >
+                <Grid3x3 />
+                2D
+              </Tool>
+              <Tool
+                name="Nachbarlayer"
+                active={ghost && mode === "single"}
+                action={() => {
+                  setGhost(mode !== "single" || !ghost);
+                  setMode("single");
+                }}
+              >
+                <Layers2 />
+              </Tool>
+              <Tool
+                name="Gebautes ausblenden"
+                active={hide}
+                action={() => setHide(!hide)}
+              >
+                <EyeOff />
+              </Tool>
+            </div>
+          )}
           <nav className="panel">
             <Tool name="Vergrößern" action={() => api.current?.zoom(1.25)}>
               <Plus />
@@ -373,6 +472,31 @@ function App({ initial }: { initial: Draft }) {
             </Tool>
           </nav>
           <div className="dock panel">
+            {guide && (
+              <div className="row completion">
+                <div data-testid="progress">
+                  <b>
+                    {blocks.length
+                      ? Math.round((completed * 100) / blocks.length)
+                      : 0}{" "}
+                    %
+                  </b>{" "}
+                  <small>
+                    {completed} / {blocks.length}
+                  </small>
+                  <progress max={blocks.length || 1} value={completed} />
+                </div>
+                <Tool
+                  disabled={!layer.length}
+                  name={complete ? "Layer öffnen" : "Layer abschließen"}
+                  active={complete}
+                  action={() => setDone(toggle(done, layer))}
+                >
+                  <CheckCheck />
+                  {complete ? "Öffnen" : "Abschließen"}
+                </Tool>
+              </div>
+            )}
             <div className="modes">
               {(
                 [
@@ -432,7 +556,15 @@ function App({ initial }: { initial: Draft }) {
             pick={(id) => choose({ id, states: {} })}
           />
         )}
-        {open && (
+        {guide && open && (
+          <Inventory
+            blocks={blocks}
+            layer={layer}
+            done={done}
+            close={() => setOpen(false)}
+          />
+        )}
+        {!guide && open && (
           <aside>
             <div className="intro">
               <div className="row">

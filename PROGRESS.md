@@ -6,4 +6,6 @@
 
 **0.2 Basiseditor:** Einzelblockauswahl, Suchpalette, Pipette, Platzieren und Entfernen, 200 Schritte Undo/Redo. Ein lokaler Entwurf inkl. Revisionsprüfung. 2 Unit- und 9 Chromium-Tests erfolgreich, darunter Maus/Touch und konkurrierende Tabs. Keine automatische Mehrblocklogik, Mehrfachauswahl oder vollständige State-Validierung.
 
-**Jetzt 0.3:** Bauhilfe mit Fortschritt pro Layer und Position in IndexedDB, 2D-Raster, Ghosts, Inventory-Materialregeln; danach 0.4 Import. README für Tests.
+**0.3 Bauhilfe:** Umschaltbare Fortschrittsmarken pro Layer und Block, gefilterte Ansicht, lokale Speicherung, flache Zellen, Ghosts, Materialregeln und CSV. 3 Unit- und 12 Chromium-Tests erfolgreich, Guide zusätzlich visuell in Desktop und Phone Hoch-/Querformat geprüft. Rest: Item-Registry vervollständigen, Einkaufsliste, separate Ghost-Schalter, Material-Fokus, dynamische Kameragrenzen für große Pläne.
+
+**Jetzt 0.4:** begrenztes NBT-Lesen und synthetische Fixtures; zuerst Sponge .schem, dann Litematica. Vor Übernahme Vorschau, eigenen Entwurf nie still überschreiben. Reale Exporte fehlen. README für Tests.

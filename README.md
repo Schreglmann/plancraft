@@ -22,3 +22,11 @@ Ziehen dreht, Rechtsziehen verschiebt; Mausrad oder zwei Finger zoomen. Mit „O
 „Editor“ einschalten. Pfeil: Block antippen für lokale XYZ und States, Pipette übernimmt den Block inkl. States. Über den Würfel die Palette durchsuchen. Plus platziert auf einer freien Nachbarposition der angetippten Fläche. Ein leerer Rasterpunkt nutzt bei Gesamt die unterste, sonst die aktuelle Ebene. Radierer entfernt eine Platzierung. Ziehen bewegt die Kamera. Undo/Redo über Buttons oder ⌘/Strg+Z bzw. +Shift+Z. Keine automatische Survival-Physik, Partnerhälften oder State-Berechnung.
 
 Ein Entwurf wird im aktuellen Browser und Origin in IndexedDB gespeichert. Vor Schließen „Gespeichert“ abwarten. Bei Konflikt bleibt der andere Tab geschützt, eigene ungespeicherte Änderungen gehen beim Neuladen verloren. Kein Cloud-Backup. Undo-Historie nur während der Sitzung.
+
+## Schrittweise bauen
+
+„Bauen“ beginnt unten. „2D“ zeigt pro Zelle genau einen Block des aktuellen Layers, Norden oben. Mit einem Finger verschieben, mit zwei zoomen. In „Einzeln“ blendet das Nachbar-Symbol beide angrenzenden Layer als transparente Hilfswürfel ein (blau darunter, grün darüber). Diese sind nicht auswählbar. Das Augensymbol verbirgt bereits Gebautes.
+
+Block antippen: lokale Koordinaten, Beispiel-Weltkoordinaten, vorhandene States und Haken zum Umschalten. „Abschließen“ setzt den ganzen **aktuellen** Layer, „Öffnen“ räumt seine Haken ab. Der Prozentwert bezieht sich auf alle Platzierungen. Markierungen sind an Koordinate, ID und States gebunden; beim Wiederherstellen eines identischen Blocks erscheint die Markierung wieder.
+
+Details → Materialien: zwischen aktuellem Layer und Projekt wechseln. Offen/Gesamt zählt Items, nicht Zellen. CSV gibt den gewählten Umfang unabhängig von der Textsuche aus. Untere Door-Hälfte und Bed-Fußteil zählen je einmal, Double Slabs zweimal. Wasserquellen und Waterlogging zählen einzelne Bucket-Füllungen, nicht minimale Behälter bei Wiederverwendung. Keine vollständige Item-Registry oder Drop-Simulation.

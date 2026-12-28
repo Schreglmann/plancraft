@@ -9,3 +9,7 @@
 ## In Entwicklung · 0.2
 
 - Voxel-Editor mit Auswahl, Pipette, Blocksuche, Platzieren/Entfernen und Undo/Redo. Lokales Autosave mit Konfliktprüfung.
+
+## In Entwicklung · 0.3
+
+- Build Guide mit 2D-Zellen, benachbarten Ghost-Layern, ausgeblendeten oder markierten Platzierungen, lokal gespeichertem Fortschritt und durchsuchbaren Inventory-Summen samt CSV.

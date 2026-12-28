@@ -1,6 +1,7 @@
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { Block, Plan } from "../core/plan";
+import { stamp } from "../core/materials";
 import { material, parts } from "./models";
 export function scene(el: HTMLCanvasElement) {
   const renderer = new T.WebGLRenderer({
@@ -44,6 +45,9 @@ export function scene(el: HTMLCanvasElement) {
     draw();
   };
   function view(top = false) {
+    controls.enableRotate = !top;
+    controls.touches.ONE = top ? T.TOUCH.PAN : T.TOUCH.ROTATE;
+    controls.mouseButtons.LEFT = top ? T.MOUSE.PAN : T.MOUSE.ROTATE;
     controls.target.set(0, 3.55, 1);
     camera.position
       .copy(controls.target)
@@ -58,7 +62,22 @@ export function scene(el: HTMLCanvasElement) {
   resize();
   const ro = new ResizeObserver(resize);
   ro.observe(el);
+  const ghosts: T.InstancedMesh[] = [];
+  const ghostMats = [0x8db8ef, 0x88e8b3].map(
+    (color) =>
+      new T.MeshBasicMaterial({
+        color,
+        transparent: true,
+        opacity: 0.23,
+        depthWrite: false,
+      }),
+  );
   function clear() {
+    for (const g of ghosts) {
+      world.remove(g);
+      g.dispose();
+    }
+    ghosts.length = 0;
     for (const mesh of meshes.keys()) {
       world.remove(mesh);
       mesh.dispose();
@@ -123,12 +142,44 @@ export function scene(el: HTMLCanvasElement) {
       grid.visible = on;
       draw();
     },
-    show(plan: Plan, blocks: Block[]) {
+    show(
+      plan: Plan,
+      blocks: Block[],
+      done?: Set<string>,
+      flat = false,
+      ghostLevel?: number,
+      hide = false,
+    ) {
       clear();
+      if (ghostLevel !== undefined) {
+        for (const [i, dy] of [-1, 1].entries()) {
+          const neighbors = [...plan.values()].filter(
+            (b) => b.y === ghostLevel + dy && (!hide || !done?.has(stamp(b))),
+          );
+          if (!neighbors.length) continue;
+          const g = new T.InstancedMesh(
+            geometry,
+            ghostMats[i],
+            neighbors.length,
+          );
+          neighbors.forEach((b, j) =>
+            g.setMatrixAt(
+              j,
+              new T.Matrix4()
+                .makeScale(0.93, flat ? 0.04 : 0.93, 0.93)
+                .setPosition(b.x, b.y, b.z),
+            ),
+          );
+          ghosts.push(g);
+          world.add(g);
+        }
+      }
       const groups = new Map<string, { b: Block; m: T.Matrix4 }[]>();
       for (const b of blocks) {
         if (!groups.has(b.id)) groups.set(b.id, []);
-        for (const [w, h, d, x, y, z] of parts(b, plan))
+        for (const [w, h, d, x, y, z] of flat
+          ? [[0.955, 0.1, 0.955, 0, 0, 0]]
+          : parts(b, plan))
           groups.get(b.id)!.push({
             b,
             m: new T.Matrix4()
@@ -143,7 +194,12 @@ export function scene(el: HTMLCanvasElement) {
           mesh.setMatrixAt(i, m);
           const shade =
             0.92 + 0.08 * Math.abs(Math.sin(b.x * 57 + b.z * 31 + b.y));
-          mesh.setColorAt(i, new T.Color(shade, shade, shade));
+          mesh.setColorAt(
+            i,
+            done?.has(stamp(b))
+              ? new T.Color(0.33, 0.9, 0.51)
+              : new T.Color(shade, shade, shade),
+          );
         });
         meshes.set(
           mesh,
@@ -159,6 +215,7 @@ export function scene(el: HTMLCanvasElement) {
       clear();
       geometry.dispose();
       grid.dispose();
+      ghostMats.forEach((m) => m.dispose());
       outline.geometry.dispose();
       outline.material.dispose();
       for (const m of mats.values()) {
