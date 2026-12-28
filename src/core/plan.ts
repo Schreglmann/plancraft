@@ -1,5 +1,9 @@
 export type Point = { x: number; y: number; z: number };
-export type Block = Point & { id: string; states: Record<string, string> };
+export type Block = Point & {
+  id: string;
+  group?: string;
+  states: Record<string, string>;
+};
 export type Plan = Map<string, Block>;
 export type Mode = "all" | "below" | "single";
 export const key = ({ x, y, z }: Point) => `${x},${y},${z}`;

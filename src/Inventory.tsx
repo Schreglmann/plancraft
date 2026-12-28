@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { groupNames } from "./core/groups";
 import { Download, X } from "lucide-react";
 import type { Block } from "./core/plan";
 import { materials, stacks } from "./core/materials";
@@ -17,9 +18,12 @@ export function Inventory({
 }) {
   const [all, setAll] = useState(false),
     [search, setSearch] = useState("");
-  const items = [...materials(all ? blocks : layer, done)].sort(
-    (a, b) => b[1].total - a[1].total,
-  );
+  const [group, select] = useState("");
+  const names = groupNames(blocks),
+    scope = all ? blocks : layer;
+  const items = [
+    ...materials(group ? scope.filter((b) => b.group === group) : scope, done),
+  ].sort((a, b) => b[1].total - a[1].total);
   function csv() {
     const rows = [
       "id,total,built,remaining,stack_size",
@@ -54,6 +58,20 @@ export function Inventory({
           Bauwerk
         </button>
       </div>
+      {names.length > 0 && (
+        <select
+          aria-label="Materialgruppe"
+          value={group}
+          onChange={(e) => select(e.target.value)}
+        >
+          <option value="">Alle Gebäudeteile</option>
+          {names.map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </select>
+      )}
       <input
         type="search"
         aria-label="Material suchen"
@@ -63,6 +81,7 @@ export function Inventory({
       />
       <small>Offen / Gesamt · Stacks für Restmenge</small>
       <div className="list">
+        {!items.length && <p>Kein Material in dieser Auswahl.</p>}
         {items
           .filter(([id]) =>
             label(id).toLowerCase().includes(search.trim().toLowerCase()),

@@ -35,3 +35,5 @@ Importe werden lokal im dedizierten Worker verarbeitet (20 s Zeitlimit); erst di
 `io/schem` schreibt nur die benötigten NBT-Typen und ASCII-Schlüssel des Sponge-v3-Platzierungsformats. Speicher nach Volumen- und Palettengrenzen reservieren. `CompressionStream` läuft in Browser und Node, Binärausgabe ohne CLI-Zeilenumbruch. Keine stillschweigende Rekonstruktion numerischer Block-Entity-Tagbreiten.
 
 `render/models.layers` zerlegt einen Block in achsparallele Quader pro Material. `scene` bündelt sie einschließlich Waterlogging per Instancing, behält für Picking den ursprünglichen Block und für 2D genau ein Feld. States für Verbindungen haben Vorrang vor approximativer Nachbarerkennung. Ein Piston Head ist kein separates Inventory-Item. Technische Formen sind symbolisch, keine Kopien aus dem Client, kein Physikmodell.
+
+Gruppen sind ein optionales Planungsattribut der Platzierung, kein Minecraft-State. Auswahl und History verwenden die bestehenden Map-Diffs, Fortschritt ignoriert das Attribut. Keine zusätzlichen IndexedDB-Tabellen; leere Gruppen existieren nicht.

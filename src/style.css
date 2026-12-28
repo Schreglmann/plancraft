@@ -839,6 +839,7 @@ dialog .entry canvas {
   padding: 3px;
 }
 
+.inventory select,
 .world select,
 .world input {
   background: #0e151a;
@@ -987,4 +988,17 @@ dialog .entry canvas {
   display: block;
   width: 100%;
   margin-top: 5px;
+}
+
+.inventory select {
+  margin: 8px 0 0;
+  min-height: 42px;
+}
+.spaces label:has(select),
+.spaces select + label {
+  display: block;
+  margin: 10px 0;
+}
+.selection {
+  overflow-wrap: anywhere;
 }

@@ -66,3 +66,9 @@ Projekte → Sponge v3 exportieren → numerische Minecraft DataVersion prüfen 
 ## Technische Modellprobe
 
 `npm run -s agent -- create_project Modellprobe < examples/models.ops.json > probe.plancraft.json` erzeugt einen kleinen, importierbaren Schauplan mit 86 Platzierungen. Er zeigt unter anderem Chest, Hopper, Observer, Sticky Piston, Redstone Dust und Rails; **keine getestete Schaltung**. Die eigenen Modelle sind schematische Orientierungshilfen. Richtungen, Anschlüsse und Höhen kommen aus States, bei fehlenden Verbindungen teilweise aus benachbarten Planblöcken. Kurven, Steigungen, Wasserstände und Waterlogging sind angenähert. Keine automatische Schaltungs-, Flüssigkeits- oder Verbindungsberechnung durch Minecraft. In 2D entspricht jedes Feld weiterhin einer Platzierung.
+
+## Gebäudeteile
+
+Editor → Bereich bearbeiten → Ecken eingeben → **Gruppe zuweisen**, z. B. „Fundament“. Mehrere Bereiche mit demselben Namen ergeben eine gemeinsame Gruppe. Eine neue Zuordnung ersetzt die bisherige. „Nur Gruppe“ begrenzt die nächste Aktion auf deren Blocks innerhalb der eingegebenen Ecken. Damit lassen sich auch nicht zusammenhängende Teile verschieben, kopieren, umbenennen oder aus der Gruppe lösen. Undo/Redo gilt für den ganzen Schritt.
+
+Unter Bauen → Materialien begrenzt die Gruppenauswahl Liste und CSV auf den gewählten Teil (Layer oder Bauwerk). **Layer abschließen** markiert weiterhin den gesamten Layer. Fortschritt und Gruppen bleiben im Plancraft-JSON, nicht in .schem.

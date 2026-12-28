@@ -1,3 +1,4 @@
+import { groupName } from "./core/groups";
 import { schematic } from "./io/schem";
 import { analyze } from "./core/space";
 import { createReadStream } from "node:fs";
@@ -96,15 +97,21 @@ async function main() {
       );
     case "get_layer":
       return JSON.stringify(visible(blocks, number(args[0]), "single"));
-    case "get_materials":
-      return JSON.stringify(
-        Object.fromEntries(
-          materials(
-            args.length ? visible(blocks, number(args[0]), "single") : blocks,
-            d.done,
-          ),
-        ),
-      );
+    case "get_materials": {
+      let scope = blocks;
+      if (args[0] === "--group" || args[1] === "--group") {
+        const index = args.indexOf("--group");
+        if (args.length !== index + 2)
+          throw Error("Erwartet: [Y] --group NAME");
+        const name = groupName(args[index + 1]);
+        args.splice(index);
+        scope = blocks.filter((b) => b.group === name);
+        if (!scope.length) throw Error("Gruppe nicht gefunden");
+      }
+      if (args.length > 1) throw Error("Erwartet: [Y] [--group NAME]");
+      if (args.length) scope = visible(scope, number(args[0]), "single");
+      return JSON.stringify(Object.fromEntries(materials(scope, d.done)));
+    }
     case "render_preview":
       return preview(d.plan, args[0]);
     default:

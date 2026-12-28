@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { groupNames } from "./core/groups";
 import { X } from "lucide-react";
 import { bounds, type Plan, type Point } from "./core/plan";
 import { applyOps } from "./core/operations";
@@ -13,6 +14,9 @@ export function Selection({
   close: () => void;
   apply: (v: Plan) => void;
 }) {
+  const names = groupNames(plan.values());
+  const [filter, selectGroup] = useState(""),
+    [name, rename] = useState("");
   const dlg = useRef<HTMLDialogElement>(null);
   const { min, max } = bounds([...plan.values()]);
   const coords = (p: Point) => [p.x, p.y, p.z].map(String);
@@ -50,7 +54,14 @@ export function Selection({
   }
   const [x, y, z, a, b, c] = values.map(Number);
   const count = [...plan.values()].filter(
-    (p) => p.x >= x && p.x <= a && p.y >= y && p.y <= b && p.z >= z && p.z <= c,
+    (p) =>
+      (!filter || p.group === filter) &&
+      p.x >= x &&
+      p.x <= a &&
+      p.y >= y &&
+      p.y <= b &&
+      p.z >= z &&
+      p.z <= c,
   ).length;
   function run() {
     try {
@@ -60,7 +71,14 @@ export function Selection({
       apply(
         applyOps(plan, [
           {
-            op: mirror ? "mirror_selection" : op,
+            op:
+              op === "ungroup"
+                ? "group_selection"
+                : mirror
+                  ? "mirror_selection"
+                  : op,
+            onlyGroup: filter || undefined,
+            name: op === "ungroup" ? null : name.trim(),
             axis: mirror ? op.slice(-1) : undefined,
             from: [x, y, z],
             to: [a, b, c],
@@ -86,6 +104,7 @@ export function Selection({
         <button
           onClick={() => {
             set(all);
+            selectGroup("");
             warn("");
           }}
         >
@@ -97,6 +116,25 @@ export function Selection({
         bleiben am Bauort. Zonen und Quelldaten werden nicht mitbewegt.
       </p>
       {row(["Von X", "Von Y", "Von Z", "Bis X", "Bis Y", "Bis Z"], values, set)}
+      {names.length > 0 && (
+        <label>
+          Nur Gruppe
+          <select
+            value={filter}
+            onChange={(e) => {
+              selectGroup(e.target.value);
+              warn("");
+            }}
+          >
+            <option value="">Alle im Bereich</option>
+            {names.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <select
         aria-label="Aktion"
         value={op}
@@ -105,6 +143,10 @@ export function Selection({
           warn("");
         }}
       >
+        <option value="group_selection">Gruppe zuweisen</option>
+        {names.length > 0 && (
+          <option value="ungroup">Zuordnung entfernen</option>
+        )}
         <option value="rotate_selection">
           90° im Uhrzeigersinn · ab Minimum
         </option>
@@ -113,6 +155,26 @@ export function Selection({
         <option value="move_selection">Verschieben</option>
         <option value="copy_selection">Kopieren</option>
       </select>
+      {op === "group_selection" && (
+        <label>
+          Gruppenname
+          <input
+            value={name}
+            maxLength={64}
+            placeholder="z. B. Fundament"
+            list="group_names"
+            onChange={(e) => {
+              rename(e.target.value);
+              warn("");
+            }}
+          />
+          <datalist id="group_names">
+            {names.map((n) => (
+              <option key={n} value={n} />
+            ))}
+          </datalist>
+        </label>
+      )}
       {moving && row(["Versatz X", "Versatz Y", "Versatz Z"], delta, shift)}
       {error && <p role="alert">{error}</p>}
       <button className="primary" onClick={run}>

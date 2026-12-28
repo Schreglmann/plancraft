@@ -1,3 +1,4 @@
+import { groupName, groupNames } from "../core/groups";
 import { key, type Point, type Plan } from "../core/plan";
 import { stamp } from "../core/materials";
 import type { Blueprint } from "./convert";
@@ -197,6 +198,7 @@ export function parseProject(json: string): Portable {
       states[k] = v;
     }
     const block = {
+      ...(b.group === undefined ? {} : { group: groupName(b.group) }),
       x: integer(b.x),
       y: integer(b.y),
       z: integer(b.z),
@@ -208,6 +210,7 @@ export function parseProject(json: string): Portable {
     plan.set(key(block), block);
     if (indices.has(i)) done.add(stamp(block));
   }
+  groupNames(plan.values());
   return {
     name,
     plan,

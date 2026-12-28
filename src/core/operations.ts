@@ -1,3 +1,4 @@
+import { groupName } from "./groups";
 import { transform } from "./selection";
 import { key, type Point, type Plan } from "./plan";
 function xyz(t: unknown): Point {
@@ -18,6 +19,7 @@ export function applyOps(input: Plan, ops: unknown) {
     const { op, id, states = {} } = o;
     if (
       [
+        "group_selection",
         "rotate_selection",
         "mirror_selection",
         "move_selection",
@@ -34,6 +36,8 @@ export function applyOps(input: Plan, ops: unknown) {
         op === "copy_selection" || op === "move_selection"
           ? xyz(o.delta)
           : undefined,
+        o.onlyGroup === undefined ? undefined : groupName(o.onlyGroup),
+        op === "group_selection" && o.name !== null ? groupName(o.name) : null,
       );
       continue;
     }

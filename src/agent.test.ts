@@ -101,3 +101,27 @@ it("exports gzip bytes without a trailing newline and reimports the plan", () =>
     JSON.parse(project).blocks,
   );
 });
+
+it("queries a named building part with and without a layer", () => {
+  const project = invoke(
+    ["create_project", "Tor"],
+    JSON.stringify([
+      {
+        op: "fill_region",
+        from: [0, 0, 0],
+        to: [2, 1, 0],
+        id: "minecraft:stone",
+      },
+      { op: "group_selection", from: [0, 0, 0], to: [0, 1, 0], name: "A" },
+    ]),
+  ).stdout;
+  for (const args of [[], ["0"]]) {
+    const r = invoke(["get_materials", "-", ...args, "--group", "A"], project);
+    expect(JSON.parse(r.stdout)["minecraft:stone"].total).toBe(
+      args.length ? 1 : 2,
+    );
+  }
+  expect(
+    invoke(["get_materials", "-", "--group", "B"], project).status,
+  ).not.toBe(0);
+});

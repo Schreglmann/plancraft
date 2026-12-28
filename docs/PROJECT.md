@@ -12,3 +12,5 @@ UTF-8, max. 32 MiB. Gleiches Modul `src/io/project.ts` für UI und Automatisieru
 - Export kann private Koordinaten und Block-Entity-Inhalte enthalten. Lokal sichern, nicht einchecken. Versionswechsel nur mit expliziter Migration, unbekannte Versionen ablehnen.
 
 Optional `zones`: Array mit bis zu 128 lokalen Quadern, insgesamt max. 100.000 Zellen vor Vereinigung. Beispiel: `[{"kind":"dig","min":{"x":0,"y":0,"z":0},"max":{"x":2,"y":1,"z":4}}]`. `dig` bedeutet Aushubabsicht, `clear` freizuhaltender Bereich. Keine davon setzt Block- oder Terrainwerte.
+
+Optionales Feld `blocks[].group` in v1: nicht leerer Name (bis 64 UTF-16-Codeeinheiten, keine Randabstände oder Steuerzeichen), exakter Vergleich, höchstens 256 verschiedene Namen je Projekt. Fehlt bei ungruppierten Blocks. Frühere Clients können das Feld beim Speichern verlieren. Reine Gruppenzuordnungen ändern keine Fortschrittsmarkierungen.

@@ -28,4 +28,6 @@
 
 **0.8 Blockmodelle:** 46 Vitest-Fälle inkl. externer Proben, Build und 26 Chromium-Tests (sechs Größen, Live-Oberfläche + Cache) bestanden. CLI-Modellprobe (86 Blocks) per Worker in Chromium importiert und visuell geprüft. Wall ohne Pfosten hatte mittig eine Lücke, mit Regressionstest behoben. Modelle schematisch; keine Vanilla-Garantie, kein Redstone-Test.
 
-**Jetzt:** 0.8 Gruppen pro Platzierung mit Materialfilter und Undo. Offen: LOD, automatische Änderungsprüfung, Kartenauswahl per 2D-Karte, größerer Editor, Asset-Import, PWA/Sync/Hosting und Apple-Hardwaretests. Keine privaten Weltkoordinaten, Binärdaten oder Terrain-Screenshots einchecken.
+**0.8 Gruppen:** Gruppieren, Umbenennen, Entfernen und gefilterte Auswahl; Materialfilter inklusive CSV, CLI und JSON. Typecheck/Build, 49 Vitest-Fälle, 27 Chromium-Tests mit externen Proben und BlueMap bestanden. Schmale Gruppendialoge geprüft; mobile Materialliste ist eine schließbare Überlagerung, nicht dauerhaft neben dem Modell.
+
+**Jetzt:** 0.9 Offline-PWA mit Production-Build-Test, dann geschützter Sync. Offen: LOD, automatische Änderungsprüfung, Kartenauswahl per 2D-Karte, größerer Editor, Asset-Import, PWA/Sync/Hosting und Apple-Hardwaretests. Keine privaten Weltkoordinaten, Binärdaten oder Terrain-Screenshots einchecken.

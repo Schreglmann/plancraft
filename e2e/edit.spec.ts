@@ -82,3 +82,51 @@ test("range copy is atomic, collision-safe, undoable and persistent", async ({
   await page.reload();
   await expect(slider).toHaveAttribute("max", "23");
 });
+
+test("named groups persist and scope guide totals, progress and CSV", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await btn("Editor").click();
+  await btn("Bereich bearbeiten").click();
+  await expect(
+    page.getByLabel("Aktion").locator("option[value=group_selection]"),
+  ).toHaveCount(1, { timeout: 1300 });
+  await page.getByLabel("Aktion").selectOption("group_selection");
+  await page.getByLabel("Bis Y").fill("0");
+  await page.getByLabel("Gruppenname").fill("Fundament");
+  await btn("Anwenden").click();
+  await expect(btn("Rückgängig")).toBeEnabled();
+  await btn("Rückgängig").click();
+  await btn("Bereich bearbeiten").click();
+  await expect(page.getByLabel("Nur Gruppe")).toHaveCount(0);
+  await btn("Bereich schließen").click();
+  await btn("Wiederholen").click();
+  await expect(page.getByRole("status", { name: "Speicherstatus" })).toHaveText(
+    "Gespeichert",
+  );
+  await page.reload();
+  await btn("Bauen").click();
+  await btn("Bauwerk").click();
+  const group = page.getByLabel("Materialgruppe");
+  await group.selectOption("Fundament");
+  await expect(page.locator(".inventory .item")).toHaveCount(6);
+  await expect(page.locator(".inventory")).not.toContainText("Spruce Log");
+  await btn("Layer abschließen").click();
+  await expect(page.locator(".inventory .item b").first()).toHaveText(/^0 \//);
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    btn("CSV exportieren").click(),
+  ]);
+  const csv = await (
+    await import("node:fs/promises")
+  ).readFile(await download.path(), "utf8");
+  expect(csv).toContain("minecraft:grass_block");
+  expect(csv).not.toContain("spruce_log");
+  await btn("Layer").click();
+  await btn("Nächster Layer").click();
+  await expect(page.locator(".inventory .item")).toHaveCount(0);
+  await group.selectOption("");
+  await expect(page.locator(".inventory .item").first()).toBeVisible();
+});

@@ -236,7 +236,11 @@ function App({ initial }: { initial: Draft }) {
         setNotice("");
         setOpen(false);
       }
-      if (e.target instanceof HTMLInputElement) return;
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLSelectElement
+      )
+        return;
       if (editor && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         travel(!e.shiftKey);
@@ -502,6 +506,9 @@ function App({ initial }: { initial: Draft }) {
                   <>
                     <Cube id={selection.id} />
                     <div>
+                      {selection.group && (
+                        <small>Gruppe: {selection.group}</small>
+                      )}
                       <b>{label(selection.id)}</b> · {selection.x} /{" "}
                       {selection.y} / {selection.z}
                       {guide && (

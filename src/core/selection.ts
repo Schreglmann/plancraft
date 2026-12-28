@@ -1,3 +1,4 @@
+import { groupNames } from "./groups";
 import { key, type Point, type Plan, type Block } from "./plan";
 const compass = ["north", "east", "south", "west"];
 const rails = [
@@ -53,6 +54,8 @@ export function transform(
   b: Point,
   axis: unknown,
   delta?: Point,
+  onlyGroup?: string,
+  name?: string | null,
 ) {
   if (a.x > b.x || a.y > b.y || a.z > b.z)
     throw Error("Ecken von klein nach groß eingeben");
@@ -60,6 +63,7 @@ export function transform(
     throw Error("X oder Z erwartet");
   const source = [...plan.values()].filter(
     (p) =>
+      (onlyGroup === undefined || p.group === onlyGroup) &&
       p.x >= a.x &&
       p.x <= b.x &&
       p.y >= a.y &&
@@ -69,6 +73,17 @@ export function transform(
   );
   if (!source.length) throw Error("Keine Blocks im Bereich");
   const next = new Map(plan);
+  if (op === "group_selection") {
+    for (const p of source) {
+      if ((p.group ?? null) === name) continue;
+      const q = { ...p };
+      if (name) q.group = name;
+      else delete q.group;
+      next.set(key(q), q);
+    }
+    groupNames(next.values());
+    return next;
+  }
   if (op !== "copy_selection") for (const p of source) next.delete(key(p));
   for (const p of source) {
     const q = { ...p };
