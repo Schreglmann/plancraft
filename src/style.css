@@ -455,3 +455,130 @@ h2 small {
     margin: 10px 20px;
   }
 }
+
+.tools,
+.selection {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  top: 22px;
+  right: 22px;
+}
+.tools button {
+  font-size: 13px;
+}
+.selection {
+  top: 86px;
+  gap: 10px;
+  padding-left: 14px;
+  font-size: 13px;
+  max-width: calc(100% - 44px);
+}
+.selection small {
+  display: block;
+  max-width: 250px;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.palette {
+  position: absolute;
+  right: 0;
+  height: 100%;
+}
+.palette button {
+  justify-content: flex-start;
+}
+.palette h2 button {
+  margin-left: auto;
+}
+.palette input {
+  margin: 0 20px 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #0f141a;
+  font: inherit;
+}
+.palette .item {
+  width: 100%;
+  gap: 12px;
+}
+@media (max-width: 1050px) {
+  .wide {
+    display: none;
+  }
+  .tools {
+    right: 10px;
+  }
+  .selection {
+    right: 10px;
+  }
+}
+@media (max-width: 700px) {
+  .project,
+  .crumb {
+    display: none;
+  }
+  .tools {
+    top: 128px;
+    left: 10px;
+    right: auto;
+  }
+  .selection {
+    top: 187px;
+    max-width: calc(100% - 20px);
+    gap: 4px;
+    padding-left: 8px;
+  }
+  .selection small {
+    max-width: 160px;
+  }
+  .tools button {
+    padding: 0 6px;
+  }
+}
+@media (max-height: 600px) {
+  .tools {
+    top: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    right: auto;
+  }
+  .selection {
+    top: auto;
+    bottom: 6px;
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: calc(100% - 290px);
+    width: max-content;
+  }
+  .selection small {
+    max-height: 42px;
+    overflow: auto;
+  }
+}
+
+.save {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 0 10px;
+}
+.failure {
+  position: absolute;
+  z-index: 5;
+  top: var(--bar);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: #8b2f26;
+  color: white;
+  padding: 8px 14px;
+  border-radius: 8px;
+}
+@media (max-width: 480px) {
+  .save {
+    font-size: 10px;
+    margin: 0 3px;
+  }
+}

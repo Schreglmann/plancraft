@@ -7,3 +7,7 @@ Vite baut eine lokal betreibbare React/TypeScript-App. Kein externer Dienst zum 
 - **Editor und Bauhilfe**: Änderungen als Diffs; gebaut ist eine Eigenschaft der konkreten Platzierung. UI steuert Kernoperationen, nicht umgekehrt. Lokale Persistenz via IndexedDB; später versionierte Projekte und optionaler authentifizierter Node/SQLite-Sync mit Konfliktprüfung.
 - **Dateien/Agenten**: begrenzte Worker für Fremdformate; CLI und UI verwenden dieselben Validierungen, keine LLM-Pflicht. DataVersion nicht aus einer Versionsbezeichnung raten.
 - **Terrain**: separater BlueMap-Adapter und LRU-Cache. Nur nachgewiesene Oberflächen sind bekannt. Keine Regiondateien; Annahmen, Aushub, Leerräume und Neubau bleiben getrennt. Keine Tests auf dem Live-Server.
+
+### Editor und lokaler Entwurf
+
+`core/edit.ts` speichert maximal 200 inverse Einzeldiffs bei unveränderlichen Plan-Snapshots. Raycaster ordnet Instanzindizes ihren Ursprungsblöcken zu. `storage.ts` serialisiert Schreibaufträge und prüft die Revision im selben IndexedDB-Update (plancraft-v1 / drafts / cabin). Lesefehler dürfen keinen neuen Default-Entwurf über den alten schreiben. Vorerst vollständige Snapshots, keine Sync-Schnittstelle.

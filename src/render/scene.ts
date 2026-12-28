@@ -65,7 +65,50 @@ export function scene(el: HTMLCanvasElement) {
     }
     meshes.clear();
   }
+  const outline = new T.LineSegments(
+    new T.EdgesGeometry(geometry),
+    new T.LineBasicMaterial({
+      color: 0x72ffb5,
+      depthTest: false,
+      transparent: true,
+    }),
+  );
+  outline.scale.setScalar(1.015);
+  outline.visible = false;
+  outline.renderOrder = 10;
+  world.add(outline);
   return {
+    select(b?: Block) {
+      outline.visible = !!b;
+      if (b) outline.position.set(b.x, b.y, b.z);
+      draw();
+    },
+    pick(clientX: number, clientY: number, level: number) {
+      const rect = el.getBoundingClientRect(),
+        ray = new T.Raycaster();
+      ray.setFromCamera(
+        new T.Vector2(
+          ((clientX - rect.left) * 2) / rect.width - 1,
+          1 - ((clientY - rect.top) * 2) / rect.height,
+        ),
+        camera,
+      );
+      const hit = ray.intersectObjects([...meshes.keys()], false)[0];
+      if (hit?.face && hit.instanceId !== undefined) {
+        const b = meshes.get(hit.object as T.InstancedMesh)![hit.instanceId],
+          n = hit.face.normal;
+        return { b, target: { x: b.x + n.x, y: b.y + n.y, z: b.z + n.z } };
+      }
+      const p = ray.ray.intersectPlane(
+        new T.Plane(new T.Vector3(0, 1, 0), 0.5 - level),
+        new T.Vector3(),
+      );
+      if (p && Math.max(Math.abs(p.x), Math.abs(p.z)) < 40.5)
+        return {
+          b: undefined,
+          target: { x: Math.round(p.x), y: level, z: Math.round(p.z) },
+        };
+    },
     view,
     zoom(factor: number) {
       camera.zoom = T.MathUtils.clamp(
@@ -86,14 +129,12 @@ export function scene(el: HTMLCanvasElement) {
       for (const b of blocks) {
         if (!groups.has(b.id)) groups.set(b.id, []);
         for (const [w, h, d, x, y, z] of parts(b, plan))
-          groups
-            .get(b.id)!
-            .push({
-              b,
-              m: new T.Matrix4()
-                .makeScale(w, h, d)
-                .setPosition(b.x + x, b.y + y, b.z + z),
-            });
+          groups.get(b.id)!.push({
+            b,
+            m: new T.Matrix4()
+              .makeScale(w, h, d)
+              .setPosition(b.x + x, b.y + y, b.z + z),
+          });
       }
       for (const [id, items] of groups) {
         if (!mats.has(id)) mats.set(id, material(id));
@@ -118,6 +159,8 @@ export function scene(el: HTMLCanvasElement) {
       clear();
       geometry.dispose();
       grid.dispose();
+      outline.geometry.dispose();
+      outline.material.dispose();
       for (const m of mats.values()) {
         m.map?.dispose();
         m.dispose();

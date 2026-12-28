@@ -18,9 +18,21 @@ import {
   MountainSnow,
   X,
   Orbit,
+  MousePointer2,
+  PencilRuler,
+  Eraser,
+  Undo2,
+  Redo2,
+  Pipette,
+  SwatchBook,
+  SquarePlus,
 } from "lucide-react";
-import { bounds, cabin, visible, type Mode } from "./core/plan";
-import { label, color } from "./core/registry";
+import { load, useSave, type Draft } from "./storage";
+import { bounds, visible, type Mode } from "./core/plan";
+import { edit, start, undo, redo } from "./core/edit";
+import { key as posKey, type Block } from "./core/plan";
+import { Cube, Palette } from "./Palette";
+import { label } from "./core/registry";
 import { scene } from "./render/scene";
 import "./style.css";
 function Tool({
@@ -48,15 +60,24 @@ function Tool({
     </button>
   );
 }
-function Cube({ id }: { id: string }) {
-  return <i className="cube" style={{ backgroundColor: color(id) }} />;
-}
-function App() {
-  const [plan] = useState(cabin),
+function App({ initial }: { initial: Draft }) {
+  const [history, setHistory] = useState(() => start(initial.plan)),
+    { plan } = history,
     blocks = [...plan.values()],
     { min, max } = bounds(blocks);
-  const [y, setY] = useState(max.y),
-    [mode, setMode] = useState<Mode>("all"),
+  const status = useSave(initial, plan);
+  const [level, setY] = useState(max.y),
+    y = Math.max(min.y, Math.min(max.y, level));
+  const [editor, setEditor] = useState(false),
+    [palette, setPalette] = useState(false),
+    [tool, setTool] = useState<"select" | "place" | "remove">("select"),
+    [selected, setSelected] = useState(""),
+    [brush, setBrush] = useState<Pick<Block, "id" | "states">>({
+      id: "minecraft:oak_planks",
+      states: {},
+    }),
+    [notice, setNotice] = useState("");
+  const [mode, setMode] = useState<Mode>("all"),
     [open, setOpen] = useState(innerWidth >= 960),
     [top, setTop] = useState(false),
     [grid, setGrid] = useState(true),
@@ -66,6 +87,44 @@ function App() {
   const shown = visible(blocks, y, mode);
   const counts = new Map<string, number>();
   for (const b of shown) counts.set(b.id, (counts.get(b.id) ?? 0) + 1);
+  const selection = shown.find((b) => posKey(b) === selected);
+  useEffect(() => {
+    api.current?.select(selection);
+  }, [selection]);
+  const press = useRef<{ x: number; y: number; id: number } | null>(null);
+  function pick(x: number, cy: number) {
+    const hit = api.current?.pick(x, cy, mode === "all" ? min.y : y);
+    setNotice("");
+    setSelected("");
+    if (!hit) return;
+    const { b, target } = hit;
+    if (!editor || tool === "select") {
+      if (b) setSelected(posKey(b));
+      return;
+    }
+    if (tool === "remove") {
+      if (b) setHistory(edit(history, b, null));
+      return;
+    }
+    if (plan.has(posKey(target))) {
+      setNotice("Dieser Platz ist belegt.");
+      return;
+    }
+    setHistory(edit(history, target, brush));
+    setSelected(posKey(target));
+    setY(target.y);
+  }
+  function choose(value: typeof brush) {
+    setBrush({ id: value.id, states: value.states });
+    setTool("place");
+    setPalette(false);
+    setNotice("");
+  }
+  function travel(back: boolean) {
+    setHistory(back ? undo : redo);
+    setSelected("");
+    setNotice("");
+  }
   function change(n: number) {
     setY(Math.min(max.y, Math.max(min.y, n)));
     if (mode === "all") setMode("below");
@@ -80,12 +139,21 @@ function App() {
   }, [plan, y, mode]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setPalette(false);
+        setSelected("");
+        setNotice("");
+        setOpen(false);
+      }
       if (e.target instanceof HTMLInputElement) return;
+      if (editor && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        travel(!e.shiftKey);
+      }
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
         change(y + (e.key === "ArrowDown" ? -1 : 1));
       }
-      if (e.key === "Escape") setOpen(false);
     }
     const sync = () => setFull(!!document.fullscreenElement);
     document.addEventListener("keydown", key);
@@ -113,6 +181,27 @@ function App() {
         <span className="crumb">/</span>
         <span className="project">Waldhütte</span>
         <div className="spacer" />
+        <span
+          aria-label="Speicherstatus"
+          role="status"
+          className={status.includes("nicht") ? "failure" : "save"}
+        >
+          {status}
+        </span>
+        <Tool
+          name="Editor"
+          active={editor}
+          action={() => {
+            setEditor(!editor);
+            setPalette(false);
+            setTool("select");
+            setNotice("");
+            setOpen(false);
+          }}
+        >
+          <PencilRuler />
+          <span className="wide">Editor</span>
+        </Tool>
         {document.fullscreenEnabled && (
           <Tool
             name="Vollbild"
@@ -126,13 +215,131 @@ function App() {
             {full ? <Minimize2 /> : <Maximize2 />}
           </Tool>
         )}
-        <Tool name="Details" active={open} action={() => setOpen(!open)}>
+        <Tool
+          name="Details"
+          active={open}
+          action={() => {
+            setPalette(false);
+            setOpen(!open);
+          }}
+        >
           <PanelRight />
         </Tool>
       </header>
       <main>
         <section>
-          <canvas aria-label="3D-Bauplan" ref={canvas} />
+          <canvas
+            aria-label="3D-Bauplan"
+            ref={canvas}
+            onPointerDown={(e) => {
+              press.current =
+                e.isPrimary && e.button === 0
+                  ? { id: e.pointerId, x: e.clientX, y: e.clientY }
+                  : null;
+            }}
+            onPointerMove={(e) => {
+              const p = press.current;
+              if (p && Math.hypot(p.x - e.clientX, p.y - e.clientY) > 5)
+                press.current = null;
+            }}
+            onPointerCancel={() => (press.current = null)}
+            onPointerUp={(e) => {
+              const p = press.current;
+              press.current = null;
+              if (
+                p?.id === e.pointerId &&
+                Math.hypot(p.x - e.clientX, p.y - e.clientY) <= 5
+              )
+                pick(e.clientX, e.clientY);
+            }}
+          />
+          {editor && (
+            <div className="tools panel">
+              <Tool
+                name="Auswählen"
+                active={tool === "select"}
+                action={() => setTool("select")}
+              >
+                <MousePointer2 />
+              </Tool>
+              <Tool
+                name="Platzieren"
+                active={tool === "place"}
+                action={() => setTool("place")}
+              >
+                <SquarePlus />
+              </Tool>
+              <Tool
+                name="Entfernen"
+                active={tool === "remove"}
+                action={() => setTool("remove")}
+              >
+                <Eraser />
+              </Tool>
+              <Tool
+                name="Blockpalette"
+                active={palette}
+                action={() => {
+                  setOpen(false);
+                  setPalette(!palette);
+                }}
+              >
+                <Cube id={brush.id} />
+                <span className="wide">{label(brush.id)}</span>
+                <SwatchBook />
+              </Tool>
+              <Tool
+                name="Rückgängig"
+                disabled={!history.past.length}
+                action={() => travel(true)}
+              >
+                <Undo2 />
+              </Tool>
+              <Tool
+                name="Wiederholen"
+                disabled={!history.future.length}
+                action={() => travel(false)}
+              >
+                <Redo2 />
+              </Tool>
+            </div>
+          )}
+          {(notice || selection) && (
+            <div className="selection panel" data-testid="selection">
+              {notice ||
+                (selection && (
+                  <>
+                    <Cube id={selection.id} />
+                    <div>
+                      <b>{label(selection.id)}</b> · {selection.x} /{" "}
+                      {selection.y} / {selection.z}
+                      <small>
+                        {Object.entries(selection.states)
+                          .map(([k, v]) => `${k}=${v}`)
+                          .join(" · ")}
+                      </small>
+                    </div>
+                    {editor && (
+                      <Tool
+                        name="Block übernehmen"
+                        action={() => choose(selection)}
+                      >
+                        <Pipette />
+                      </Tool>
+                    )}
+                  </>
+                ))}
+              <Tool
+                name="Auswahl aufheben"
+                action={() => {
+                  setSelected("");
+                  setNotice("");
+                }}
+              >
+                <X />
+              </Tool>
+            </div>
+          )}
           <div className="views panel">
             <Tool name="Isometrisch" active={!top} action={() => view(false)}>
               <Box />
@@ -219,6 +426,12 @@ function App() {
             Ziehen zum Drehen · Scrollen zum Zoomen
           </div>
         </section>
+        {palette && (
+          <Palette
+            close={() => setPalette(false)}
+            pick={(id) => choose({ id, states: {} })}
+          />
+        )}
         {open && (
           <aside>
             <div className="intro">
@@ -267,4 +480,14 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+const root = createRoot(document.getElementById("root")!);
+load()
+  .then((initial) => root.render(<App initial={initial} />))
+  .catch(() =>
+    root.render(
+      <p role="alert">
+        Lokaler Entwurf nicht lesbar. IndexedDB prüfen und neu laden. Es wurde
+        nichts überschrieben.
+      </p>,
+    ),
+  );
