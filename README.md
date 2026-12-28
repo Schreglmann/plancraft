@@ -72,3 +72,11 @@ Projekte → Sponge v3 exportieren → numerische Minecraft DataVersion prüfen 
 Editor → Bereich bearbeiten → Ecken eingeben → **Gruppe zuweisen**, z. B. „Fundament“. Mehrere Bereiche mit demselben Namen ergeben eine gemeinsame Gruppe. Eine neue Zuordnung ersetzt die bisherige. „Nur Gruppe“ begrenzt die nächste Aktion auf deren Blocks innerhalb der eingegebenen Ecken. Damit lassen sich auch nicht zusammenhängende Teile verschieben, kopieren, umbenennen oder aus der Gruppe lösen. Undo/Redo gilt für den ganzen Schritt.
 
 Unter Bauen → Materialien begrenzt die Gruppenauswahl Liste und CSV auf den gewählten Teil (Layer oder Bauwerk). **Layer abschließen** markiert weiterhin den gesamten Layer. Fortschritt und Gruppen bleiben im Plancraft-JSON, nicht in .schem.
+
+## Offline starten (0.9 in Entwicklung)
+
+1. `npm run build && npm run preview -- --host 127.0.0.1` und die ausgegebene Adresse mit abschließendem `/` öffnen. Außerhalb von localhost braucht die PWA HTTPS und einen eigenen vertrauenswürdigen Origin. Vite Preview dient nur zum lokalen Test. `npm run dev` und Einzeldateien registrieren keinen Service Worker.
+2. In **Projekte** auf **Offline-Start bereit** achten. Auf dem iPad/iPhone optional über Safari → Teilen → Zum Home-Bildschirm installieren. Die installierte App einmal online öffnen und die Projekte dort prüfen oder über JSON importieren; Speicher kann vom Browser getrennt sein. Nicht auf iOS verifiziert.
+3. Offline dieselbe Adresse ohne Query oder das installierte Symbol öffnen. Projekte, Fortschritt, Importe und zuvor gespeicherte lokale Kacheln funktionieren ohne Server. Neue BlueMap-Bereiche benötigen Netz und den Terrain-Adapter. Fehlen App-Dateien, online „Offline-Start reparieren“ nutzen. Nach Updates alle App-Fenster schließen und erneut öffnen.
+
+Der App-Cache ist kein Backup. Browser dürfen Speicher räumen. Lokale Daten sind über das Browserprofil zugänglich; regelmäßig JSON exportieren. `npm run test:offline` prüft den Produktionsbuild in Chromium auf Port 5183.

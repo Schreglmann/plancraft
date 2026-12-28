@@ -30,4 +30,6 @@
 
 **0.8 Gruppen:** Gruppieren, Umbenennen, Entfernen und gefilterte Auswahl; Materialfilter inklusive CSV, CLI und JSON. Typecheck/Build, 49 Vitest-Fälle, 27 Chromium-Tests mit externen Proben und BlueMap bestanden. Schmale Gruppendialoge geprüft; mobile Materialliste ist eine schließbare Überlagerung, nicht dauerhaft neben dem Modell.
 
-**Jetzt:** 0.9 Offline-PWA mit Production-Build-Test, dann geschützter Sync. Offen: LOD, automatische Änderungsprüfung, Kartenauswahl per 2D-Karte, größerer Editor, Asset-Import, PWA/Sync/Hosting und Apple-Hardwaretests. Keine privaten Weltkoordinaten, Binärdaten oder Terrain-Screenshots einchecken.
+**0.9 PWA:** `npm run test:offline` (Playwright-Pfad wie oben) baut die Web-App und prüft auf Port 5183 Offline-Neustart in neuem Tab, Fortschritt, Worker-Import, neuen Entwurf und Reparatur nach Cacheverlust. Beide Chromium-Tests erfolgreich, keine iOS-Installation getestet. Lokaler Docker-Client vorhanden, aber kein erreichbarer Daemon und kein Compose-Plugin; keine Infrastruktur geändert.
+
+**Jetzt:** 0.9 geschützter opt-in Sync mit Node/SQLite, Konfliktprüfung und Backup/Restore. Zuerst gegen Loopback testen. Offen: LOD, automatische Änderungsprüfung, Kartenauswahl per 2D-Karte, größerer Editor, Asset-Import, Sync/Hosting und Apple-Hardwaretests. Keine privaten Weltkoordinaten, Binärdaten oder Terrain-Screenshots einchecken.

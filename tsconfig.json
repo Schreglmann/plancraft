@@ -23,6 +23,7 @@
   "include": [
     "src",
     "e2e",
+    "offline",
     "*.ts"
   ]
 }

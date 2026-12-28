@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useOffline } from "./offline";
 import { schematic } from "./io/schem";
 import { FileUp, X, Plus } from "lucide-react";
 import { projects, create, load, type Draft } from "./storage";
@@ -93,6 +94,7 @@ export function Projects({
   close: () => void;
   show: (d: Draft) => void;
 }) {
+  const offline = useOffline();
   const [version, setVersion] = useState(
     String(current.source?.dataVersion ?? ""),
   );
@@ -216,6 +218,16 @@ export function Projects({
           <X />
         </button>
       </div>
+      {offline.visible && (
+        <div className="row">
+          <small role="status" aria-label="Offline-Start">
+            {offline.status}
+          </small>
+          {offline.repair && (
+            <button onClick={offline.repair}>Offline-Start reparieren</button>
+          )}
+        </div>
+      )}
       <fieldset disabled={saving}>
         <div className="row">
           <button onClick={download}>JSON exportieren</button>
