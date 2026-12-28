@@ -41,3 +41,4 @@
 ## In Entwicklung · 0.8
 
 - Quaderauswahl, Drehen, Spiegeln, Kopieren und Verschieben in Editor und Agent, mehrzelliges Undo/Redo. Kontrast der Hauptaktion in Bereichs- und Welt-Dialogen korrigiert.
+- Sponge-v3-Export als gzip-Datei in Projektbibliothek und CLI mit DataVersion, States und lokalen Offsets.

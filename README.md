@@ -58,3 +58,7 @@ Schaufel → lokale XYZ-Ecken von klein nach groß eingeben. Rot = geplante Aush
 ## Bereiche bearbeiten
 
 Editor → Bereich bearbeiten. Ohne Einzelwahl ist das ganze Bauwerk vorausgewählt, sonst der ausgewählte Block. Lokale Min-/Max-Ecken inklusive eingeben. 90° nach rechts drehen (neue Grundfläche ab demselben Minimum), X oder Z umkehren oder per XYZ-Versatz kopieren/verschieben. Auch unsichtbare Layer zählen. Belegte Ziele außerhalb der verschobenen Auswahl brechen den Vorgang ab. Rückgängig wirkt auf den gesamten Schritt. Fortschritt gilt pro Position und Zustand, wandert also nicht mit. Zonen und ursprüngliche Import-Metadaten bleiben unverändert. Mehrteilige Blocks immer vollständig auswählen; keine Nachbarsimulation oder vollständige State-Registry.
+
+## .schem herunterladen
+
+Projekte → Sponge v3 exportieren → numerische Minecraft DataVersion prüfen oder eintragen → .schem herunterladen. Das Feld übernimmt eine bekannte Importversion, rät aber keine Version für neue Pläne. Es findet **keine** ID- oder Versionsmigration statt. Exportiert werden die Platzierungen; Lücken innerhalb der kleinsten umschließenden Box sind Air. Beim Einfügen Air ignorieren, um vorhandenes Gelände zu schonen. Importierte Block-Entity-Daten bitte als JSON sichern. Eine neu geplante Chest ohne Zusatzdaten wird als leere Chest exportiert. [Grenzen](docs/IMPORT.md)

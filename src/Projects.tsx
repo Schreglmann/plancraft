@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { schematic } from "./io/schem";
 import { FileUp, X, Plus } from "lucide-react";
 import { projects, create, load, type Draft } from "./storage";
 import Importer from "./io/import.worker?worker&inline";
@@ -92,6 +93,9 @@ export function Projects({
   close: () => void;
   show: (d: Draft) => void;
 }) {
+  const [version, setVersion] = useState(
+    String(current.source?.dataVersion ?? ""),
+  );
   const dialog = useRef<HTMLDialogElement>(null),
     [list, setList] = useState<{ name: string; id: string }[]>([]),
     [busy, setBusy] = useState(false),
@@ -134,15 +138,34 @@ export function Projects({
     worker.postMessage(file);
     return stop;
   }, [file]);
+  function saveFile(blob: Blob, name: string) {
+    const a = document.createElement("a");
+    a.download = name;
+    a.href = URL.createObjectURL(blob);
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+  async function sponge() {
+    setSaving(true);
+    setError("");
+    try {
+      const bytes = await schematic(current, Number(version));
+      saveFile(
+        new Blob([bytes], { type: "application/octet-stream" }),
+        "projekt.schem",
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Export fehlgeschlagen");
+    } finally {
+      setSaving(false);
+    }
+  }
   function download() {
     try {
-      const a = document.createElement("a");
-      a.download = "projekt.plancraft.json";
-      a.href = URL.createObjectURL(
+      saveFile(
         new Blob([serialize(current)], { type: "application/json" }),
+        "projekt.plancraft.json",
       );
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     } catch {
       setError("Export fehlgeschlagen: Projekt außerhalb der Formatgrenzen.");
     }
@@ -206,6 +229,27 @@ export function Projects({
             Duplizieren
           </button>
         </div>
+        <details className="sponge">
+          <summary>Sponge v3 exportieren</summary>
+          <small>
+            Aktueller Plan mit lokalen Koordinaten, ohne Baufortschritt oder
+            Welt. Lücken werden Air: beim Einfügen Air ignorieren, um das
+            Gelände zu schützen. Keine Versionskonvertierung.
+          </small>
+          <label>
+            Minecraft DataVersion
+            <input
+              type="number"
+              min="1"
+              placeholder="Ganzzahl der Zielversion"
+              value={version}
+              onChange={(e) => setVersion(e.target.value)}
+            />
+          </label>
+          <button className="primary" onClick={sponge}>
+            .schem herunterladen
+          </button>
+        </details>
         <label className="drop">
           <FileUp /> Datei wählen oder hier ablegen · .schem / .litematic /
           .json

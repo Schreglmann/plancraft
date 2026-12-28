@@ -76,3 +76,28 @@ it("returns unknown actual excavation for a requested excavation zone", () => {
     ),
   ).toMatchObject({ requested: 24, actual: null });
 });
+
+it("exports gzip bytes without a trailing newline and reimports the plan", () => {
+  const project = invoke(
+    ["create_project", "Stufe"],
+    JSON.stringify([
+      {
+        op: "place_block",
+        id: "minecraft:oak_stairs",
+        states: { facing: "west" },
+        at: [-3, 0, 8],
+      },
+    ]),
+  ).stdout;
+  const call = (args: string[], input: string | Buffer) =>
+    spawnSync(process.execPath, ["--import", "tsx", "src/agent.ts", ...args], {
+      input,
+    });
+  const out = call(["export_schematic", "-", "3700"], project);
+  expect(out.status).toBe(0);
+  const result = call(["import_schematic", "-"], out.stdout);
+  expect(result.status).toBe(0);
+  expect(JSON.parse(result.stdout.toString()).blocks).toEqual(
+    JSON.parse(project).blocks,
+  );
+});

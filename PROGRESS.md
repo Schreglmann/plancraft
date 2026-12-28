@@ -1,4 +1,4 @@
-# Stand · 2026-12-28
+# Stand · 2026-12-29
 
 **0.1 Foundation:** eigene Waldhütte, orthografische Kamera (frei/oben), Schwenken, Zoom, Grid, drei Sichtmodi, Layer und sichtbare Blockzahlen. Kein Weltzugriff. Git-Basis d9a63d9 enthielt nur README. Auftrag in REQUIREMENTS.md gesichert.
 
@@ -24,4 +24,6 @@
 
 **0.8 Bereiche:** Auswahl über Ecken; Kopie, Versatz, Drehung und Spiegelung mit State-Regeln und atomarer History in der UI, dieselben Operationen für Agenten. Build, 34 Vitest-Fälle inkl. externer Proben, vier Chromium-Editortests und CLI-Drehung eines 236-Block-Raums erfolgreich. Phone-Screenshot zeigte CSS-Überschreibung der primären Dialogaktion; korrigiert und berechnete Farben erneut geprüft.
 
-**Jetzt:** 0.8 .schem-Export mit expliziter DataVersion und Roundtrip; Gruppen und weitere Blockmodelle. Offen: LOD, automatische Änderungsprüfung, Kartenauswahl per 2D-Karte, größerer Editor, Asset-Import, .schem-Export, PWA/Sync/Hosting und Apple-Hardwaretests. Keine privaten Weltkoordinaten, Binärdaten oder Terrain-Screenshots einchecken.
+**0.8 Sponge-Export:** Build, 39 Vitest-Fälle inkl. externer Proben und sieben Import-/Export-Browserfälle erfolgreich. Tatsächlicher Download der Waldhütte zurück in den Worker. Unabhängiger Parser prismarine-nbt 2.10.0 in Scratch: bei Test-DataVersion 3700 alle 4.284 Zellen inkl. 1.047 Platzierungen auf IDs und Position geprüft. Kein WorldEdit-/Paper-Lauf. Vorhandene Block-Entity-Payloads bewusst abgelehnt, Standardzustände ohne Payload laut Spezifikation zulässig (docs/IMPORT.md).
+
+**Jetzt:** 0.8 weitere Blockmodelle und Gruppen. Offen: LOD, automatische Änderungsprüfung, Kartenauswahl per 2D-Karte, größerer Editor, Asset-Import, PWA/Sync/Hosting und Apple-Hardwaretests. Keine privaten Weltkoordinaten, Binärdaten oder Terrain-Screenshots einchecken.

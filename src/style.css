@@ -972,3 +972,19 @@ dialog .entry canvas {
     display: none;
   }
 }
+
+.sponge summary {
+  cursor: pointer;
+  padding: 14px 0;
+  color: var(--green);
+}
+.sponge small {
+  display: block;
+  line-height: 1.55;
+  margin-bottom: 12px;
+}
+.sponge input {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}

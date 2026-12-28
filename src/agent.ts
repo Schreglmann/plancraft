@@ -1,3 +1,4 @@
+import { schematic } from "./io/schem";
 import { analyze } from "./core/space";
 import { createReadStream } from "node:fs";
 import { basename } from "node:path";
@@ -56,6 +57,7 @@ async function main() {
       "render_preview",
       "apply",
       "export_project",
+      "export_schematic",
     ].includes(cmd)
   )
     throw Error("Unbekannter Befehl, siehe docs/AGENT.md");
@@ -68,6 +70,13 @@ async function main() {
       return JSON.stringify(analyze(d.zones ?? [], d.plan));
     case "apply":
       return generate(d);
+    case "export_schematic":
+      if (process.stdout.isTTY)
+        throw Error("Binärdaten in eine Datei umleiten");
+      return schematic(
+        d,
+        args[0] === undefined ? (d.source?.dataVersion ?? 0) : number(args[0]),
+      );
     case "export_project":
       return serialize(d);
     case "validate_project":
@@ -103,7 +112,8 @@ async function main() {
   }
 }
 try {
-  process.stdout.write((await main()) + "\n");
+  const out = await main();
+  process.stdout.write(typeof out === "string" ? out + "\n" : out);
 } catch (e) {
   process.stderr.write(
     JSON.stringify({

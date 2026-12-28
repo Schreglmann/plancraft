@@ -130,3 +130,38 @@ test("library shows live project thumbnails", async ({ page }) => {
     )
     .toBe(true);
 });
+
+test("export cabin as Sponge, then preview the actual download", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Projekte", exact: true }).click();
+  const details = page.getByText("Sponge v3 exportieren", { exact: true });
+  await expect(details).toBeVisible({ timeout: 1500 });
+  await details.click();
+  const exportButton = page.getByRole("button", {
+    name: ".schem herunterladen",
+  });
+  await exportButton.click();
+  await expect(page.getByRole("alert")).toContainText("DataVersion");
+  await page.getByLabel("Minecraft DataVersion").fill("3700");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    exportButton.click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("projekt.schem");
+  const buffer = await (
+    await import("node:fs/promises")
+  ).readFile(await download.path());
+  await page
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "projekt.schem",
+      mimeType: "application/octet-stream",
+      buffer,
+    });
+  await expect(page.locator("article")).toContainText("1.047 Blocks");
+  await expect(page.locator("article")).toContainText(
+    "Sponge v3 · DataVersion 3700",
+  );
+});

@@ -34,3 +34,5 @@ Zusätzliche Operationen ohne `id` mit `from` und `to` (lokale XYZ-Min/Max-Ecken
 ```json
 [{"op":"rotate_selection","from":[-4,0,-3],"to":[4,5,3]}]
 ```
+
+`npm run -s agent -- export_schematic DATEI [DATAVERSION] > neuer-plan.schem` schreibt binäres gzip auf stdout, nie direkt auf ein Terminal. `-` statt DATEI liest JSON von stdin. Ohne explizite Versionsnummer wird nur eine vorhandene DataVersion der Quelle verwendet, sonst Abbruch. Exitcode prüfen und keine bestehende Datei als Ausgabe wählen. Grenzen in [IMPORT](IMPORT.md).
