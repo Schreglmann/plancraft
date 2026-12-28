@@ -42,7 +42,7 @@ export async function create(name: string, project?: Portable) {
   );
   return draft;
 }
-export async function load(id?: string): Promise<Draft> {
+export async function load(id?: string, activate = true): Promise<Draft> {
   const key = id ?? (await get<string>("active", store)) ?? "cabin";
   const d = await get<Draft>(key, store);
   if (d === undefined && key !== "cabin") throw Error("Projekt fehlt");
@@ -53,7 +53,7 @@ export async function load(id?: string): Promise<Draft> {
       (d.done !== undefined && !(d.done instanceof Set)))
   )
     throw Error("Ungültiger Entwurf");
-  if (id) await set("active", id, store);
+  if (id && activate) await set("active", id, store);
   if (!d)
     return {
       id: key,

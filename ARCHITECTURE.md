@@ -21,3 +21,5 @@ Dateien: `src/io/nbt.ts` liest Java-NBT, `src/io/convert.ts` normalisiert Platzi
 ### Projektwechsel
 
 Importe werden lokal im dedizierten Worker verarbeitet (20 s Zeitlimit); erst die Bestätigung legt eine UUID, einen Listenindex und den aktiven Schlüssel in einer IndexedDB-Transaktion an. „cabin“ bleibt der kompatible Beispielschlüssel. Projektwechsel initialisiert die Szene separat. Sperre bei nicht gespeichertem Stand: eine Speicherbestätigung gilt nur für den zum Renderzeitpunkt identischen Snapshot. Datei-Metadaten beziehen sich auf das Original, nicht auf spätere Änderungen.
+
+`src/agent.ts` ist eine lokale stdin/stdout-Grenze. `src/core/operations.ts` arbeitet auf einer Kopie und veröffentlicht nur ein validiertes Ergebnis. `core/preview.ts` erzeugt SVG ohne Browser oder externe Assets. Keine LLM-Abhängigkeit.

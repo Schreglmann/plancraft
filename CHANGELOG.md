@@ -23,3 +23,5 @@
 ## In Entwicklung · 0.5
 
 - Portables JSON v1 mit Koordinaten, Fortschritt und typisierten Quell-Metadaten. Lokaler Download, Vorschau, Import und Duplikate.
+
+- CLI für Projekterstellung, Änderungen, Dateikonvertierung, strukturierte Abfragen, Validierung und SVG-Vorschau. Projektliste mit bedarfsgeladenen Draufsichten.

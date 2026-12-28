@@ -1,0 +1,60 @@
+[
+  {
+    "op": "create_room",
+    "id": "minecraft:stone_bricks",
+    "from": [
+      -4,
+      0,
+      -3
+    ],
+    "to": [
+      4,
+      5,
+      3
+    ]
+  },
+  {
+    "op": "fill_region",
+    "id": "minecraft:glass",
+    "replace": true,
+    "from": [
+      -3,
+      2,
+      3
+    ],
+    "to": [
+      3,
+      3,
+      3
+    ]
+  },
+  {
+    "op": "remove_block",
+    "at": [
+      0,
+      1,
+      3
+    ]
+  },
+  {
+    "op": "remove_block",
+    "at": [
+      0,
+      2,
+      3
+    ]
+  },
+  {
+    "op": "place_block",
+    "id": "minecraft:lantern",
+    "at": [
+      0,
+      3,
+      3
+    ],
+    "replace": true,
+    "states": {
+      "hanging": "true"
+    }
+  }
+]

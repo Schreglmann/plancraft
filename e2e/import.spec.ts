@@ -82,13 +82,11 @@ test("portable project restores progress and world height as an independent copy
     await import("node:fs/promises")
   ).readFile(await f.path());
   expect(JSON.parse(data.toString()).built.length).toBeGreaterThan(0);
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "Kopie.plancraft.json",
-      mimeType: "application/json",
-      buffer: data,
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "Kopie.plancraft.json",
+    mimeType: "application/json",
+    buffer: data,
+  });
   await btn("Als neues Projekt importieren").click();
   await btn("Bauen").click();
   await expect(btn("Layer öffnen")).toBeVisible();
@@ -114,4 +112,21 @@ test("duplicate uses its own draft key", async ({ page }) => {
   await btn("Waldhütte").click();
   await btn("Bauen").click();
   await expect(btn("Layer abschließen")).toBeVisible();
+});
+
+test("library shows live project thumbnails", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Projekte", exact: true }).click();
+  const thumbnail = page.locator("dialog .entry canvas").first();
+  await expect(thumbnail).toBeVisible({ timeout: 2000 });
+  await expect
+    .poll(() =>
+      thumbnail.evaluate((el) =>
+        (el as HTMLCanvasElement)
+          .getContext("2d")!
+          .getImageData(0, 0, 64, 64)
+          .data.some((x) => x > 0),
+      ),
+    )
+    .toBe(true);
 });

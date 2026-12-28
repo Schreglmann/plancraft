@@ -1,0 +1,60 @@
+import { it, expect } from "vitest";
+import { spawnSync } from "node:child_process";
+function invoke(args: string[], input: string) {
+  return spawnSync(
+    process.execPath,
+    ["--import", "tsx", "src/agent.ts", ...args],
+    { input, encoding: "utf8" },
+  );
+}
+it("creates a deterministic room, validates and renders without a browser", () => {
+  const ops = [
+    {
+      op: "create_room",
+      from: [-1, 0, -1],
+      to: [1, 2, 1],
+      id: "minecraft:stone_bricks",
+    },
+    { op: "remove_block", at: [0, 1, 1] },
+  ];
+  const result = invoke(["create_project", "Kammer"], JSON.stringify(ops));
+  expect(result.stderr).toBe("");
+  const d = JSON.parse(result.stdout);
+  expect(d.blocks).toHaveLength(25);
+  expect(
+    JSON.parse(invoke(["validate_project", "-"], result.stdout).stdout),
+  ).toMatchObject({ ok: true, blocks: 25 });
+  expect(
+    invoke(["render_preview", "-", "side"], result.stdout).stdout,
+  ).toContain("<svg");
+  expect(
+    invoke(
+      ["create_project", "X"],
+      JSON.stringify([{ ...ops[0], to: [200, 200, 200] }]),
+    ).status,
+  ).not.toBe(0);
+  expect(invoke(["validate_project", "-"], "{}").status).not.toBe(0);
+});
+
+it("generates tunnel rings and queries local layers, blocks and inventory", () => {
+  const d = invoke(
+    ["create_project", "Gang"],
+    JSON.stringify([
+      {
+        op: "create_tunnel",
+        from: [0, 0, 0],
+        to: [2, 2, 2],
+        axis: "z",
+        id: "minecraft:stone",
+      },
+    ]),
+  ).stdout;
+  expect(
+    JSON.parse(invoke(["get_materials", "-"], d).stdout)["minecraft:stone"]
+      .total,
+  ).toBe(24);
+  expect(JSON.parse(invoke(["get_layer", "-", "1"], d).stdout)).toHaveLength(6);
+  expect(JSON.parse(invoke(["get_block", "-", "1", "1", "0"], d).stdout)).toBe(
+    null,
+  );
+});

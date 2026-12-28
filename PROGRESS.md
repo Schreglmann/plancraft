@@ -14,4 +14,6 @@
 
 **0.5 Projektformat:** docs/PROJECT.md. Export, JSON-Vorschau, Rückimport und Duplizieren. 19 Vitest-Fälle inkl. externer Dateien und fünf Browserfälle der Import-Suite grün. Projektkopien behalten Ursprung und Baufortschritt; historische Markierungen sind nicht Teil des Austauschformats.
 
-**Jetzt:** Agent-CLI, automatisierte Vorschau, Bibliotheks-Thumbnails. Später: 0.6 BlueMap erst prüfen. Keine privaten Fixtures einchecken.
+**0.5 CLI und Bibliothek:** docs/AGENT.md; strukturierte Operationen, Abfragen, Import und SVG. Raumbeispiel via CLI gebaut, validiert und SVG im Browser geprüft. Beide öffentlichen Hausdateien über CLI konvertiert. Lazy-Thumbnails in der Projektliste. 22 Vitest- und 19 Chromium-Fälle mit externen Samples. npm blockierte optionales esbuild-Postinstall; tsx, CLI und Build laufen ohne Freigabe.
+
+**Jetzt 0.6:** BlueMap-Settings, PRBM-Pfade, HTTP-Validatoren und CORS prüfen und dokumentieren. Danach erlaubnisbeschränkter lokaler Adapter, persistenter Cache und Bereichsauswahl. Keine privaten Daten im Repo. Offen aus 0.5: größere Änderungssets, mehr Komponenten und echter 3D-Headless-Renderer statt schematischem SVG.

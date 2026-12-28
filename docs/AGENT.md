@@ -1,0 +1,28 @@
+# Agent-CLI
+
+`npm ci`, Node 24+; kein Browser oder LLM nötig. Lokal arbeiten, nicht auf einem produktiven Server. CLI schreibt nur stdout; Fehler als JSON auf stderr und Exitcode ungleich 0. Bei Shell-Umleitung neue Dateinamen wählen, keine Eingabe überschreiben (`set -C` in Bash). Beispiel in einem frischen Verzeichnis im Projekt:
+
+```sh
+mkdir -p artifacts
+set -C
+npm run -s agent -- create_project Kammer < examples/room.ops.json > artifacts/room.plancraft.json
+npm run -s agent -- validate_project artifacts/room.plancraft.json
+npm run -s agent -- render_preview artifacts/room.plancraft.json iso > artifacts/room.svg
+npm run -s agent -- get_materials artifacts/room.plancraft.json
+```
+
+Das Beispiel erzeugt eine Hülle mit 236 Platzierungen, Eingang, Fenster und Lantern. JSON über das Logo importieren. SVG ist eine schematische Zellansicht, keine Prüfung der Minecraft-Mechanik oder des Untergrunds.
+
+| Befehl | Ergebnis |
+|---|---|
+| `create_project NAME` | neues Projekt mit Operationen von stdin (leer = keine Aktionen) |
+| `apply DATEI` | Operationen von stdin, gibt neuen Plan aus, Original bleibt unverändert |
+| `import_schematic DATEI` / `import_litematic DATEI` | konvertiertes Projekt mit Quellmetadaten |
+| `validate_project DATEI` | statischer v1-Bericht: Anzahl, Fortschritt, lokale Grenzen; keine Funktionsprüfung |
+| `export_project DATEI` | normalisiertes JSON |
+| `get_block DATEI X Y Z` | lokale Platzierung oder null (kein Terrainschluss) |
+| `get_layer DATEI Y` | Array der lokalen Ebene |
+| `get_materials DATEI [Y]` | total, built, size je Item-ID |
+| `render_preview DATEI [iso\|top\|front\|side]` | eigenständiges SVG |
+
+`-` als Datei liest stdin (außer `apply`). Operationen sind ein JSON-Array bis 2 MiB und 10.000 Einträge, zusammen max. 1 Mio. betrachtete Zellen. `place_block` / `remove_block` mit `at:[x,y,z]`; `fill_region`, `create_room` (geschlossene Hülle), `create_tunnel` (offene Stirnseiten; `axis:"x"` oder `"z"`) mit `from` und `to`, je inklusive und aufsteigend. Alle außer Entfernen erwarten `id` und optional `states`. Überbauen nur mit `replace:true`. Innenraum bleibt unberührt, kein automatisches Löschen oder Aushub. Ausgaben unterliegen [JSON-Grenzen](PROJECT.md). Keine Behauptung über Redstone-Funktion oder Survival-Platzierbarkeit.

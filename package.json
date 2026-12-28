@@ -1,7 +1,7 @@
 {
   "name": "plancraft",
   "private": true,
-  "version": "0.1.0-dev",
+  "version": "0.5.0-dev",
   "type": "module",
   "engines": {
     "node": ">=22.13"
@@ -11,7 +11,8 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run src",
     "e2e": "playwright test",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "agent": "tsx src/agent.ts"
   },
   "dependencies": {
     "idb-keyval": "6.3.0",
@@ -29,6 +30,7 @@
     "@vitejs/plugin-react": "6.4.0",
     "fake-indexeddb": "6.2.9",
     "prettier": "3.10.3",
+    "tsx": "4.23.16",
     "typescript": "7.1.2",
     "vite": "8.4.6",
     "vitest": "5.1.2"

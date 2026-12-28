@@ -38,3 +38,5 @@ Details → Materialien: zwischen aktuellem Layer und Projekt wechseln. Offen/Ge
 [Importgrenzen und öffentliche Testdateien](docs/IMPORT.md). Mit `PLANCRAFT_FIXTURES` laufen auch die externen Browserfälle. Ohne diese Variable überspringen Vitest und Playwright die externen Fälle.
 
 „JSON exportieren“ sichert den aktiven Plan inklusive Fortschritt, „Duplizieren“ erzeugt einen unabhängigen lokalen Entwurf. Eine `.plancraft.json` wie andere Dateien im Projektdialog öffnen und als **neues** Projekt übernehmen. [Dateiformat](docs/PROJECT.md).
+
+[Agent-CLI mit ausführbarem Raum-Beispiel](docs/AGENT.md) · `npm run -s agent -- validate_project projekt.plancraft.json`

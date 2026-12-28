@@ -1,31 +1,59 @@
 import { useEffect, useRef, useState } from "react";
-import { FileUp, X, FolderOpen, Plus } from "lucide-react";
+import { FileUp, X, Plus } from "lucide-react";
 import { projects, create, load, type Draft } from "./storage";
 import Importer from "./io/import.worker?worker&inline";
-import { bounds } from "./core/plan";
+import { bounds, type Plan } from "./core/plan";
 import { color } from "./core/registry";
 import { serialize, type Portable } from "./io/project";
+function draw(c: HTMLCanvasElement, plan: Plan) {
+  const blocks = [...plan.values()],
+    { min, max } = bounds(blocks),
+    width = max.x - min.x + 1,
+    length = max.z - min.z + 1;
+  const g = c.getContext("2d")!,
+    scale = Math.min(c.width / width, c.height / length);
+  g.clearRect(0, 0, c.width, c.height);
+  for (const b of blocks.sort((a, b) => a.y - b.y)) {
+    g.fillStyle = color(b.id);
+    g.fillRect(
+      (c.width - width * scale) / 2 + (b.x - min.x) * scale,
+      (c.height - length * scale) / 2 + (b.z - min.z) * scale,
+      Math.max(1, scale),
+      Math.max(1, scale),
+    );
+  }
+}
+function Thumbnail({ id }: { id: string }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const el = canvas.current!;
+    let disposed = false;
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      load(id, false)
+        .then((d) => {
+          if (!disposed) draw(el, d.plan);
+        })
+        .catch(() => {
+          el.title = "Vorschau nicht verfügbar";
+        });
+    });
+    observer.observe(el);
+    return () => {
+      disposed = true;
+      observer.disconnect();
+    };
+  }, [id]);
+  return <canvas aria-hidden ref={canvas} width={64} height={64} />;
+}
 function Preview({ bp }: { bp: Portable }) {
   const canvas = useRef<HTMLCanvasElement>(null),
     blocks = [...bp.plan.values()],
     { min, max } = bounds(blocks),
     width = max.x - min.x + 1,
     length = max.z - min.z + 1;
-  useEffect(() => {
-    const c = canvas.current!,
-      g = c.getContext("2d")!,
-      scale = Math.min(c.width / width, c.height / length);
-    g.clearRect(0, 0, c.width, c.height);
-    for (const b of blocks.sort((a, b) => a.y - b.y)) {
-      g.fillStyle = color(b.id);
-      g.fillRect(
-        (c.width - width * scale) / 2 + (b.x - min.x) * scale,
-        (b.z - min.z) * scale,
-        Math.max(1, scale),
-        Math.max(1, scale),
-      );
-    }
-  }, [bp]);
+  useEffect(() => draw(canvas.current!, bp.plan), [bp]);
   return (
     <>
       <canvas
@@ -238,7 +266,7 @@ export function Projects({
             key={p.id}
             onClick={() => open(() => load(p.id))}
           >
-            <FolderOpen />
+            <Thumbnail id={p.id} />
             {p.name}
           </button>
         ))}

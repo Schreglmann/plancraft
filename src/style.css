@@ -828,3 +828,13 @@ dialog [role="alert"] {
     margin-left: auto;
   }
 }
+
+dialog .entry canvas {
+  width: 42px;
+  height: 42px;
+  background: #0f141a;
+  border-radius: 6px;
+  flex-shrink: 0;
+  cursor: pointer;
+  padding: 3px;
+}

@@ -1,0 +1,72 @@
+import { key, type Point, type Plan } from "./plan";
+function xyz(t: unknown): Point {
+  if (
+    !Array.isArray(t) ||
+    t.length !== 3 ||
+    !t.every((n) => Number.isSafeInteger(n) && Math.abs(n) <= 35000000)
+  )
+    throw Error("XYZ erwartet");
+  return { x: t[0], y: t[1], z: t[2] };
+}
+export function applyOps(input: Plan, ops: unknown) {
+  if (!Array.isArray(ops) || ops.length > 10000)
+    throw Error("Erwartet: bis zu 10000 Operationen");
+  const plan = new Map(input);
+  let budget = 1000000;
+  for (const o of ops) {
+    const { op, id, states = {} } = o;
+    if (op === "remove_block") {
+      plan.delete(key(xyz(o.at)));
+      continue;
+    }
+    if (
+      !["place_block", "create_room", "create_tunnel", "fill_region"].includes(
+        op,
+      )
+    )
+      throw Error("Unbekannte Operation");
+    if (
+      typeof id !== "string" ||
+      id.length > 180 ||
+      !states ||
+      typeof states !== "object" ||
+      Array.isArray(states) ||
+      JSON.stringify(states).length > 1024
+    )
+      throw Error("Ungültiger Block");
+    const a = xyz(op === "place_block" ? o.at : o.from),
+      b = op === "place_block" ? a : xyz(o.to);
+    const dx = b.x - a.x + 1,
+      dy = b.y - a.y + 1,
+      dz = b.z - a.z + 1;
+    if (Math.min(dx, dy, dz) < 1 || (budget -= dx * dy * dz) < 0)
+      throw Error("Reihenfolge oder Volumen ungültig");
+    if (op === "create_room" && Math.min(dx, dy, dz) < 3)
+      throw Error("Raum zu klein");
+    if (
+      op === "create_tunnel" &&
+      (dy < 3 || (o.axis === "x" ? dz < 3 : o.axis === "z" ? dx < 3 : true))
+    )
+      throw Error("Tunnelprofil oder Achse ungültig");
+    for (let y = a.y; y <= b.y; y++)
+      for (let z = a.z; z <= b.z; z++)
+        for (let x = a.x; x <= b.x; x++) {
+          const wallX = x === a.x || x === b.x,
+            wallZ = z === a.z || z === b.z,
+            cap = y === a.y || y === b.y;
+          if (op === "create_room" && !wallX && !wallZ && !cap) continue;
+          if (
+            op === "create_tunnel" &&
+            !cap &&
+            !(o.axis === "x" ? wallZ : wallX)
+          )
+            continue;
+          const k = key({ x, y, z });
+          if (plan.has(k) && o.replace !== true)
+            throw Error(`Position belegt: ${k}`);
+          plan.set(k, { x, y, z, id, states });
+          if (plan.size > 50000) throw Error("Maximal 50000 Platzierungen");
+        }
+  }
+  return plan;
+}
