@@ -30,3 +30,5 @@ Ein Entwurf wird im aktuellen Browser und Origin in IndexedDB gespeichert. Vor S
 Block antippen: lokale Koordinaten, Beispiel-Weltkoordinaten, vorhandene States und Haken zum Umschalten. „Abschließen“ setzt den ganzen **aktuellen** Layer, „Öffnen“ räumt seine Haken ab. Der Prozentwert bezieht sich auf alle Platzierungen. Markierungen sind an Koordinate, ID und States gebunden; beim Wiederherstellen eines identischen Blocks erscheint die Markierung wieder.
 
 Details → Materialien: zwischen aktuellem Layer und Projekt wechseln. Offen/Gesamt zählt Items, nicht Zellen. CSV gibt den gewählten Umfang unabhängig von der Textsuche aus. Untere Door-Hälfte und Bed-Fußteil zählen je einmal, Double Slabs zweimal. Wasserquellen und Waterlogging zählen einzelne Bucket-Füllungen, nicht minimale Behälter bei Wiederverwendung. Keine vollständige Item-Registry oder Drop-Simulation.
+
+[Importkern und öffentliche Testdateien](docs/IMPORT.md) – aktuell als TypeScript-Modul.

@@ -8,4 +8,6 @@
 
 **0.3 Bauhilfe:** Umschaltbare Fortschrittsmarken pro Layer und Block, gefilterte Ansicht, lokale Speicherung, flache Zellen, Ghosts, Materialregeln und CSV. 3 Unit- und 12 Chromium-Tests erfolgreich, Guide zusätzlich visuell in Desktop und Phone Hoch-/Querformat geprüft. Rest: Item-Registry vervollständigen, Einkaufsliste, separate Ghost-Schalter, Material-Fokus, dynamische Kameragrenzen für große Pläne.
 
-**Jetzt 0.4:** begrenztes NBT-Lesen und synthetische Fixtures; zuerst Sponge .schem, dann Litematica. Vor Übernahme Vorschau, eigenen Entwurf nie still überschreiben. Reale Exporte fehlen. README für Tests.
+**0.4 Importkern:** siehe docs/IMPORT.md. Typprüfung/Build und 16 Tests inklusive neun öffentlichen Beispielen: acht konvertiert, FAWE sponge1.schem mit leerem BlockData abgewiesen. Synthetischer Vergleich beider Formate grün; kein echter Build-It-Vergleich.
+
+**Jetzt:** Import-Worker + Dateiauswahl, Drag & Drop, Vorschau, separate Entwürfe, dynamische Kameragrenzen und Fallbacks unbekannter IDs. Anschließend Bibliothek, JSON und CLI. Keine privaten Fixtures einchecken.

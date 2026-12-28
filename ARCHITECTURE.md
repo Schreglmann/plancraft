@@ -15,3 +15,5 @@ Vite baut eine lokal betreibbare React/TypeScript-App. Kein externer Dienst zum 
 ### Bauhilfe
 
 `done` ist ein Set aus serialisierten Koordinaten, IDs und sortierten State-Paaren; vor 0.3 gespeicherte Entwürfe erhalten ein leeres Set. Nur im Plan vorhandene exakte Treffer zählen. `core/materials.ts` bildet ausgewählte States auf Bedarfszahlen ab. Ghost-Instanzen bleiben aus dem Picking-Index heraus. Die flache Ansicht nutzt die gleiche orthografische Kamera mit gesperrter Drehung und einheitlichen Zellen.
+
+Dateien: `src/io/nbt.ts` liest Java-NBT, `src/io/convert.ts` normalisiert Platzierungen. Formate, Limits, Grenzen und Testquellen: [Import](docs/IMPORT.md).
