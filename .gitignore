@@ -16,6 +16,10 @@ artifacts/
 *.prbm*
 *.plancraft.json
 world*/
+!src/world/
+src/world/*
+!src/world/*.ts
+!src/world/*.tsx
 private/
 .DS_Store
 *.log

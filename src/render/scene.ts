@@ -1,3 +1,6 @@
+import type { Landscape } from "../world/World";
+import { tileStart } from "../world/tiles";
+import type { Point } from "../core/plan";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { bounds, type Block, type Plan } from "../core/plan";
@@ -115,7 +118,40 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   outline.visible = false;
   outline.renderOrder = 10;
   world.add(outline);
+  const surface = new T.Group();
+  world.add(surface);
+  const rock = new T.MeshLambertMaterial({
+    color: 0x82a1a1,
+    transparent: true,
+    side: T.DoubleSide,
+    flatShading: true,
+    depthWrite: false,
+  });
+  let source: Landscape["tiles"] | undefined;
+  function freeTerrain() {
+    for (const mesh of surface.children) (mesh as T.Mesh).geometry.dispose();
+    surface.clear();
+  }
   return {
+    terrain(land: Landscape, origin: Point) {
+      if (source !== land.tiles) {
+        freeTerrain();
+        source = land.tiles;
+        for (const { positions, tile } of source) {
+          const geo = new T.BufferGeometry();
+          geo.setAttribute("position", new T.BufferAttribute(positions, 3));
+          const mesh = new T.Mesh(geo, rock);
+          mesh.position.set(tileStart(tile.x), 0, tileStart(tile.z));
+          surface.add(mesh);
+        }
+      }
+      surface.position.set(-origin.x - 0.5, -origin.y - 0.5, -origin.z - 0.5);
+      surface.visible = land.visible;
+      rock.opacity = land.opacity;
+      rock.depthWrite = land.opacity === 1;
+      el.dataset.terrain = String(land.visible ? land.tiles.length : 0);
+      draw();
+    },
     select(b?: Block) {
       outline.visible = !!b;
       if (b) outline.position.set(b.x, b.y, b.z);
@@ -247,6 +283,8 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
         m.map?.dispose();
         m.dispose();
       }
+      freeTerrain();
+      rock.dispose();
       renderer.dispose();
     },
   };

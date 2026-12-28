@@ -16,4 +16,6 @@
 
 **0.5 CLI und Bibliothek:** docs/AGENT.md; strukturierte Operationen, Abfragen, Import und SVG. Raumbeispiel via CLI gebaut, validiert und SVG im Browser geprüft. Beide öffentlichen Hausdateien über CLI konvertiert. Lazy-Thumbnails in der Projektliste. 22 Vitest- und 19 Chromium-Fälle mit externen Samples. npm blockierte optionales esbuild-Postinstall; tsx, CLI und Build laufen ohne Freigabe.
 
-**Jetzt 0.6:** BlueMap-Settings, PRBM-Pfade, HTTP-Validatoren und CORS prüfen und dokumentieren. Danach erlaubnisbeschränkter lokaler Adapter, persistenter Cache und Bereichsauswahl. Keine privaten Daten im Repo. Offen aus 0.5: größere Änderungssets, mehr Komponenten und echter 3D-Headless-Renderer statt schematischem SVG.
+**0.6 erster Schnitt:** docs/BLUEMAP.md. Settings/HiRes/PNG und Validatoren read-only geprüft, Proxy, PRBM-Oberfläche, Position, Deckkraft und komprimierter LRU. 26 Vitest- und 21 Chromium-Tests mit externen Fixtures und erlaubter Live-Probe grün: erster Abruf und ein Reload desselben Bereichs = ein HTTP-Tile-Request insgesamt. Kein Serverumbau. `.gitignore` hatte auch `src/world` erfasst; Ausnahme nur für TS-Quellen.
+
+**Jetzt:** Kartenauswahl je Projekt speichern, erneutes Öffnen rein aus Cache, Abbruch beim Laden; LOD/Änderungsprüfung weiterentwickeln. 0.7 Schnitte und getrennte Aushubannahmen. Keine privaten Weltkoordinaten, Binärdaten oder Terrain-Screenshots einchecken. Noch offen aus 0.5: größere Änderungssets und echter 3D-Headless-Renderer statt schematischem SVG.

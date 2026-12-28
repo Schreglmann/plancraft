@@ -838,3 +838,57 @@ dialog .entry canvas {
   cursor: pointer;
   padding: 3px;
 }
+
+.world select,
+.world input {
+  background: #0e151a;
+  color: inherit;
+  width: 100%;
+  padding: 10px 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: block;
+  font: inherit;
+  accent-color: var(--green);
+}
+.coords {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin: 12px 0;
+}
+.world label {
+  color: var(--muted);
+  font-size: 13px;
+}
+.world label input {
+  margin-top: 5px;
+  color: white;
+}
+.world .row {
+  margin-top: 10px;
+}
+.world .row .primary {
+  margin: 0;
+}
+.world button {
+  background: #ffffff09;
+}
+.world p {
+  line-height: 1.55;
+}
+@media (max-width: 410px) {
+  header button {
+    min-width: 40px;
+    padding: 0 6px;
+  }
+  .save {
+    max-width: 70px;
+  }
+  .step input {
+    min-width: 18px;
+  }
+  .step output {
+    white-space: nowrap;
+  }
+}

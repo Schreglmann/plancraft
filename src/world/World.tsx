@@ -1,0 +1,208 @@
+import { useEffect, useRef, useState } from "react";
+import { X, RefreshCw, Trash2 } from "lucide-react";
+import { TileCache, type Result } from "./cache";
+import { area, maps } from "./tiles";
+import type { Point } from "../core/plan";
+const cache = new TileCache();
+export type Landscape = {
+  tiles: Result[];
+  visible: boolean;
+  opacity: number;
+  map: string;
+  center: Point;
+  radius: number;
+  requested: number;
+};
+export function World({
+  land,
+  center,
+  setLand,
+  close,
+  place,
+}: {
+  land: Landscape;
+  center: Point;
+  setLand: (l: Landscape) => void;
+  close: () => void;
+  place: (p: Point) => void;
+}) {
+  const dlg = useRef<HTMLDialogElement>(null),
+    [map, setMap] = useState(land.map),
+    [coords, setCoords] = useState(
+      [land.center.x, land.center.y, land.center.z, land.radius].map(String),
+    ),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [stats, setStats] = useState({ bytes: 0, entries: 0 });
+  const update = () =>
+    cache
+      .stats()
+      .then(setStats)
+      .catch(() => setError("Cache nicht lesbar"));
+  useEffect(() => {
+    dlg.current!.showModal();
+    void update();
+  }, []);
+  async function load(refresh: boolean) {
+    setBusy(true);
+    setError("");
+    try {
+      const [x, y, z, r] = coords.map(Number);
+      if (
+        coords.some((v) => !v.trim()) ||
+        !Number.isSafeInteger(y) ||
+        Math.abs(y) > 4096
+      )
+        throw Error("Ganzzahlige Koordinaten erforderlich");
+      const selected = area(map, x, z, r),
+        tiles: Result[] = [];
+      let used = 0;
+      for (const tile of selected) {
+        try {
+          const item = await cache.read(tile, refresh);
+          used += item.positions.byteLength;
+          if (used > 24 * 1024 * 1024) break;
+          tiles.push(item);
+        } catch {
+          /* missing surfaces remain unknown */
+        }
+      }
+      if (!tiles.length)
+        throw Error(
+          "Keine Tiles verfügbar. Karte, Bereich und lokalen Plancraft-Server prüfen.",
+        );
+      if (tiles.length < selected.length)
+        setError("Teilweise geladen. Fehlende Bereiche sind unbekannt.");
+      setLand({
+        ...land,
+        map,
+        tiles,
+        requested: selected.length,
+        visible: true,
+        center: { x, y, z },
+        radius: r,
+      });
+      place({ x: x - center.x, y: y - center.y, z: z - center.z });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Fehler");
+    } finally {
+      await update();
+      setBusy(false);
+    }
+  }
+  const count = land.tiles.length;
+  return (
+    <dialog
+      ref={dlg}
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!busy) close();
+      }}
+    >
+      <div className="row">
+        <h1>BlueMap</h1>
+        <button aria-label="Karte schließen" disabled={busy} onClick={close}>
+          <X />
+        </button>
+      </div>
+      <p>
+        Nur sichtbare Oberflächen. Untergrund unbekannt. Laden setzt die
+        Planmitte auf X/Z und die Unterkante auf Y.
+      </p>
+      <fieldset disabled={busy} className="world">
+        <select
+          aria-label="Map"
+          value={map}
+          onChange={(e) => setMap(e.target.value)}
+        >
+          {maps.map((m) => (
+            <option key={m}>{m}</option>
+          ))}
+        </select>
+        <div className="coords">
+          {["X", "Y", "Z", "Radius"].map((name, i) => (
+            <label key={name}>
+              {name}
+              <input
+                aria-label={name}
+                type="number"
+                step="1"
+                value={coords[i]}
+                onChange={(e) =>
+                  setCoords(
+                    coords.map((v, j) => (j === i ? e.target.value : v)),
+                  )
+                }
+              />
+            </label>
+          ))}
+        </div>
+        <small>Radius 0–32 · ganze Tiles · keine automatischen Abrufe</small>
+        <div className="row">
+          <button className="primary" onClick={() => load(false)}>
+            {busy ? "Bitte warten …" : "Bereich laden"}
+          </button>
+          <button
+            aria-label="Neu laden"
+            title="Server erneut anfragen"
+            onClick={() => load(true)}
+          >
+            <RefreshCw />
+          </button>
+        </div>
+        {error && <p role="alert">{error}</p>}
+        {count > 0 && (
+          <>
+            <p data-testid="tile-info">
+              {land.map} · {count} / {land.requested} Tiles · letzter Abruf{" "}
+              {new Date(
+                Math.max(...land.tiles.map((t) => t.time)),
+              ).toLocaleString("de")}
+            </p>
+            <button
+              onClick={() => setLand({ ...land, visible: !land.visible })}
+            >
+              {land.visible ? "Terrain ausblenden" : "Terrain einblenden"}
+            </button>
+            <label>
+              Deckkraft
+              <input
+                type="range"
+                min="0.1"
+                max="1"
+                step="0.05"
+                value={land.opacity}
+                onChange={(e) =>
+                  setLand({ ...land, opacity: Number(e.target.value) })
+                }
+              />
+            </label>
+          </>
+        )}
+        <div className="row">
+          <small>
+            Cache: {stats.entries} Tiles · {(stats.bytes / 1048576).toFixed(2)}{" "}
+            / 32 MiB
+          </small>
+          <button
+            aria-label="Cache der ausgewählten Map löschen"
+            title="Cache der ausgewählten Map löschen"
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await cache.clear(map);
+                await update();
+              } catch {
+                setError("Löschen fehlgeschlagen");
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <Trash2 />
+          </button>
+        </div>
+      </fieldset>
+    </dialog>
+  );
+}

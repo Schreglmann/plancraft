@@ -40,3 +40,7 @@ Details → Materialien: zwischen aktuellem Layer und Projekt wechseln. Offen/Ge
 „JSON exportieren“ sichert den aktiven Plan inklusive Fortschritt, „Duplizieren“ erzeugt einen unabhängigen lokalen Entwurf. Eine `.plancraft.json` wie andere Dateien im Projektdialog öffnen und als **neues** Projekt übernehmen. [Dateiformat](docs/PROJECT.md).
 
 [Agent-CLI mit ausführbarem Raum-Beispiel](docs/AGENT.md) · `npm run -s agent -- validate_project projekt.plancraft.json`
+
+## BlueMap (lokaler Server)
+
+Mit `npm run dev` oder nach Build `npm run preview`: Kartensymbol → Map, Ziel-X/Z, Y der Planunterkante und Radius (0 bis 32 Blocks) → Bereich laden. **Das ändert den gespeicherten Planursprung.** Vorher ggf. duplizieren. Terrain ist eine neutrale Oberflächenansicht. Über Deckkraft und Sichtbarkeit vergleichen; der Aktualisieren-Button fordert den gewählten Bereich erneut an. [Datenquellen, Cache und Grenzen](docs/BLUEMAP.md).

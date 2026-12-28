@@ -43,6 +43,8 @@ import { scene } from "./render/scene";
 import { Inventory } from "./Inventory";
 import { stamp, toggle } from "./core/materials";
 import { Projects } from "./Projects";
+import { World, type Landscape } from "./world/World";
+import { Map as MapIcon } from "lucide-react";
 import "./style.css";
 function Tool({
   name,
@@ -72,7 +74,19 @@ function Tool({
 function App({ initial }: { initial: Draft }) {
   const [library, setLibrary] = useState(false),
     sample = initial.id === "cabin";
-  const origin = initial.origin ?? { x: 0, y: sample ? 64 : 0, z: 0 };
+  const [origin, place] = useState(
+      initial.origin ?? { x: 0, y: sample ? 64 : 0, z: 0 },
+    ),
+    [worldOpen, setWorldOpen] = useState(false);
+  const [land, setLand] = useState<Landscape>({
+    tiles: [],
+    visible: false,
+    opacity: 0.55,
+    map: "world",
+    center: { x: 16, y: 70, z: 16 },
+    radius: 0,
+    requested: 0,
+  });
   const [history, setHistory] = useState(() => start(initial.plan)),
     { plan } = history,
     blocks = [...plan.values()],
@@ -81,7 +95,7 @@ function App({ initial }: { initial: Draft }) {
     [guide, setGuide] = useState(false),
     [hide, setHide] = useState(false),
     [ghost, setGhost] = useState(false);
-  const status = useSave(initial, plan, done);
+  const status = useSave(initial, plan, done, origin);
   const built = (b: Block) => done.has(stamp(b)),
     completed = blocks.filter(built).length;
   const [level, setY] = useState(max.y),
@@ -169,7 +183,7 @@ function App({ initial }: { initial: Draft }) {
   }, [plan, y, mode, guide, done, flat, hide, ghost]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (library) return;
+      if (library || worldOpen) return;
       if (e.key === "Escape") {
         setPalette(false);
         setSelected("");
@@ -194,12 +208,28 @@ function App({ initial }: { initial: Draft }) {
       document.removeEventListener("fullscreenchange", sync);
     };
   });
+  useEffect(() => {
+    api.current?.terrain(land, origin);
+  }, [land, origin]);
   const view = (v: boolean) => {
     api.current?.view(v);
     setTop(v);
   };
   return (
     <>
+      {worldOpen && (
+        <World
+          close={() => setWorldOpen(false)}
+          land={land}
+          setLand={setLand}
+          place={place}
+          center={{
+            x: Math.floor((min.x + max.x) / 2),
+            y: min.y,
+            z: Math.floor((min.z + max.z) / 2),
+          }}
+        />
+      )}
       {library && (
         <Projects
           current={{ ...initial, origin, plan, done }}
@@ -267,6 +297,15 @@ function App({ initial }: { initial: Draft }) {
           <PencilRuler />
           <span className="wide">Editor</span>
         </Tool>
+        {location.protocol !== "file:" && (
+          <Tool
+            name="BlueMap"
+            active={land.visible}
+            action={() => setWorldOpen(true)}
+          >
+            <MapIcon />
+          </Tool>
+        )}
         {document.fullscreenEnabled && (
           <Tool
             name="Vollbild"

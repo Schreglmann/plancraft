@@ -25,3 +25,7 @@
 - Portables JSON v1 mit Koordinaten, Fortschritt und typisierten Quell-Metadaten. Lokaler Download, Vorschau, Import und Duplikate.
 
 - CLI für Projekterstellung, Änderungen, Dateikonvertierung, strukturierte Abfragen, Validierung und SVG-Vorschau. Projektliste mit bedarfsgeladenen Draufsichten.
+
+## In Entwicklung · 0.6
+
+- Lokale BlueMap-Anbindung mit eingeschränktem Same-Origin-Adapter, PRBM-Oberflächen, Zielposition und Transparenz. Begrenzter IndexedDB-LRU, manuelles Aktualisieren und Löschen je Map.

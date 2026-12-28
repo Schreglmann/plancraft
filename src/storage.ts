@@ -71,9 +71,17 @@ export async function load(id?: string, activate = true): Promise<Draft> {
   };
 }
 class Conflict extends Error {}
-export function useSave(initial: Draft, plan: Plan, done: Set<string>) {
+export function useSave(
+  initial: Draft,
+  plan: Plan,
+  done: Set<string>,
+  origin: Draft["origin"],
+) {
   // A prior transaction cannot attest to a later render, even before effects run.
-  const snapshot = useMemo(() => ({ plan, done }), [plan, done]);
+  const snapshot = useMemo(
+    () => ({ plan, done, origin }),
+    [plan, done, origin],
+  );
   const queue = useRef(Promise.resolve()),
     revision = useRef(initial.revision),
     previous = useRef(snapshot);
@@ -91,7 +99,13 @@ export function useSave(initial: Draft, plan: Plan, done: Set<string>) {
           (current) => {
             if ((current?.revision ?? 0) !== revision.current)
               throw new Conflict();
-            return { ...initial, plan, done, revision: revision.current + 1 };
+            return {
+              ...initial,
+              plan,
+              done,
+              origin,
+              revision: revision.current + 1,
+            };
           },
           store,
         );
