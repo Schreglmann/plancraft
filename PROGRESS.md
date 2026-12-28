@@ -22,4 +22,6 @@
 
 **0.7 Aushub:** Separate Bereiche für Aushub und Freiraum, 3D-Markierung, Projektformat und CLI, Oberflächenüberschneidungen statt Aussagen zum Untergrund. Build, 31 Vitest- und 24 Chromium-Fälle mit externen Proben und Live-Tile erfolgreich. Playwright WebKit installiert, Start an fehlenden Linux-Bibliotheken (GTK4, GStreamer, ICU u.a.) gescheitert. Keine Safari-/iOS-Aussage.
 
-**Jetzt:** 0.8 Auswahl und blockstate-bewusstes Drehen/Spiegeln mit Undo und CLI. Offen: LOD, automatische Änderungsprüfung, Kartenauswahl per 2D-Karte, größerer Editor, Asset-Import, .schem-Export, PWA/Sync/Hosting und Apple-Hardwaretests. Keine privaten Weltkoordinaten, Binärdaten oder Terrain-Screenshots einchecken.
+**0.8 Bereiche:** Auswahl über Ecken; Kopie, Versatz, Drehung und Spiegelung mit State-Regeln und atomarer History in der UI, dieselben Operationen für Agenten. Build, 34 Vitest-Fälle inkl. externer Proben, vier Chromium-Editortests und CLI-Drehung eines 236-Block-Raums erfolgreich. Phone-Screenshot zeigte CSS-Überschreibung der primären Dialogaktion; korrigiert und berechnete Farben erneut geprüft.
+
+**Jetzt:** 0.8 .schem-Export mit expliziter DataVersion und Roundtrip; Gruppen und weitere Blockmodelle. Offen: LOD, automatische Änderungsprüfung, Kartenauswahl per 2D-Karte, größerer Editor, Asset-Import, .schem-Export, PWA/Sync/Hosting und Apple-Hardwaretests. Keine privaten Weltkoordinaten, Binärdaten oder Terrain-Screenshots einchecken.

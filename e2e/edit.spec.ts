@@ -57,3 +57,28 @@ test("reload restores edits, conflicting windows do not overwrite", async ({
   await page.reload();
   await expect(page.getByRole("slider")).toHaveValue("12");
 });
+
+test("range copy is atomic, collision-safe, undoable and persistent", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await btn("Editor").click();
+  await expect(btn("Bereich bearbeiten")).toBeVisible({ timeout: 1800 });
+  await btn("Bereich bearbeiten").click();
+  await page.getByLabel("Aktion").selectOption("copy_selection");
+  await btn("Anwenden").click();
+  await expect(page.getByRole("alert")).toContainText("belegt");
+  await page.getByLabel("Versatz Y").fill("12");
+  await btn("Anwenden").click();
+  const slider = page.getByRole("slider");
+  await expect(slider).toHaveAttribute("max", "23");
+  await btn("Rückgängig").click();
+  await expect(slider).toHaveAttribute("max", "11");
+  await btn("Wiederholen").click();
+  await expect(slider).toHaveAttribute("max", "23");
+  await expect(page.getByText("Gespeichert", { exact: true })).toBeAttached();
+  await page.reload();
+  await expect(slider).toHaveAttribute("max", "23");
+});

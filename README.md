@@ -54,3 +54,7 @@ Beim Öffnen eines gespeicherten Projekts werden bekannte BlueMap-Kacheln nur au
 ## Aushub und Freiraum
 
 Schaufel → lokale XYZ-Ecken von klein nach groß eingeben. Rot = geplante Aushubzone, Blau = freihalten. Überlappungen derselben Art zählen nur einmal. Orange markiert geplante Blocks im Freiraum oder nach „Oberfläche prüfen“ Zellen mit einem sichtbaren BlueMap-Dreieck im Inneren. Das ist keine volumetrische Blockkollision: Teilmodelle und Pflanzen können ebenfalls eine Zelle schneiden. Keine Treffer bedeuten **nicht**, dass Platz frei ist. Die tatsächliche Aushubmenge bleibt unbekannt.
+
+## Bereiche bearbeiten
+
+Editor → Bereich bearbeiten. Ohne Einzelwahl ist das ganze Bauwerk vorausgewählt, sonst der ausgewählte Block. Lokale Min-/Max-Ecken inklusive eingeben. 90° nach rechts drehen (neue Grundfläche ab demselben Minimum), X oder Z umkehren oder per XYZ-Versatz kopieren/verschieben. Auch unsichtbare Layer zählen. Belegte Ziele außerhalb der verschobenen Auswahl brechen den Vorgang ab. Rückgängig wirkt auf den gesamten Schritt. Fortschritt gilt pro Position und Zustand, wandert also nicht mit. Zonen und ursprüngliche Import-Metadaten bleiben unverändert. Mehrteilige Blocks immer vollständig auswählen; keine Nachbarsimulation oder vollständige State-Registry.

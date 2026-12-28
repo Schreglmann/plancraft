@@ -37,7 +37,9 @@ import {
 } from "lucide-react";
 import { load, useSave, type Draft } from "./storage";
 import { bounds, visible, type Mode } from "./core/plan";
-import { edit, start, undo, redo } from "./core/edit";
+import { Selection } from "./Selection";
+import { BoxSelect } from "lucide-react";
+import { batch, edit, start, undo, redo } from "./core/edit";
 import { key as posKey, type Block } from "./core/plan";
 import { Cube, Palette } from "./Palette";
 import { label } from "./core/registry";
@@ -133,6 +135,7 @@ function App({ initial }: { initial: Draft }) {
     completed = blocks.filter(built).length;
   const [level, setY] = useState(max.y),
     y = Math.max(min.y, Math.min(max.y, level));
+  const [range, setRange] = useState(false);
   const [editor, setEditor] = useState(false),
     [palette, setPalette] = useState(false),
     [tool, setTool] = useState<"select" | "place" | "remove">("select"),
@@ -226,7 +229,7 @@ function App({ initial }: { initial: Draft }) {
   }, [plan, y, mode, guide, done, flat, hide, ghost, cut, axis, limit]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (library || worldOpen || spaces) return;
+      if (library || worldOpen || spaces || range) return;
       if (e.key === "Escape") {
         setPalette(false);
         setSelected("");
@@ -266,6 +269,20 @@ function App({ initial }: { initial: Draft }) {
   };
   return (
     <>
+      {range && (
+        <Selection
+          plan={plan}
+          point={selection}
+          close={() => setRange(false)}
+          apply={(result) => {
+            setHistory(batch(history, result));
+            setSelected("");
+            setNotice("");
+            setMode("all");
+            setY(bounds([...result.values()]).max.y);
+          }}
+        />
+      )}
       {worldOpen && (
         <World
           close={() => setWorldOpen(false)}
@@ -452,6 +469,15 @@ function App({ initial }: { initial: Draft }) {
                 <Cube id={brush.id} />
                 <span className="wide">{label(brush.id)}</span>
                 <SwatchBook />
+              </Tool>
+              <Tool
+                name="Bereich bearbeiten"
+                action={() => {
+                  setPalette(false);
+                  setRange(true);
+                }}
+              >
+                <BoxSelect />
               </Tool>
               <Tool
                 name="Rückgängig"

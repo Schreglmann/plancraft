@@ -1,3 +1,4 @@
+import { transform } from "./selection";
 import { key, type Point, type Plan } from "./plan";
 function xyz(t: unknown): Point {
   if (
@@ -11,10 +12,31 @@ function xyz(t: unknown): Point {
 export function applyOps(input: Plan, ops: unknown) {
   if (!Array.isArray(ops) || ops.length > 10000)
     throw Error("Erwartet: bis zu 10000 Operationen");
-  const plan = new Map(input);
+  let plan = new Map(input);
   let budget = 1000000;
   for (const o of ops) {
     const { op, id, states = {} } = o;
+    if (
+      [
+        "rotate_selection",
+        "mirror_selection",
+        "move_selection",
+        "copy_selection",
+      ].includes(op)
+    ) {
+      if ((budget -= plan.size) < 0) throw Error("Zu viele Transformationen");
+      plan = transform(
+        plan,
+        op,
+        xyz(o.from),
+        xyz(o.to),
+        o.axis,
+        op === "copy_selection" || op === "move_selection"
+          ? xyz(o.delta)
+          : undefined,
+      );
+      continue;
+    }
     if (op === "remove_block") {
       plan.delete(key(xyz(o.at)));
       continue;

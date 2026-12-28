@@ -1,16 +1,27 @@
 import { key, type Point, type Block, type Plan } from "./plan";
 type Diff = { at: string; before: Block | null; after: Block | null };
-export type History = { plan: Plan; past: Diff[]; future: Diff[] };
+export type History = { plan: Plan; past: Diff[][]; future: Diff[][] };
 export const start = (plan: Plan): History => ({ plan, past: [], future: [] });
-function apply(h: History, d: Diff, reverse = false): History {
-  const plan = new Map(h.plan),
-    value = reverse ? d.before : d.after;
-  if (value) plan.set(d.at, value);
-  else plan.delete(d.at);
+function apply(h: History, changes: Diff[], reverse = false): History {
+  const plan = new Map(h.plan);
+  for (const d of changes) {
+    const value = reverse ? d.before : d.after;
+    if (value) plan.set(d.at, value);
+    else plan.delete(d.at);
+  }
+  const past = reverse ? h.past.slice(0, -1) : [...h.past.slice(-199), changes];
+  let count = 0;
+  for (let i = past.length - 1; i >= 0; i--) {
+    count += past[i].length;
+    if (count > 100000) {
+      past.splice(0, i + 1);
+      break;
+    }
+  }
   return {
     plan,
-    past: reverse ? h.past.slice(0, -1) : [...h.past.slice(-199), d],
-    future: reverse ? [...h.future, d] : h.future.slice(0, -1),
+    past,
+    future: reverse ? [...h.future, changes] : h.future.slice(0, -1),
   };
 }
 export function edit(
@@ -25,9 +36,19 @@ export function edit(
     after = value
       ? { id: value.id, states: { ...value.states }, x, y, z }
       : null;
-  return apply({ ...h, future: [] }, { at, before, after });
+  return apply({ ...h, future: [] }, [{ at, before, after }]);
 }
 export const undo = (h: History) =>
   h.past.length ? apply(h, h.past.at(-1)!, true) : h;
 export const redo = (h: History) =>
   h.future.length ? apply(h, h.future.at(-1)!) : h;
+
+export function batch(h: History, next: Plan) {
+  const changes: Diff[] = [];
+  for (const at of new Set([...h.plan.keys(), ...next.keys()])) {
+    const before = h.plan.get(at) ?? null,
+      after = next.get(at) ?? null;
+    if (before !== after) changes.push({ at, before, after });
+  }
+  return changes.length ? apply({ ...h, future: [] }, changes) : h;
+}

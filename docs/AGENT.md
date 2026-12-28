@@ -28,3 +28,9 @@ Das Beispiel erzeugt eine Hülle mit 236 Platzierungen, Eingang, Fenster und Lan
 `-` als Datei liest stdin (außer `apply`). Operationen sind ein JSON-Array bis 2 MiB und 10.000 Einträge, zusammen max. 1 Mio. betrachtete Zellen. `place_block` / `remove_block` mit `at:[x,y,z]`; `fill_region`, `create_room` (geschlossene Hülle), `create_tunnel` (offene Stirnseiten; `axis:"x"` oder `"z"`) mit `from` und `to`, je inklusive und aufsteigend. Alle außer Entfernen erwarten `id` und optional `states`. Überbauen nur mit `replace:true`. Innenraum bleibt unberührt, kein automatisches Löschen oder Aushub. Ausgaben unterliegen [JSON-Grenzen](PROJECT.md). Keine Behauptung über Redstone-Funktion oder Survival-Platzierbarkeit.
 
 `calculate_excavation DATEI` gibt die Vereinigung der geplanten `dig`-Zellen (`requested`), Freiraumzahl (`clear`), lokale Konfliktpositionen zwischen Freiraum und Plan (`conflicts`) und `actual:null` aus. Keine Hochrechnung aus unbekanntem Untergrund.
+
+Zusätzliche Operationen ohne `id` mit `from` und `to` (lokale XYZ-Min/Max-Ecken inkl.): `rotate_selection` dreht im Uhrzeigersinn um 90° und behält die Min-Ecke des Auswahlrahmens; `mirror_selection` mit `axis:"x"` oder `"z"` kehrt diese Koordinate um. `move_selection` und `copy_selection` benötigen `delta:[dx,dy,dz]`. Kein Überschreiben auch bei `replace:true`. Jeder Schritt durchsucht den Plan und kostet dessen Blockzahl aus dem Budget. Nur Platzierungen werden transformiert, nicht Zonen, Block-Entity-Quelldaten oder Fortschritt.
+
+```json
+[{"op":"rotate_selection","from":[-4,0,-3],"to":[4,5,3]}]
+```

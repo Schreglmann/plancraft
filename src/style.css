@@ -871,7 +871,7 @@ dialog .entry canvas {
 .world .row .primary {
   margin: 0;
 }
-.world button {
+.world button:not(.primary) {
   background: #ffffff09;
 }
 .world p {
@@ -953,5 +953,22 @@ dialog .entry canvas {
   nav.panel {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.tools {
+  max-width: calc(100% - 20px);
+  overflow-x: auto;
+}
+.tools button {
+  flex-shrink: 0;
+}
+@media (max-width: 420px) {
+  .tools button {
+    min-width: 40px;
+    padding: 0 4px;
+  }
+  .tools button[aria-label="Blockpalette"] svg {
+    display: none;
   }
 }
