@@ -12,4 +12,6 @@
 
 **0.4 UI / erste Projektverwaltung:** Logo öffnet Projekte. Worker, Vorschau, separate Entwürfe, Dateiwahl und Drop-Zone, Kamera für Importgröße, violetter Modell-Fallback. 18 Vitest- und 16 Chromium-Fälle mit PLANCRAFT_FIXTURES erfolgreich (beide Dateitypen inkl. Reload). Visuelle Kontrolle der importierten Häuser im Browser. Drop-Geste und iOS Files nicht separat getestet. Fehler beim schnellen Neuladen: „Gespeichert“ bezog sich für ein Rendern auf den vorigen Stand; jetzt an Snapshot gebunden, Regression mit MutationObserver und dreifachem Reload-Test. Fehlgeschlagene Projektwahl setzt aktiven Schlüssel nicht mehr.
 
-**Jetzt 0.5:** versioniertes lokales JSON, Agent-CLI, automatisierte Vorschau, Bibliotheks-Thumbnails. Original-Block-Entities getrennt von editierten Platzierungen behandeln. Später: 0.6 BlueMap erst prüfen. Keine privaten Fixtures einchecken.
+**0.5 Projektformat:** docs/PROJECT.md. Export, JSON-Vorschau, Rückimport und Duplizieren. 19 Vitest-Fälle inkl. externer Dateien und fünf Browserfälle der Import-Suite grün. Projektkopien behalten Ursprung und Baufortschritt; historische Markierungen sind nicht Teil des Austauschformats.
+
+**Jetzt:** Agent-CLI, automatisierte Vorschau, Bibliotheks-Thumbnails. Später: 0.6 BlueMap erst prüfen. Keine privaten Fixtures einchecken.

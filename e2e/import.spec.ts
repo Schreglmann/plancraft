@@ -65,3 +65,53 @@ test("empty plan starts on the grid, saves a block and reopens separately", asyn
   await expect(page.getByRole("slider")).toHaveAttribute("max", "0");
   await expect(page.getByRole("heading", { name: "Neubau" })).toBeVisible();
 });
+
+test("portable project restores progress and world height as an independent copy", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await btn("Bauen").click();
+  await btn("Layer abschließen").click();
+  await btn("Projekte").click();
+  await expect(btn("JSON exportieren")).toBeVisible({ timeout: 2000 });
+  const download = page.waitForEvent("download");
+  await btn("JSON exportieren").click();
+  const f = await download;
+  const data = await (
+    await import("node:fs/promises")
+  ).readFile(await f.path());
+  expect(JSON.parse(data.toString()).built.length).toBeGreaterThan(0);
+  await page
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "Kopie.plancraft.json",
+      mimeType: "application/json",
+      buffer: data,
+    });
+  await btn("Als neues Projekt importieren").click();
+  await btn("Bauen").click();
+  await expect(btn("Layer öffnen")).toBeVisible();
+  await expect(page.locator("output")).toHaveText("Y 64");
+  await btn("Layer öffnen").click();
+  await btn("Projekte").click();
+  await btn("Waldhütte").first().click();
+  await btn("Bauen").click();
+  await expect(btn("Layer öffnen")).toBeVisible();
+});
+
+test("duplicate uses its own draft key", async ({ page }) => {
+  await page.goto("/");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await btn("Projekte").click();
+  await btn("Duplizieren").click();
+  await expect(
+    page.getByRole("heading", { name: "Waldhütte (Kopie)" }),
+  ).toBeVisible();
+  await btn("Bauen").click();
+  await btn("Layer abschließen").click();
+  await btn("Projekte").click();
+  await btn("Waldhütte").click();
+  await btn("Bauen").click();
+  await expect(btn("Layer abschließen")).toBeVisible();
+});

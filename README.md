@@ -36,3 +36,5 @@ Details → Materialien: zwischen aktuellem Layer und Projekt wechseln. Offen/Ge
 Über das Logo links oben ein leeres Projekt anlegen oder ein lokales Projekt öffnen. `.schem` oder `.litematic` im Dialog auswählen oder hineinziehen. Die Draufsicht, Maße, Regionszahl und Warnungen ansehen. Erst „Als neues Projekt importieren“ speichert eine eigene Kopie. Bestehende Projekte bleiben erhalten. Import und Erstellung benötigen localhost oder HTTPS. Importierte Koordinaten enthalten den Datei-Offset, nicht eine verifizierte reale Position. Violett = kein registriertes Modell. Große Koordinaten und extreme Seitenverhältnisse sind noch nicht optimiert.
 
 [Importgrenzen und öffentliche Testdateien](docs/IMPORT.md). Mit `PLANCRAFT_FIXTURES` laufen auch die externen Browserfälle. Ohne diese Variable überspringen Vitest und Playwright die externen Fälle.
+
+„JSON exportieren“ sichert den aktiven Plan inklusive Fortschritt, „Duplizieren“ erzeugt einen unabhängigen lokalen Entwurf. Eine `.plancraft.json` wie andere Dateien im Projektdialog öffnen und als **neues** Projekt übernehmen. [Dateiformat](docs/PROJECT.md).

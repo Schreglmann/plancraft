@@ -72,6 +72,7 @@ function Tool({
 function App({ initial }: { initial: Draft }) {
   const [library, setLibrary] = useState(false),
     sample = initial.id === "cabin";
+  const origin = initial.origin ?? { x: 0, y: sample ? 64 : 0, z: 0 };
   const [history, setHistory] = useState(() => start(initial.plan)),
     { plan } = history,
     blocks = [...plan.values()],
@@ -199,7 +200,13 @@ function App({ initial }: { initial: Draft }) {
   };
   return (
     <>
-      {library && <Projects close={() => setLibrary(false)} show={show} />}
+      {library && (
+        <Projects
+          current={{ ...initial, origin, plan, done }}
+          close={() => setLibrary(false)}
+          show={show}
+        />
+      )}
       <header>
         <Tool
           name="Projekte"
@@ -373,8 +380,8 @@ function App({ initial }: { initial: Draft }) {
                       {selection.y} / {selection.z}
                       {guide && (
                         <small>
-                          Planwelt: {selection.x} /{" "}
-                          {(sample ? 64 : 0) + selection.y} / {selection.z}
+                          Planwelt: {origin.x + selection.x} /{" "}
+                          {origin.y + selection.y} / {origin.z + selection.z}
                         </small>
                       )}
                       <small>
@@ -547,7 +554,7 @@ function App({ initial }: { initial: Draft }) {
                 value={y}
                 onChange={(e) => change(+e.target.value)}
               />
-              <output>Y {(sample ? 64 : 0) + y}</output>
+              <output>Y {origin.y + y}</output>
               <Tool
                 name="Nächster Layer"
                 disabled={y === max.y}

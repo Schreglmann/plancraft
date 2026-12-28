@@ -1,11 +1,10 @@
 import { createStore, get, update, keys, set, setMany } from "idb-keyval";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cabin, type Plan } from "./core/plan";
-import type { Blueprint } from "./io/convert";
-export type Draft = {
+import type { Portable } from "./io/project";
+export type Draft = Portable & {
   id: string;
   name: string;
-  source?: Omit<Blueprint, "plan">;
   plan: Plan;
   revision: number;
   done: Set<string>;
@@ -24,13 +23,14 @@ export async function projects() {
   );
   return [{ id: "cabin", name: cabinName }, ...result];
 }
-export async function create(name: string, blueprint?: Blueprint) {
+export async function create(name: string, project?: Portable) {
   const id = crypto.randomUUID(),
     draft: Draft = { id, name, plan: new Map(), done: new Set(), revision: 1 };
-  if (blueprint) {
-    const { plan, ...source } = blueprint;
-    draft.plan = plan;
-    draft.source = source;
+  if (project) {
+    draft.plan = project.plan;
+    draft.done = project.done;
+    draft.source = project.source;
+    draft.origin = project.origin;
   }
   await setMany(
     [

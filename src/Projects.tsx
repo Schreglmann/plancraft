@@ -4,8 +4,8 @@ import { projects, create, load, type Draft } from "./storage";
 import Importer from "./io/import.worker?worker&inline";
 import { bounds } from "./core/plan";
 import { color } from "./core/registry";
-import type { Blueprint } from "./io/convert";
-function Preview({ bp }: { bp: Blueprint }) {
+import { serialize, type Portable } from "./io/project";
+function Preview({ bp }: { bp: Portable }) {
   const canvas = useRef<HTMLCanvasElement>(null),
     blocks = [...bp.plan.values()],
     { min, max } = bounds(blocks),
@@ -36,16 +36,19 @@ function Preview({ bp }: { bp: Blueprint }) {
       />
       <p>
         {blocks.length.toLocaleString("de")} Blocks · {width} ×{" "}
-        {max.y - min.y + 1} × {length} · {bp.regions.length} Region(en)
+        {max.y - min.y + 1} × {length} · {bp.source?.regions.length ?? 0}{" "}
+        Region(en)
       </p>
       <small>
-        {bp.format} v{bp.version} · DataVersion {bp.dataVersion ?? "unbekannt"}{" "}
-        · {bp.regions.reduce((a, r) => a + r.blockEntities.length, 0)} Block
-        Entities
+        {bp.source?.format ?? "Plancraft"} v{bp.source?.version ?? 1} ·
+        DataVersion {bp.source?.dataVersion ?? "unbekannt"} ·{" "}
+        {bp.source?.regions.reduce((a, r) => a + r.blockEntities.length, 0) ??
+          0}{" "}
+        Block Entities
       </small>
-      {bp.unknown.length > 0 && (
+      {bp.source && bp.source.unknown.length > 0 && (
         <p>
-          {bp.unknown.length} Typen ohne registriertes Modell (violett).
+          {bp.source.unknown.length} Typen ohne registriertes Modell (violett).
           Materialbedarf teilweise geschätzt.
         </p>
       )}
@@ -53,9 +56,11 @@ function Preview({ bp }: { bp: Blueprint }) {
   );
 }
 export function Projects({
+  current,
   close,
   show,
 }: {
+  current: Portable;
   close: () => void;
   show: (d: Draft) => void;
 }) {
@@ -64,7 +69,7 @@ export function Projects({
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [file, setFile] = useState<File>(),
-    [bp, setBp] = useState<Blueprint>(),
+    [bp, setBp] = useState<Portable>(),
     [name, setName] = useState(""),
     [saving, setSaving] = useState(false);
   useEffect(() => {
@@ -101,14 +106,27 @@ export function Projects({
     worker.postMessage(file);
     return stop;
   }, [file]);
+  function download() {
+    try {
+      const a = document.createElement("a");
+      a.download = "projekt.plancraft.json";
+      a.href = URL.createObjectURL(
+        new Blob([serialize(current)], { type: "application/json" }),
+      );
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    } catch {
+      setError("Export fehlgeschlagen: Projekt außerhalb der Formatgrenzen.");
+    }
+  }
   function select(f?: File) {
     if (!f || saving) return;
     setError("");
     setBp(undefined);
     setBusy(false);
     setFile(undefined);
-    if (!/\.(schem|litematic)$/i.test(f.name)) {
-      setError("Bitte .schem oder .litematic wählen");
+    if (!/\.(schem|litematic|json)$/i.test(f.name)) {
+      setError("Bitte .schem, .litematic oder .json wählen");
       return;
     }
     setBusy(true);
@@ -148,11 +166,24 @@ export function Projects({
         </button>
       </div>
       <fieldset disabled={saving}>
+        <div className="row">
+          <button onClick={download}>JSON exportieren</button>
+          <button
+            onClick={() =>
+              open(() =>
+                create(current.name.slice(0, 490) + " (Kopie)", current),
+              )
+            }
+          >
+            Duplizieren
+          </button>
+        </div>
         <label className="drop">
-          <FileUp /> Datei wählen oder hier ablegen · .schem / .litematic
+          <FileUp /> Datei wählen oder hier ablegen · .schem / .litematic /
+          .json
           <input
             type="file"
-            accept=".schem,.litematic"
+            accept=".schem,.litematic,.json"
             onChange={(e) => {
               select(e.target.files?.[0]);
               e.target.value = "";
@@ -167,7 +198,16 @@ export function Projects({
             <Preview bp={bp} />
             <button
               className="primary"
-              onClick={() => open(() => create(file.name, bp))}
+              onClick={() =>
+                open(() =>
+                  create(
+                    list.some((p) => p.name === bp.name)
+                      ? bp.name.slice(0, 490) + " (Import)"
+                      : bp.name,
+                    bp,
+                  ),
+                )
+              }
             >
               Als neues Projekt importieren
             </button>
