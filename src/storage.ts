@@ -2,7 +2,9 @@ import { createStore, get, update, keys, set, setMany } from "idb-keyval";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cabin, type Plan } from "./core/plan";
 import type { Portable } from "./io/project";
+import type { Site } from "./world/World";
 export type Draft = Portable & {
+  site?: Site;
   id: string;
   name: string;
   plan: Plan;
@@ -76,11 +78,12 @@ export function useSave(
   plan: Plan,
   done: Set<string>,
   origin: Draft["origin"],
+  site?: Site,
 ) {
   // A prior transaction cannot attest to a later render, even before effects run.
   const snapshot = useMemo(
-    () => ({ plan, done, origin }),
-    [plan, done, origin],
+    () => ({ plan, done, origin, site }),
+    [plan, done, origin, site],
   );
   const queue = useRef(Promise.resolve()),
     revision = useRef(initial.revision),
@@ -104,6 +107,7 @@ export function useSave(
               plan,
               done,
               origin,
+              site,
               revision: revision.current + 1,
             };
           },

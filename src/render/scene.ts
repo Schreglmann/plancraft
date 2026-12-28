@@ -133,6 +133,13 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
     surface.clear();
   }
   return {
+    clip(axis: keyof Point, limit?: number) {
+      const normal = new T.Vector3();
+      normal[axis] = -1;
+      renderer.clippingPlanes =
+        limit === undefined ? [] : [new T.Plane(normal, limit + 0.5001)];
+      draw();
+    },
     terrain(land: Landscape, origin: Point) {
       if (source !== land.tiles) {
         freeTerrain();

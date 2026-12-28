@@ -18,6 +18,7 @@ import {
   MountainSnow,
   X,
   Orbit,
+  Scissors,
   Hammer,
   Check,
   EyeOff,
@@ -43,7 +44,7 @@ import { scene } from "./render/scene";
 import { Inventory } from "./Inventory";
 import { stamp, toggle } from "./core/materials";
 import { Projects } from "./Projects";
-import { World, type Landscape } from "./world/World";
+import { World, restore, type Landscape } from "./world/World";
 import { Map as MapIcon } from "lucide-react";
 import "./style.css";
 function Tool({
@@ -78,15 +79,35 @@ function App({ initial }: { initial: Draft }) {
       initial.origin ?? { x: 0, y: sample ? 64 : 0, z: 0 },
     ),
     [worldOpen, setWorldOpen] = useState(false);
-  const [land, setLand] = useState<Landscape>({
+  const [site, setSite] = useState(initial.site);
+  const [land, displayLand] = useState<Landscape>({
     tiles: [],
-    visible: false,
     opacity: 0.55,
     map: "world",
     center: { x: 16, y: 70, z: 16 },
     radius: 0,
     requested: 0,
+    ...initial.site,
+    visible: false,
   });
+  useEffect(() => {
+    if (!initial.site) return;
+    let disposed = false;
+    restore(initial.site)
+      .then((value) => {
+        if (!disposed)
+          displayLand((previous) => (previous.tiles.length ? previous : value));
+      })
+      .catch(() => {});
+    return () => {
+      disposed = true;
+    };
+  }, [initial]);
+  function setLand(next: Landscape) {
+    const { tiles, ...settings } = next;
+    displayLand(next);
+    setSite(settings);
+  }
   const [history, setHistory] = useState(() => start(initial.plan)),
     { plan } = history,
     blocks = [...plan.values()],
@@ -95,7 +116,7 @@ function App({ initial }: { initial: Draft }) {
     [guide, setGuide] = useState(false),
     [hide, setHide] = useState(false),
     [ghost, setGhost] = useState(false);
-  const status = useSave(initial, plan, done, origin);
+  const status = useSave(initial, plan, done, origin, site);
   const built = (b: Block) => done.has(stamp(b)),
     completed = blocks.filter(built).length;
   const [level, setY] = useState(max.y),
@@ -118,8 +139,13 @@ function App({ initial }: { initial: Draft }) {
     api = useRef<ReturnType<typeof scene> | null>(null);
   const layer = blocks.filter((b) => b.y === y),
     complete = layer.length > 0 && layer.every(built);
+  const [cut, setCut] = useState(false),
+    [axis, setAxis] = useState<"x" | "y" | "z">("y"),
+    [limit, setLimit] = useState(max.y);
+  const kept = (p: { x: number; y: number; z: number }) =>
+    !cut || p[axis] <= limit;
   const shown = visible(blocks, y, mode).filter(
-    (b) => !guide || !hide || !built(b),
+    (b) => kept(b) && (!guide || !hide || !built(b)),
   );
   const flat = guide && top && mode === "single";
   const counts = new Map<string, number>();
@@ -141,6 +167,10 @@ function App({ initial }: { initial: Draft }) {
     }
     if (tool === "remove") {
       if (b) setHistory(edit(history, b, null));
+      return;
+    }
+    if (!kept(target)) {
+      setNotice("Außerhalb des Schnitts.");
       return;
     }
     if (plan.has(posKey(target))) {
@@ -172,6 +202,7 @@ function App({ initial }: { initial: Draft }) {
     return () => s.dispose();
   }, []);
   useEffect(() => {
+    api.current?.clip(axis, cut ? limit : undefined);
     api.current?.show(
       plan,
       shown,
@@ -180,7 +211,7 @@ function App({ initial }: { initial: Draft }) {
       guide && ghost && mode === "single" ? y : undefined,
       hide,
     );
-  }, [plan, y, mode, guide, done, flat, hide, ghost]);
+  }, [plan, y, mode, guide, done, flat, hide, ghost, cut, axis, limit]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (library || worldOpen) return;
@@ -528,7 +559,51 @@ function App({ initial }: { initial: Draft }) {
             >
               <Grid2x2 />
             </Tool>
+            <Tool
+              name="Schnitt"
+              active={cut}
+              action={() => {
+                if (!cut) setLimit(Math.floor((min[axis] + max[axis]) / 2));
+                setCut(!cut);
+              }}
+            >
+              <Scissors />
+            </Tool>
           </nav>
+          {cut && (
+            <div className="panel cuts">
+              <div className="row">
+                {(["x", "y", "z"] as const).map((a) => (
+                  <Tool
+                    key={a}
+                    name={"Schnitt " + a.toUpperCase()}
+                    active={axis === a}
+                    action={() => {
+                      setAxis(a);
+                      setLimit(Math.floor((min[a] + max[a]) / 2));
+                    }}
+                  >
+                    {a.toUpperCase()}
+                  </Tool>
+                ))}
+                <Tool name="Schnitt aus" action={() => setCut(false)}>
+                  <X />
+                </Tool>
+              </div>
+              <label>
+                Bis {axis.toUpperCase()} {origin[axis] + limit}
+                <input
+                  type="range"
+                  aria-label="Schnittebene"
+                  min={min[axis] - 32}
+                  max={max[axis] + 32}
+                  value={limit}
+                  onChange={(e) => setLimit(+e.target.value)}
+                />
+              </label>
+              {guide && <small>Abschluss gilt für den ganzen Layer.</small>}
+            </div>
+          )}
           <div className="dock panel">
             {guide && (
               <div className="row completion">

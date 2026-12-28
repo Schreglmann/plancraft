@@ -29,3 +29,15 @@ it("coalesces reads, reopens from IDB, refreshes explicitly and evicts least rec
   await cache.clear("world");
   expect((await cache.stats()).bytes).toBe(0);
 });
+
+it("does not contact the map when restoring missing cached tiles", async () => {
+  let calls = 0;
+  const cache = new TileCache(async () => {
+    calls++;
+    throw Error("network");
+  });
+  await expect(cache.cached({ map: "world", x: 10, z: 2 })).rejects.toThrow(
+    "Cache",
+  );
+  expect(calls).toBe(0);
+});

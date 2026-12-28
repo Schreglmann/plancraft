@@ -33,9 +33,17 @@ test("opt-in: load one public surface and reuse its IndexedDB copy", async ({
     page.getByRole("button", { name, exact: true });
   for (let i = 0; i < 2; i++) {
     await expect(button("BlueMap")).toBeVisible({ timeout: 2000 });
+    if (i === 1)
+      await expect(page.locator("canvas")).toHaveAttribute(
+        "data-terrain",
+        "1",
+        { timeout: 2000 },
+      );
     await button("BlueMap").click();
-    await page.getByLabel("Radius").fill("0");
-    await button("Bereich laden").click();
+    if (!i) {
+      await page.getByLabel("Radius").fill("0");
+      await button("Bereich laden").click();
+    }
     await expect(page.getByTestId("tile-info")).toContainText("1 / 1", {
       timeout: 22000,
     });
@@ -49,6 +57,9 @@ test("opt-in: load one public surface and reuse its IndexedDB copy", async ({
     await button("Karte schließen").click();
     expect((await scene.screenshot()).equals(withTerrain)).toBe(false);
     if (i === 0) {
+      await button("BlueMap").click();
+      await button("Terrain einblenden").click();
+      await button("Karte schließen").click();
       await expect(
         page.getByRole("status", { name: "Speicherstatus" }),
       ).toHaveText("Gespeichert");
@@ -58,4 +69,58 @@ test("opt-in: load one public surface and reuse its IndexedDB copy", async ({
   }
   expect(requests).toBe(1);
   expect(errors).toEqual([]);
+});
+
+test("cancelling an outstanding request leaves the original position intact", async ({
+  page,
+}) => {
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/terrain/**", async (route) => {
+    await pending;
+    await route.abort();
+  });
+  await page.goto("/");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await btn("BlueMap").click();
+  await btn("Bereich laden").click();
+  await expect(btn("Karte schließen")).toBeEnabled({ timeout: 1500 });
+  await btn("Karte schließen").click();
+  release();
+  await expect(page.locator("output")).toHaveText("Y 75");
+  await expect(page.locator("canvas")).toHaveAttribute("data-terrain", "0");
+});
+
+test("moves a clipping plane without changing the saved plan or material counts", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  const scene = page.locator("canvas");
+  await expect(scene).toHaveAttribute("data-ready", "true");
+  const capture = () => scene.screenshot({ animations: "disabled" });
+  const before = await capture();
+  await expect(btn("Schnitt")).toBeVisible({ timeout: 1500 });
+  await btn("Schnitt").click();
+  for (const axis of ["X", "Y", "Z"]) {
+    await btn("Schnitt " + axis).click();
+    await page.getByRole("slider", { name: "Schnittebene" }).press("Home");
+    await expect(
+      page.getByRole("heading", { name: "Sichtbare Blocks 0" }),
+    ).toBeVisible();
+    expect((await capture()).equals(before)).toBe(false);
+  }
+  await btn("Schnitt aus").click();
+  await expect(page.locator("output").first()).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Sichtbare Blocks 1047" }),
+  ).toBeVisible();
+  const after = await capture();
+
+  expect(after.equals(before)).toBe(true);
+  await expect(page.getByRole("status", { name: "Speicherstatus" })).toHaveText(
+    "Lokal",
+  );
 });

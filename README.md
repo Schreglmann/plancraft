@@ -44,3 +44,9 @@ Details → Materialien: zwischen aktuellem Layer und Projekt wechseln. Offen/Ge
 ## BlueMap (lokaler Server)
 
 Mit `npm run dev` oder nach Build `npm run preview`: Kartensymbol → Map, Ziel-X/Z, Y der Planunterkante und Radius (0 bis 32 Blocks) → Bereich laden. **Das ändert den gespeicherten Planursprung.** Vorher ggf. duplizieren. Terrain ist eine neutrale Oberflächenansicht. Über Deckkraft und Sichtbarkeit vergleichen; der Aktualisieren-Button fordert den gewählten Bereich erneut an. [Datenquellen, Cache und Grenzen](docs/BLUEMAP.md).
+
+## Schnitte
+
+Schere in der Werkzeugleiste → X, Y oder Z wählen und Schnitt verschieben. Sichtbar bleibt die Seite mit kleineren oder gleichen Koordinaten, inklusive der gewählten Zelle. Die Ebene schneidet Plan und Terrain. „Schnitt aus“ stellt die Ansicht wieder her. Der Schnitt ändert keine Materialien und keine Geometrie im Projekt. Layer-Abschluss markiert **auch verdeckte** Platzierungen desselben Layers.
+
+Beim Öffnen eines gespeicherten Projekts werden bekannte BlueMap-Kacheln nur aus dem lokalen Cache geladen. Fehlende Kacheln ausdrücklich nachladen. Schließen des Kartendialogs vor Abschluss verwirft die Übernahme.

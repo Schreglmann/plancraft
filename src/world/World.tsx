@@ -13,6 +13,19 @@ export type Landscape = {
   radius: number;
   requested: number;
 };
+export type Site = Omit<Landscape, "tiles">;
+export async function restore(site: Site) {
+  const tiles: Result[] = [];
+  let used = 0;
+  for (const t of area(site.map, site.center.x, site.center.z, site.radius)) {
+    const item = await cache.cached(t).catch(() => undefined);
+    if (!item) continue;
+    used += item.positions.byteLength;
+    if (used > 24 * 1024 * 1024) break;
+    tiles.push(item);
+  }
+  return { ...site, tiles, visible: site.visible && tiles.length > 0 };
+}
 export function World({
   land,
   center,
@@ -26,6 +39,7 @@ export function World({
   close: () => void;
   place: (p: Point) => void;
 }) {
+  const cancelled = useRef(false);
   const dlg = useRef<HTMLDialogElement>(null),
     [map, setMap] = useState(land.map),
     [coords, setCoords] = useState(
@@ -42,6 +56,9 @@ export function World({
   useEffect(() => {
     dlg.current!.showModal();
     void update();
+    return () => {
+      cancelled.current = true;
+    };
   }, []);
   async function load(refresh: boolean) {
     setBusy(true);
@@ -58,6 +75,7 @@ export function World({
         tiles: Result[] = [];
       let used = 0;
       for (const tile of selected) {
+        if (cancelled.current) return;
         try {
           const item = await cache.read(tile, refresh);
           used += item.positions.byteLength;
@@ -67,6 +85,7 @@ export function World({
           /* missing surfaces remain unknown */
         }
       }
+      if (cancelled.current) return;
       if (!tiles.length)
         throw Error(
           "Keine Tiles verfügbar. Karte, Bereich und lokalen Plancraft-Server prüfen.",
@@ -96,12 +115,19 @@ export function World({
       ref={dlg}
       onCancel={(e) => {
         e.preventDefault();
-        if (!busy) close();
+        cancelled.current = true;
+        close();
       }}
     >
       <div className="row">
         <h1>BlueMap</h1>
-        <button aria-label="Karte schließen" disabled={busy} onClick={close}>
+        <button
+          aria-label="Karte schließen"
+          onClick={() => {
+            cancelled.current = true;
+            close();
+          }}
+        >
           <X />
         </button>
       </div>
@@ -151,6 +177,11 @@ export function World({
           </button>
         </div>
         {error && <p role="alert">{error}</p>}
+        {land.requested > count && !busy && (
+          <p>
+            Unvollständige Oberfläche. Fehlende Tiles nur manuell nachladen.
+          </p>
+        )}
         {count > 0 && (
           <>
             <p data-testid="tile-info">

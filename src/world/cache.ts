@@ -39,10 +39,19 @@ export class TileCache {
     this.pending.set(key, task);
     return task;
   }
-  private async load(tile: Tile, key: string, refresh: boolean) {
+  cached(tile: Tile) {
+    return this.load(tile, tilePath(tile), false, true);
+  }
+  private async load(
+    tile: Tile,
+    key: string,
+    refresh: boolean,
+    localOnly = false,
+  ) {
     const cached = refresh
       ? undefined
       : await get<{ data: ArrayBuffer; time: number }>(key, db);
+    if (localOnly && !cached) throw Error("Tile nicht im Cache");
     const data = cached?.data ?? (await this.fetchTile(tile));
     if (data.byteLength > Math.min(this.limit, maxPacked))
       throw Error("Cache-Limit");

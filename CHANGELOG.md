@@ -29,3 +29,9 @@
 ## In Entwicklung · 0.6
 
 - Lokale BlueMap-Anbindung mit eingeschränktem Same-Origin-Adapter, PRBM-Oberflächen, Zielposition und Transparenz. Begrenzter IndexedDB-LRU, manuelles Aktualisieren und Löschen je Map.
+
+- Zuletzt gewählte Kartenregion pro Entwurf aus dem Cache wieder öffnen, ohne automatische Netzaktivität. Abbruch der Bereichsübernahme.
+
+## In Entwicklung · 0.7
+
+- Bewegliche X/Y/Z-Schnitte für Plan und BlueMap-Oberflächen; Fortschritt und Gesamtmengen bleiben unabhängig vom Schnitt.
