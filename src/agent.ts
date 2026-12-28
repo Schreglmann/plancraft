@@ -1,3 +1,4 @@
+import { analyze } from "./core/space";
 import { createReadStream } from "node:fs";
 import { basename } from "node:path";
 import { parseProject, serialize, maxJSON, type Portable } from "./io/project";
@@ -48,6 +49,7 @@ async function main() {
   if (
     ![
       "validate_project",
+      "calculate_excavation",
       "get_block",
       "get_layer",
       "get_materials",
@@ -62,6 +64,8 @@ async function main() {
   const d = parseProject((await read(file)).toString()),
     blocks = [...d.plan.values()];
   switch (cmd) {
+    case "calculate_excavation":
+      return JSON.stringify(analyze(d.zones ?? [], d.plan));
     case "apply":
       return generate(d);
     case "export_project":

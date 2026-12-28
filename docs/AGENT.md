@@ -26,3 +26,5 @@ Das Beispiel erzeugt eine Hülle mit 236 Platzierungen, Eingang, Fenster und Lan
 | `render_preview DATEI [iso\|top\|front\|side]` | eigenständiges SVG |
 
 `-` als Datei liest stdin (außer `apply`). Operationen sind ein JSON-Array bis 2 MiB und 10.000 Einträge, zusammen max. 1 Mio. betrachtete Zellen. `place_block` / `remove_block` mit `at:[x,y,z]`; `fill_region`, `create_room` (geschlossene Hülle), `create_tunnel` (offene Stirnseiten; `axis:"x"` oder `"z"`) mit `from` und `to`, je inklusive und aufsteigend. Alle außer Entfernen erwarten `id` und optional `states`. Überbauen nur mit `replace:true`. Innenraum bleibt unberührt, kein automatisches Löschen oder Aushub. Ausgaben unterliegen [JSON-Grenzen](PROJECT.md). Keine Behauptung über Redstone-Funktion oder Survival-Platzierbarkeit.
+
+`calculate_excavation DATEI` gibt die Vereinigung der geplanten `dig`-Zellen (`requested`), Freiraumzahl (`clear`), lokale Konfliktpositionen zwischen Freiraum und Plan (`conflicts`) und `actual:null` aus. Keine Hochrechnung aus unbekanntem Untergrund.

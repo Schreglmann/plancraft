@@ -1,3 +1,4 @@
+import type { Zone } from "../core/space";
 import type { Landscape } from "../world/World";
 import { tileStart } from "../world/tiles";
 import type { Point } from "../core/plan";
@@ -132,7 +133,48 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
     for (const mesh of surface.children) (mesh as T.Mesh).geometry.dispose();
     surface.clear();
   }
+  const overlays: T.InstancedMesh[] = [];
+  const paints = [0xff3f46, 0x52affe, 0xff9200].map(
+    (c, i) =>
+      new T.MeshBasicMaterial({
+        color: c,
+        transparent: true,
+        opacity: i === 2 ? 0.8 : 0.25,
+        depthWrite: false,
+        depthTest: false,
+      }),
+  );
+  function clearZones() {
+    for (const m of overlays) {
+      world.remove(m);
+      m.dispose();
+    }
+    overlays.length = 0;
+  }
   return {
+    spaces(zones: Zone[], hits: Point[]) {
+      clearZones();
+      for (const [i, group] of [
+        zones.filter((z) => z.kind === "dig"),
+        zones.filter((z) => z.kind === "clear"),
+        hits.map((p) => ({ min: p, max: p })),
+      ].entries()) {
+        if (!group.length) continue;
+        const m = new T.InstancedMesh(geometry, paints[i], group.length);
+        m.renderOrder = 5 + i;
+        group.forEach(({ min: a, max: b }, j) =>
+          m.setMatrixAt(
+            j,
+            new T.Matrix4()
+              .makeScale(b.x - a.x + 1, b.y - a.y + 1, b.z - a.z + 1)
+              .setPosition((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2),
+          ),
+        );
+        overlays.push(m);
+        world.add(m);
+      }
+      draw();
+    },
     clip(axis: keyof Point, limit?: number) {
       const normal = new T.Vector3();
       normal[axis] = -1;
@@ -292,6 +334,8 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
       }
       freeTerrain();
       rock.dispose();
+      clearZones();
+      paints.forEach((m) => m.dispose());
       renderer.dispose();
     },
   };

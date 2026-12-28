@@ -40,3 +40,16 @@ it("roundtrips positions, states, progress and typed entity metadata without int
   ])
     expect(() => parseProject(JSON.stringify(invalid))).toThrow();
 });
+
+it("keeps dig and clearance boxes separate on export", () => {
+  const p = { x: 1, y: 2, z: 3 },
+    zones = [{ kind: "dig" as const, min: p, max: p }];
+  const json = serialize({
+    plan: new Map(),
+    done: new Set(),
+    name: "Raum",
+    zones,
+  });
+  expect(parseProject(json).zones).toEqual(zones);
+  expect(() => parseProject(json.replace('"dig"', '"stone"'))).toThrow();
+});

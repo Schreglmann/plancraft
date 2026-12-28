@@ -50,3 +50,7 @@ Mit `npm run dev` oder nach Build `npm run preview`: Kartensymbol → Map, Ziel-
 Schere in der Werkzeugleiste → X, Y oder Z wählen und Schnitt verschieben. Sichtbar bleibt die Seite mit kleineren oder gleichen Koordinaten, inklusive der gewählten Zelle. Die Ebene schneidet Plan und Terrain. „Schnitt aus“ stellt die Ansicht wieder her. Der Schnitt ändert keine Materialien und keine Geometrie im Projekt. Layer-Abschluss markiert **auch verdeckte** Platzierungen desselben Layers.
 
 Beim Öffnen eines gespeicherten Projekts werden bekannte BlueMap-Kacheln nur aus dem lokalen Cache geladen. Fehlende Kacheln ausdrücklich nachladen. Schließen des Kartendialogs vor Abschluss verwirft die Übernahme.
+
+## Aushub und Freiraum
+
+Schaufel → lokale XYZ-Ecken von klein nach groß eingeben. Rot = geplante Aushubzone, Blau = freihalten. Überlappungen derselben Art zählen nur einmal. Orange markiert geplante Blocks im Freiraum oder nach „Oberfläche prüfen“ Zellen mit einem sichtbaren BlueMap-Dreieck im Inneren. Das ist keine volumetrische Blockkollision: Teilmodelle und Pflanzen können ebenfalls eine Zelle schneiden. Keine Treffer bedeuten **nicht**, dass Platz frei ist. Die tatsächliche Aushubmenge bleibt unbekannt.

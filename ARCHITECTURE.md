@@ -27,3 +27,5 @@ Importe werden lokal im dedizierten Worker verarbeitet (20 s Zeitlimit); erst di
 `src/world` kapselt BlueMap. Nur serverseitiges `proxy.ts` verlässt den Origin. Neutraler eigener PRBM-Reader, komprimierter persistenter LRU und separater Three.js-Layer ohne Editor-Picking. Wo die Webapp allein als Datei läuft, gibt es keinen Proxy. [Details](docs/BLUEMAP.md).
 
 `site` enthält nur die lokale Kartenansicht, nie Meshes. Rehydratation greift ausschließlich auf `cached()` zu. Clipping filtert Plan-Instanzen vor dem Picking und schneidet Terrain im Shader. Globale Materialberechnung und Layer-Abschluss bleiben unabhängig davon.
+
+`core/space.ts` trennt Quader für Aushub und Freiraum von Bau- und Weltinformationen. `world/intersection.ts` vergleicht auf Anforderung geladene Dreiecke mit leicht verkleinerten Einheitszellen (reine Berührung zählt nicht). Nach 1,5 Mio. Kandidaten werden Teilergebnisse gekennzeichnet. Bei Änderung an Plan, Ursprung oder Oberflächen verlieren Treffer ihre Gültigkeit. Keine Schlussfolgerung über verdecktes Volumen.

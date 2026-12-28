@@ -33,6 +33,7 @@ export async function create(name: string, project?: Portable) {
     draft.done = project.done;
     draft.source = project.source;
     draft.origin = project.origin;
+    draft.zones = project.zones;
   }
   await setMany(
     [
@@ -79,11 +80,12 @@ export function useSave(
   done: Set<string>,
   origin: Draft["origin"],
   site?: Site,
+  zones?: Draft["zones"],
 ) {
   // A prior transaction cannot attest to a later render, even before effects run.
   const snapshot = useMemo(
-    () => ({ plan, done, origin, site }),
-    [plan, done, origin, site],
+    () => ({ plan, done, origin, site, zones }),
+    [plan, done, origin, site, zones],
   );
   const queue = useRef(Promise.resolve()),
     revision = useRef(initial.revision),
@@ -108,6 +110,7 @@ export function useSave(
               done,
               origin,
               site,
+              zones,
               revision: revision.current + 1,
             };
           },

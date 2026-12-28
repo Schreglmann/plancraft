@@ -19,6 +19,7 @@ import {
   X,
   Orbit,
   Scissors,
+  Shovel,
   Hammer,
   Check,
   EyeOff,
@@ -46,6 +47,8 @@ import { stamp, toggle } from "./core/materials";
 import { Projects } from "./Projects";
 import { World, restore, type Landscape } from "./world/World";
 import { Map as MapIcon } from "lucide-react";
+import { Spaces, type Inspection } from "./Spaces";
+import { analyze, type Zone } from "./core/space";
 import "./style.css";
 function Tool({
   name,
@@ -116,7 +119,16 @@ function App({ initial }: { initial: Draft }) {
     [guide, setGuide] = useState(false),
     [hide, setHide] = useState(false),
     [ghost, setGhost] = useState(false);
-  const status = useSave(initial, plan, done, origin, site);
+  const [zones, setZones] = useState<Zone[]>(initial.zones ?? []),
+    [spaces, setSpaces] = useState(false),
+    [inspection, inspect] = useState<Inspection>();
+  const report =
+    inspection?.plan === plan &&
+    inspection.tiles === land.tiles &&
+    inspection.origin === origin
+      ? inspection
+      : undefined;
+  const status = useSave(initial, plan, done, origin, site, zones);
   const built = (b: Block) => done.has(stamp(b)),
     completed = blocks.filter(built).length;
   const [level, setY] = useState(max.y),
@@ -214,7 +226,7 @@ function App({ initial }: { initial: Draft }) {
   }, [plan, y, mode, guide, done, flat, hide, ghost, cut, axis, limit]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (library || worldOpen) return;
+      if (library || worldOpen || spaces) return;
       if (e.key === "Escape") {
         setPalette(false);
         setSelected("");
@@ -242,6 +254,12 @@ function App({ initial }: { initial: Draft }) {
   useEffect(() => {
     api.current?.terrain(land, origin);
   }, [land, origin]);
+  useEffect(() => {
+    api.current?.spaces(zones, [
+      ...analyze(zones, plan).conflicts,
+      ...(report?.hits ?? []),
+    ]);
+  }, [zones, plan, report]);
   const view = (v: boolean) => {
     api.current?.view(v);
     setTop(v);
@@ -261,9 +279,21 @@ function App({ initial }: { initial: Draft }) {
           }}
         />
       )}
+      {spaces && (
+        <Spaces
+          zones={zones}
+          setZones={setZones}
+          plan={plan}
+          origin={origin}
+          tiles={land.tiles}
+          report={report}
+          inspect={inspect}
+          close={() => setSpaces(false)}
+        />
+      )}
       {library && (
         <Projects
-          current={{ ...initial, origin, plan, done }}
+          current={{ ...initial, origin, plan, done, zones }}
           close={() => setLibrary(false)}
           show={show}
         />
@@ -568,6 +598,13 @@ function App({ initial }: { initial: Draft }) {
               }}
             >
               <Scissors />
+            </Tool>
+            <Tool
+              name="Aushubplanung"
+              action={() => setSpaces(true)}
+              active={zones.length > 0}
+            >
+              <Shovel />
             </Tool>
           </nav>
           {cut && (

@@ -50,6 +50,14 @@ test("opt-in: load one public surface and reuse its IndexedDB copy", async ({
     await button("Karte schließen").click();
     const scene = page.locator("canvas");
     await expect(scene).toHaveAttribute("data-terrain", "1");
+    if (i === 1) {
+      await button("Aushubplanung").click();
+      await button("Oberfläche prüfen").click();
+      await expect(page.getByTestId("crossings")).toContainText(
+        "Kein Nachweis",
+      );
+      await button("Planung schließen").click();
+    }
     const withTerrain = await scene.screenshot();
     await button("BlueMap").click();
     await button("Terrain ausblenden").click();
@@ -123,4 +131,28 @@ test("moves a clipping plane without changing the saved plan or material counts"
   await expect(page.getByRole("status", { name: "Speicherstatus" })).toHaveText(
     "Lokal",
   );
+});
+
+test("planning zones survive reload and keep unknown excavation distinct", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await expect(btn("Aushubplanung")).toBeVisible({ timeout: 2000 });
+  await btn("Aushubplanung").click();
+  await page.getByLabel("Bis X").fill("2");
+  await btn("Bereich hinzufügen").click();
+  await page.getByLabel("Zonentyp").selectOption("clear");
+  await btn("Bereich hinzufügen").click();
+  await expect(page.getByTestId("dig")).toContainText("3 Zellen");
+  await expect(page.getByTestId("dig")).toContainText("3 Plankonflikte");
+  await btn("Planung schließen").click();
+  await expect(page.getByRole("status", { name: "Speicherstatus" })).toHaveText(
+    "Gespeichert",
+  );
+  await page.reload();
+  await btn("Aushubplanung").click();
+  await expect(page.getByTestId("dig")).toContainText("3 Plankonflikte");
+  await btn("Bereich 2 entfernen").click();
+  await expect(page.getByTestId("dig")).toContainText("0 Plankonflikte");
 });

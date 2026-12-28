@@ -939,3 +939,19 @@ dialog .entry canvas {
     max-width: 212px;
   }
 }
+
+.spaces .coords {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.spaces p {
+  line-height: 1.55;
+}
+.spaces small {
+  overflow-wrap: anywhere;
+}
+@media (max-height: 360px) {
+  nav.panel {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

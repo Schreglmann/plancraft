@@ -2,7 +2,9 @@ import { key, type Point, type Plan } from "../core/plan";
 import { stamp } from "../core/materials";
 import type { Blueprint } from "./convert";
 import type { Tag, Compound } from "./nbt";
+import { zones as validateZones, type Zone } from "../core/space";
 export type Portable = {
+  zones?: Zone[];
   origin?: Point;
   name: string;
   plan: Plan;
@@ -107,7 +109,14 @@ function metadata(s: unknown): Portable["source"] {
     }),
   };
 }
-export function serialize({ name, plan, done, source, origin }: Portable) {
+export function serialize({
+  name,
+  plan,
+  done,
+  source,
+  origin,
+  zones,
+}: Portable) {
   const blocks = [...plan.values()].sort(
     (a, b) => a.y - b.y || a.z - b.z || a.x - b.x,
   );
@@ -116,6 +125,7 @@ export function serialize({ name, plan, done, source, origin }: Portable) {
     version: 1,
     name,
     origin: origin && point(origin),
+    zones: zones && validateZones(zones),
     blocks,
     built: blocks.flatMap((b, i) => (done.has(stamp(b)) ? [i] : [])),
     source: source && {
@@ -203,6 +213,10 @@ export function parseProject(json: string): Portable {
     plan,
     done,
     source: metadata(source),
+    zones:
+      data.zones === undefined
+        ? undefined
+        : validateZones(data.zones as Zone[]),
     origin: data.origin === undefined ? undefined : point(data.origin),
   };
 }

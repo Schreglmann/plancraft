@@ -58,3 +58,21 @@ it("generates tunnel rings and queries local layers, blocks and inventory", () =
     null,
   );
 });
+
+it("returns unknown actual excavation for a requested excavation zone", () => {
+  const plan = {
+    format: "plancraft",
+    version: 1,
+    name: "Test",
+    blocks: [],
+    built: [],
+    zones: [
+      { kind: "dig", min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 2, z: 3 } },
+    ],
+  };
+  expect(
+    JSON.parse(
+      invoke(["calculate_excavation", "-"], JSON.stringify(plan)).stdout,
+    ),
+  ).toMatchObject({ requested: 24, actual: null });
+});

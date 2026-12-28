@@ -35,3 +35,5 @@
 ## In Entwicklung · 0.7
 
 - Bewegliche X/Y/Z-Schnitte für Plan und BlueMap-Oberflächen; Fortschritt und Gesamtmengen bleiben unabhängig vom Schnitt.
+
+- Getrennt gespeicherte Aushub- und Freiraumzonen, Überschneidungen im Plan und Schnittprüfung gegen geladene BlueMap-Dreiecke. CLI liefert die geplante Zellzahl und kennzeichnet reale Mengen als unbekannt.
