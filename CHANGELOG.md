@@ -48,3 +48,4 @@
 ## In Entwicklung · 0.9
 
 - Offline-Start mit Manifest, eigenen App-Icons, Produktions-Service-Worker, Cache-Prüfung und Reparatur. Getrennte Playwright-Suite für Offlinebetrieb.
+- Optionaler Node-/SQLite-Server mit geschützter Projekt-API, Revisionskontrolle und Online-Backup.

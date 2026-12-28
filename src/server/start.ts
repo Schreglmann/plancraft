@@ -1,0 +1,45 @@
+import { readFile, access } from "node:fs/promises";
+import { app } from "./app";
+import { syncStore } from "./sync";
+process.umask(0o077);
+const {
+  PLANCRAFT_KEY_FILE,
+  PLANCRAFT_DB,
+  PLANCRAFT_PORT,
+  PLANCRAFT_CONTAINER,
+  PLANCRAFT_TERRAIN,
+} = process.env;
+if (!PLANCRAFT_DB || !PLANCRAFT_KEY_FILE)
+  throw Error("PLANCRAFT_KEY_FILE und PLANCRAFT_DB erforderlich");
+const key = (await readFile(PLANCRAFT_KEY_FILE, "utf8")).trim();
+const [command, target] = process.argv.slice(2);
+if (command === "backup" && target) {
+  await access(PLANCRAFT_DB);
+  const store = syncStore(PLANCRAFT_DB, key);
+  try {
+    await store.snapshot(target);
+    console.log("SQLite-Backup abgeschlossen");
+  } finally {
+    store.close();
+  }
+} else if (!command) {
+  const port = Number(PLANCRAFT_PORT ?? 8080);
+  if (!Number.isInteger(port) || port < 1 || port > 65535)
+    throw Error("Ungültiger Port");
+  await access("dist/sw.js");
+  const { server, close } = app(PLANCRAFT_DB, key, PLANCRAFT_TERRAIN === "1");
+  server.listen(
+    port,
+    PLANCRAFT_CONTAINER === "1" ? "0.0.0.0" : "127.0.0.1",
+    () => console.log("Plancraft bereit auf Port", port),
+  );
+  let closing = false;
+  function stop() {
+    if (!closing) {
+      closing = true;
+      void close();
+    }
+  }
+  process.on("SIGINT", stop);
+  process.on("SIGTERM", stop);
+} else throw Error("Nutzung: npm start [-- backup NEUE_DATEI]");

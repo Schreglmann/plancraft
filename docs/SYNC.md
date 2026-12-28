@@ -1,0 +1,25 @@
+# Privater Projektserver · Entwicklung
+
+Optional. Die Web-App ohne diesen Server bleibt lokal nutzbar. Separater Origin, privat hinter HTTPS betreiben. **Nicht öffentlich freigeben.** Eine Installation hat eine gemeinsame Bibliothek: Wer den Schlüssel besitzt, kann alle Serverprojekte lesen und aktualisieren. Kein Mandantenschutz, keine automatische Zusammenführung. Die App-Dateien selbst sind nicht geheim; den gesamten Origin per Reverse Proxy abschirmen. Keine Zugangsdaten, Authorization-Header oder Projektinhalte protokollieren. SQLite-Daten und Backups sind nicht verschlüsselt.
+
+## Lokaler Start
+
+Node 24 LTS oder neuer, `npm ci` und `npm run build`. Eigene lesegeschützte Schlüsseldatei außerhalb des Webroots bereitstellen (32 kryptografisch zufällige Bytes als 64 kleine Hex-Zeichen, z. B. aus einem Passwortmanager, keine Passphrase). Separates privates Verzeichnis auf lokalem Datenträger, nicht in `public/`, `dist/` oder Git. Pfade anpassen:
+
+```sh
+export PLANCRAFT_KEY_FILE=/privater/pfad/sync.key
+export PLANCRAFT_DB=/privater/pfad/daten/plancraft.sqlite
+npm start
+```
+
+Standard: `http://127.0.0.1:8080/`, `PLANCRAFT_PORT` optional. `PLANCRAFT_CONTAINER=1` bindet an alle Interfaces **nur für abgeschottete Container**, nicht auf dem Host setzen. `PLANCRAFT_TERRAIN=1` aktiviert den separaten, ansonsten abgeschalteten BlueMap-Leseadapter; er erfordert keinen Sync-Schlüssel und gehört nur hinter den geschützten Proxy. Reverse Proxy: Root-Pfad, unveränderte Assets, HTTPS, `Authorization`, `ETag` und `If-Match` durchreichen, API nicht cachen, Body-Limit 32 MiB. SQLite WAL benötigt lokalen Speicher und Schreibrechte im Datenverzeichnis. Schlüsselwechsel: Datei ersetzen und Server neu starten.
+
+## API
+
+`Authorization: Bearer <Schlüssel>` bei jedem Zugriff, same-origin, keine Cookies. `GET /api/projects` liefert ID, Name und Revision. `POST /api/projects` mit `Content-Type: application/json` und Plancraft-v1-JSON legt ein neues Projekt an (201). `GET /api/projects/:id` liefert das Projekt inkl. Baufortschritt und den ETag `"<Revision>"`. Für `PUT` dieselbe URL mit dem zuletzt **geladenen** ETag im `If-Match`-Header verwenden, niemals den Listenstand blind übernehmen. Fehlende Vorbedingung: 428; Konflikt: 412. Beide Schreiboperationen liefern `{id,revision}`. Nur der letzte Stand je ID wird gespeichert. Kein automatischer Upload. Keine Terrain-Tiles, aber **Weltursprung und Import-Metadaten** können Teil der Projektdatei sein.
+
+## Backup und Wiederherstellung
+
+Mit denselben Umgebungsvariablen `npm start -- backup /privater/pfad/sicherung-neu.sqlite` ausführen. Die SQLite-Backup-API erzeugt auch im laufenden Betrieb einen konsistenten Stand. Das Ziel muss neu sein; nur bei Exitcode 0 übernehmen. Nicht einfach eine aktive WAL-Datenbank kopieren. Optional mit `sqlite3 /privater/pfad/sicherung-neu.sqlite 'PRAGMA integrity_check;'` prüfen (erwartet `ok`). Geschützt und getrennt vom Schlüssel sichern. Browserentwürfe zusätzlich als JSON exportieren.
+
+Restore: Server stoppen, Sicherung in ein **neues leeres** Datenverzeichnis kopieren, Dateirechte auf den Dienst beschränken, `PLANCRAFT_DB` auf diese Kopie setzen. Niemals mit alten `-shm`/`-wal`-Dateien mischen. Neu starten, Liste und Projektinhalte prüfen, alte lokale Bearbeitungen erst nach Abgleich neu hochladen. Original und Sicherung unverändert behalten.

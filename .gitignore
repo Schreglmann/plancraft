@@ -23,3 +23,5 @@ src/world/*
 private/
 .DS_Store
 *.log
+data/
+.secrets/

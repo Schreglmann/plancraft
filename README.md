@@ -80,3 +80,7 @@ Unter Bauen → Materialien begrenzt die Gruppenauswahl Liste und CSV auf den ge
 3. Offline dieselbe Adresse ohne Query oder das installierte Symbol öffnen. Projekte, Fortschritt, Importe und zuvor gespeicherte lokale Kacheln funktionieren ohne Server. Neue BlueMap-Bereiche benötigen Netz und den Terrain-Adapter. Fehlen App-Dateien, online „Offline-Start reparieren“ nutzen. Nach Updates alle App-Fenster schließen und erneut öffnen.
 
 Der App-Cache ist kein Backup. Browser dürfen Speicher räumen. Lokale Daten sind über das Browserprofil zugänglich; regelmäßig JSON exportieren. `npm run test:offline` prüft den Produktionsbuild in Chromium auf Port 5183.
+
+## Optionaler Projektserver
+
+`npm start` benötigt den Produktionsbuild sowie explizite Schlüssel- und Datenbankpfade. [Lokaler Start, API, Backup und Restore](docs/SYNC.md).

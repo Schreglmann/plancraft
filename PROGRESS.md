@@ -32,4 +32,6 @@
 
 **0.9 PWA:** `npm run test:offline` (Playwright-Pfad wie oben) baut die Web-App und prüft auf Port 5183 Offline-Neustart in neuem Tab, Fortschritt, Worker-Import, neuen Entwurf und Reparatur nach Cacheverlust. Beide Chromium-Tests erfolgreich, keine iOS-Installation getestet. Lokaler Docker-Client vorhanden, aber kein erreichbarer Daemon und kein Compose-Plugin; keine Infrastruktur geändert.
 
-**Jetzt:** 0.9 geschützter opt-in Sync mit Node/SQLite, Konfliktprüfung und Backup/Restore. Zuerst gegen Loopback testen. Offen: LOD, automatische Änderungsprüfung, Kartenauswahl per 2D-Karte, größerer Editor, Asset-Import, Sync/Hosting und Apple-Hardwaretests. Keine privaten Weltkoordinaten, Binärdaten oder Terrain-Screenshots einchecken.
+**0.9 Server:** Node/SQLite auf Loopback. 51 Vitest-Fälle, Build und drei Produktions-Playwright-Tests bestanden. Zwei gleichzeitige PUTs auf derselben Revision: 200 und 412. Separater CLI-Lauf mit temporärem Testschlüssel: POST 201, Online-Backup Modus 0600, `integrity_check` ok, Bibliothek nach Neustart auf Kopie identisch. Nur Testdaten, kein Deployment.
+
+**Jetzt:** 0.9 expliziter Abgleich von zwei Browsern im Projektdialog mit Konfliktschutz, danach Docker Compose. Offen: LOD, automatische Änderungsprüfung, Kartenauswahl per 2D-Karte, größerer Editor, Asset-Import, Sync/Hosting und Apple-Hardwaretests. Keine privaten Weltkoordinaten, Binärdaten oder Terrain-Screenshots einchecken.

@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "start": "node --import tsx src/server/start.ts",
     "build": "tsc --noEmit && vite build && node scripts/shell.mjs",
     "test:offline": "npm run build && playwright test -c playwright.offline.ts",
     "test": "vitest run src",
