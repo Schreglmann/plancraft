@@ -34,4 +34,6 @@
 
 **0.9 Server:** Node/SQLite auf Loopback. 51 Vitest-Fälle, Build und drei Produktions-Playwright-Tests bestanden. Zwei gleichzeitige PUTs auf derselben Revision: 200 und 412. Separater CLI-Lauf mit temporärem Testschlüssel: POST 201, Online-Backup Modus 0600, `integrity_check` ok, Bibliothek nach Neustart auf Kopie identisch. Nur Testdaten, kein Deployment.
 
-**Jetzt:** 0.9 expliziter Abgleich von zwei Browsern im Projektdialog mit Konfliktschutz, danach Docker Compose. Offen: LOD, automatische Änderungsprüfung, Kartenauswahl per 2D-Karte, größerer Editor, Asset-Import, Sync/Hosting und Apple-Hardwaretests. Keine privaten Weltkoordinaten, Binärdaten oder Terrain-Screenshots einchecken.
+**0.9 Geräteabgleich:** Zwei isolierte Chromium-Profile (Desktop und Telefonformat) tauschten Baufortschritt am echten lokalen Node-Server aus. Fehler im Test mit bereits offener Liste behoben: 412 aktualisiert nur den Katalog, nie die eigene Basisrevision. Proxy-Cookie auf demselben Origin geprüft. 51 Vitest-Fälle, vier Produktions-Browsertests samt Offline-Start und Build erfolgreich.
+
+**Jetzt:** 0.9 Docker Compose und Betriebsanleitung; ohne Daemon nur Konfiguration und äquivalenten Node-Prozess prüfen. Offen: LOD, automatische Änderungsprüfung, Kartenauswahl per 2D-Karte, größerer Editor, Asset-Import, Sync/Hosting und Apple-Hardwaretests. Keine privaten Weltkoordinaten, Binärdaten oder Terrain-Screenshots einchecken.

@@ -1002,3 +1002,14 @@ dialog .entry canvas {
 .selection {
   overflow-wrap: anywhere;
 }
+
+.sync .entry {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  height: auto;
+  min-height: 44px;
+}
+.sync .row {
+  gap: 6px;
+  flex-wrap: wrap;
+}

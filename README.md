@@ -84,3 +84,5 @@ Der App-Cache ist kein Backup. Browser dürfen Speicher räumen. Lokale Daten si
 ## Optionaler Projektserver
 
 `npm start` benötigt den Produktionsbuild sowie explizite Schlüssel- und Datenbankpfade. [Lokaler Start, API, Backup und Restore](docs/SYNC.md).
+
+Im Produktionsbuild auf HTTPS oder localhost: **Projekte → Geräteabgleich**. Mit dem Schlüssel der eigenen Installation verbinden. Anlegen und Aktualisieren senden ausschließlich auf Knopfdruck; der Abruf legt eine neue lokale Kopie an. Bei Konflikten bleibt der eigene Entwurf unverändert. Kein automatischer Hintergrundabgleich.

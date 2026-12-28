@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { Sync } from "./Sync";
+import type { Link } from "./storage";
 import { useOffline } from "./offline";
 import { schematic } from "./io/schem";
 import { FileUp, X, Plus } from "lucide-react";
@@ -86,10 +88,16 @@ function Preview({ bp }: { bp: Portable }) {
   );
 }
 export function Projects({
+  remote,
+  link,
+  localStatus,
   current,
   close,
   show,
 }: {
+  remote?: Link;
+  link: (v: Link) => void;
+  localStatus: string;
   current: Portable;
   close: () => void;
   show: (d: Draft) => void;
@@ -106,6 +114,7 @@ export function Projects({
     [bp, setBp] = useState<Portable>(),
     [name, setName] = useState(""),
     [saving, setSaving] = useState(false);
+  const locked = saving || localStatus === "Speichert …";
   useEffect(() => {
     dialog.current!.showModal();
     projects()
@@ -173,7 +182,7 @@ export function Projects({
     }
   }
   function select(f?: File) {
-    if (!f || saving) return;
+    if (!f || locked) return;
     setError("");
     setBp(undefined);
     setBusy(false);
@@ -186,7 +195,7 @@ export function Projects({
     setFile(f);
   }
   async function open(action: () => Promise<Draft>) {
-    if (saving) return;
+    if (locked) return;
     setSaving(true);
     try {
       show(await action());
@@ -200,7 +209,7 @@ export function Projects({
       ref={dialog}
       onCancel={(e) => {
         e.preventDefault();
-        if (!saving) close();
+        if (!locked) close();
       }}
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
@@ -212,7 +221,7 @@ export function Projects({
         <h1>Projekte</h1>
         <button
           aria-label="Projekte schließen"
-          disabled={saving}
+          disabled={locked}
           onClick={close}
         >
           <X />
@@ -228,7 +237,7 @@ export function Projects({
           )}
         </div>
       )}
-      <fieldset disabled={saving}>
+      <fieldset disabled={locked}>
         <div className="row">
           <button onClick={download}>JSON exportieren</button>
           <button
@@ -241,6 +250,18 @@ export function Projects({
             Duplizieren
           </button>
         </div>
+        {import.meta.env.PROD &&
+          window.isSecureContext &&
+          location.protocol !== "file:" && (
+            <Sync
+              current={current}
+              remote={remote}
+              link={link}
+              localStatus={localStatus}
+              busy={setSaving}
+              show={show}
+            />
+          )}
         <details className="sponge">
           <summary>Sponge v3 exportieren</summary>
           <small>

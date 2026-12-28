@@ -130,7 +130,8 @@ function App({ initial }: { initial: Draft }) {
     inspection.origin === origin
       ? inspection
       : undefined;
-  const status = useSave(initial, plan, done, origin, site, zones);
+  const [remote, setRemote] = useState(initial.remote);
+  const status = useSave(initial, plan, done, origin, site, zones, remote);
   const built = (b: Block) => done.has(stamp(b)),
     completed = blocks.filter(built).length;
   const [level, setY] = useState(max.y),
@@ -314,6 +315,9 @@ function App({ initial }: { initial: Draft }) {
       )}
       {library && (
         <Projects
+          remote={remote}
+          link={setRemote}
+          localStatus={status}
           current={{ ...initial, origin, plan, done, zones }}
           close={() => setLibrary(false)}
           show={show}

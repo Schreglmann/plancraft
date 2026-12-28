@@ -3,7 +3,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { cabin, type Plan } from "./core/plan";
 import type { Portable } from "./io/project";
 import type { Site } from "./world/World";
+export type Link = { id: string; revision: number };
 export type Draft = Portable & {
+  remote?: Link;
   site?: Site;
   id: string;
   name: string;
@@ -25,10 +27,11 @@ export async function projects() {
   );
   return [{ id: "cabin", name: cabinName }, ...result];
 }
-export async function create(name: string, project?: Portable) {
+export async function create(name: string, project?: Portable, remote?: Link) {
   const id = crypto.randomUUID(),
     draft: Draft = { id, name, plan: new Map(), done: new Set(), revision: 1 };
   if (project) {
+    draft.remote = remote;
     draft.plan = project.plan;
     draft.done = project.done;
     draft.source = project.source;
@@ -81,11 +84,12 @@ export function useSave(
   origin: Draft["origin"],
   site?: Site,
   zones?: Draft["zones"],
+  remote?: Link,
 ) {
   // A prior transaction cannot attest to a later render, even before effects run.
   const snapshot = useMemo(
-    () => ({ plan, done, origin, site, zones }),
-    [plan, done, origin, site, zones],
+    () => ({ plan, done, origin, site, zones, remote }),
+    [plan, done, origin, site, zones, remote],
   );
   const queue = useRef(Promise.resolve()),
     revision = useRef(initial.revision),
@@ -111,6 +115,7 @@ export function useSave(
               origin,
               site,
               zones,
+              remote,
               revision: revision.current + 1,
             };
           },
