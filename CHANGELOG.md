@@ -50,3 +50,4 @@
 - Offline-Start mit Manifest, eigenen App-Icons, Produktions-Service-Worker, Cache-Prüfung und Reparatur. Getrennte Playwright-Suite für Offlinebetrieb.
 - Optionaler Node-/SQLite-Server mit geschützter Projekt-API, Revisionskontrolle und Online-Backup.
 - Manueller Geräteabgleich im Projektdialog: unabhängige lokale Kopien und Konfliktanzeige mit aktualisierter Serverliste.
+- Node-24-Mehrstufenimage und Compose-Konfiguration mit lokalem Port, Read-only-Root, separater Schlüsseldatei und Datenvolume.

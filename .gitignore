@@ -25,3 +25,4 @@ private/
 *.log
 data/
 .secrets/
+server-dist/

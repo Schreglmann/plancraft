@@ -43,3 +43,5 @@ Gruppen sind ein optionales Planungsattribut der Platzierung, kein Minecraft-Sta
 `server/app` liefert nur statische Build-Pfade und die expliziten API-Routen. `server/sync` prüft den gemeinsamen Bearer-Schlüssel vor Datenzugriff, validiert vollständige Projekte, begrenzt Eingaben, nutzt gebundene SQLite-Parameter und bedingte atomare Updates nach Revision. API-Antworten sind privat und nicht cachebar. SQLite-WAL-Snapshots über die native Backup-API. Kein automatischer Netzabgleich.
 
 Der Sync-Client hält den Bibliotheksschlüssel nur im Projektdialog. Die lokale `remote`-Verknüpfung (ID, Revision) liegt ausschließlich im Draft und wird mit dem vorhandenen IndexedDB-Versionsschutz geschrieben. Sie wird beim Duplizieren und beim JSON-Export nicht übernommen. Ein Abruf bindet die neue Kopie an den ETag des geladenen Inhalts; Listenstände aktualisieren nie die Basisrevision.
+
+Deployment: `npm run build:server` bündelt den Server als Node-ES-Modul mit Vite SSR, getrennt vom Browser-Build. Das Runtime-Image braucht ausschließlich Node, package.json, dist und server-dist/start.js. Secrets werden erst beim Start eingebunden.
