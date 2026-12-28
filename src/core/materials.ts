@@ -33,6 +33,7 @@ export function materials(blocks: Block[], done: Set<string>) {
       if (done.has(stamp(b))) item.built += n;
       items.set(name, item);
     }
+    if (id === "minecraft:piston_head") continue;
     if (id === "minecraft:water" || id === "minecraft:lava") {
       if (!s.level || s.level === "0") add(id + "_bucket");
       continue;

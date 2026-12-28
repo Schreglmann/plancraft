@@ -40,3 +40,20 @@ it("counts inventory parts rather than occupied cells and tracks exact states", 
   expect(stacks(135, 64)).toBe("2 × 64 + 7");
   expect(toggle(done, [slab]).size).toBe(0);
 });
+
+it("does not request a piston head as an inventory item", () => {
+  const items = materials(
+    ["sticky_piston", "piston_head", "redstone_wire"].map((n, x) => ({
+      id: "minecraft:" + n,
+      x,
+      y: 0,
+      z: 0,
+      states: {},
+    })),
+    new Set(),
+  );
+  expect([...items.keys()]).toEqual([
+    "minecraft:sticky_piston",
+    "minecraft:redstone",
+  ]);
+});

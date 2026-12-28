@@ -62,3 +62,7 @@ Editor → Bereich bearbeiten. Ohne Einzelwahl ist das ganze Bauwerk vorausgewä
 ## .schem herunterladen
 
 Projekte → Sponge v3 exportieren → numerische Minecraft DataVersion prüfen oder eintragen → .schem herunterladen. Das Feld übernimmt eine bekannte Importversion, rät aber keine Version für neue Pläne. Es findet **keine** ID- oder Versionsmigration statt. Exportiert werden die Platzierungen; Lücken innerhalb der kleinsten umschließenden Box sind Air. Beim Einfügen Air ignorieren, um vorhandenes Gelände zu schonen. Importierte Block-Entity-Daten bitte als JSON sichern. Eine neu geplante Chest ohne Zusatzdaten wird als leere Chest exportiert. [Grenzen](docs/IMPORT.md)
+
+## Technische Modellprobe
+
+`npm run -s agent -- create_project Modellprobe < examples/models.ops.json > probe.plancraft.json` erzeugt einen kleinen, importierbaren Schauplan mit 86 Platzierungen. Er zeigt unter anderem Chest, Hopper, Observer, Sticky Piston, Redstone Dust und Rails; **keine getestete Schaltung**. Die eigenen Modelle sind schematische Orientierungshilfen. Richtungen, Anschlüsse und Höhen kommen aus States, bei fehlenden Verbindungen teilweise aus benachbarten Planblöcken. Kurven, Steigungen, Wasserstände und Waterlogging sind angenähert. Keine automatische Schaltungs-, Flüssigkeits- oder Verbindungsberechnung durch Minecraft. In 2D entspricht jedes Feld weiterhin einer Platzierung.

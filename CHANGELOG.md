@@ -42,3 +42,4 @@
 
 - Quaderauswahl, Drehen, Spiegeln, Kopieren und Verschieben in Editor und Agent, mehrzelliges Undo/Redo. Kontrast der Hauptaktion in Bereichs- und Welt-Dialogen korrigiert.
 - Sponge-v3-Export als gzip-Datei in Projektbibliothek und CLI mit DataVersion, States und lokalen Offsets.
+- Zustandsabhängige 3D-Modelle für Ecken, Türen, Verbindungen, Lager, Redstone, Schienen und Flüssigkeiten; Materialzählung für Piston Head korrigiert. CLI-Modellprobe ergänzt.

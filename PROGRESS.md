@@ -26,4 +26,6 @@
 
 **0.8 Sponge-Export:** Build, 39 Vitest-Fälle inkl. externer Proben und sieben Import-/Export-Browserfälle erfolgreich. Tatsächlicher Download der Waldhütte zurück in den Worker. Unabhängiger Parser prismarine-nbt 2.10.0 in Scratch: bei Test-DataVersion 3700 alle 4.284 Zellen inkl. 1.047 Platzierungen auf IDs und Position geprüft. Kein WorldEdit-/Paper-Lauf. Vorhandene Block-Entity-Payloads bewusst abgelehnt, Standardzustände ohne Payload laut Spezifikation zulässig (docs/IMPORT.md).
 
-**Jetzt:** 0.8 weitere Blockmodelle und Gruppen. Offen: LOD, automatische Änderungsprüfung, Kartenauswahl per 2D-Karte, größerer Editor, Asset-Import, PWA/Sync/Hosting und Apple-Hardwaretests. Keine privaten Weltkoordinaten, Binärdaten oder Terrain-Screenshots einchecken.
+**0.8 Blockmodelle:** 46 Vitest-Fälle inkl. externer Proben, Build und 26 Chromium-Tests (sechs Größen, Live-Oberfläche + Cache) bestanden. CLI-Modellprobe (86 Blocks) per Worker in Chromium importiert und visuell geprüft. Wall ohne Pfosten hatte mittig eine Lücke, mit Regressionstest behoben. Modelle schematisch; keine Vanilla-Garantie, kein Redstone-Test.
+
+**Jetzt:** 0.8 Gruppen pro Platzierung mit Materialfilter und Undo. Offen: LOD, automatische Änderungsprüfung, Kartenauswahl per 2D-Karte, größerer Editor, Asset-Import, PWA/Sync/Hosting und Apple-Hardwaretests. Keine privaten Weltkoordinaten, Binärdaten oder Terrain-Screenshots einchecken.

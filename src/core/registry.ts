@@ -23,11 +23,36 @@ export const palette: Record<string, string> = {
   dandelion: "#ffce39",
   glass: "#a2def5",
   stone: "#929398",
+  rail: "#b39362",
+  powered_rail: "#e69b39",
+  detector_rail: "#c5764a",
+  activator_rail: "#bd6a50",
+  redstone_wire: "#e53028",
+  repeater: "#ed9885",
+  comparator: "#c97068",
+  piston: "#b79867",
+  piston_head: "#c9a75b",
+  sticky_piston: "#97b757",
+  observer: "#686c74",
+  water: "#3384e8",
+  lava: "#fb6b13",
+  chest: "#b16c26",
+  trapped_chest: "#a96222",
+  ender_chest: "#244546",
+  hopper: "#57555a",
+  iron_bars: "#a5adb0",
+  glass_pane: "#a2def5",
+  oak_stairs: "#d99c57",
+  oak_trapdoor: "#bf944d",
+  cobblestone_wall: "#888682",
   oak_log: "#8a6743",
 };
 export const short = (id: string) => id.replace(/^minecraft:/, "");
 export const label = (id: string) =>
-  short(id)
+  (["redstone_wire", "redstone"].includes(short(id))
+    ? "redstone_dust"
+    : short(id)
+  )
     .split("_")
     .filter(Boolean)
     .map((s) => s[0].toUpperCase() + s.slice(1))

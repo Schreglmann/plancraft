@@ -6,7 +6,7 @@ import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { bounds, type Block, type Plan } from "../core/plan";
 import { stamp } from "../core/materials";
-import { material, parts } from "./models";
+import { material, layers } from "./models";
 export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   const { min, max } = bounds([...initial.values()]);
   const center = new T.Vector3(
@@ -286,16 +286,16 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
       }
       const groups = new Map<string, { b: Block; m: T.Matrix4 }[]>();
       for (const b of blocks) {
-        if (!groups.has(b.id)) groups.set(b.id, []);
-        for (const [w, h, d, x, y, z] of flat
-          ? [[0.955, 0.1, 0.955, 0, 0, 0]]
-          : parts(b, plan))
-          groups.get(b.id)!.push({
-            b,
-            m: new T.Matrix4()
-              .makeScale(w, h, d)
-              .setPosition(b.x + x, b.y + y, b.z + z),
-          });
+        for (const { id, boxes } of layers(b, plan, flat)) {
+          if (!groups.has(id)) groups.set(id, []);
+          for (const [w, h, d, x, y, z] of boxes)
+            groups.get(id)!.push({
+              b,
+              m: new T.Matrix4()
+                .makeScale(w, h, d)
+                .setPosition(b.x + x, b.y + y, b.z + z),
+            });
+        }
       }
       for (const [id, items] of groups) {
         if (!mats.has(id)) mats.set(id, material(id));
