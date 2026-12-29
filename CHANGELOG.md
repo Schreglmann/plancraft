@@ -21,6 +21,7 @@
 
 - Einkaufsliste pro Layer, Bauwerk und Gruppe, gespeicherte Teilmengen, CSV-Fehlmengen und Materialfokus im Build Guide.
 - Text-Export der Fehlmengen und geschätzter Packbedarf in Slots und Shulker Boxes.
+- Rohmaterial-Schätzung für 22 überprüfte Vanilla-Crafting-Rezepte, separat von der Einkaufsliste.
 
 - Getrennte Vorschau für oberen und unteren Nachbarlayer, Platz für die Bauleiste auf kleinen Telefonen.
 

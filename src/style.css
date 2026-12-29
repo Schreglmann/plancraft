@@ -1282,3 +1282,27 @@ dialog .entry canvas {
 .inventory .packing b {
   color: var(--green);
 }
+.inventory .ingredients {
+  margin: 0 0 8px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.ingredients summary {
+  cursor: pointer;
+  align-content: center;
+  min-height: 44px;
+  color: var(--green);
+}
+.ingredients p,
+.ingredients li small {
+  color: var(--muted);
+}
+.ingredients ul {
+  margin: 0 0 10px;
+  padding-inline-start: 20px;
+}
+.ingredients li {
+  padding-block: 4px;
+}

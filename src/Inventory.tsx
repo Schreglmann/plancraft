@@ -12,6 +12,7 @@ import type { Block } from "./core/plan";
 import { materials, missing, packing, stacks, supply } from "./core/materials";
 import { label } from "./core/registry";
 import { Cube } from "./Palette";
+import { Ingredients } from "./Ingredients";
 export function Inventory({
   blocks,
   layer,
@@ -157,6 +158,7 @@ export function Inventory({
         <span>Zu bauen / Gesamt</span>
       </small>
       <div className="list">
+        <Ingredients items={items} />
         {!items.length && <p>Kein Material in dieser Auswahl.</p>}
         {items
           .filter(([id]) =>

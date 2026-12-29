@@ -55,6 +55,8 @@ Details → Materialien: zwischen aktuellem Layer und Projekt wechseln. „Zu ba
 
 Materialnamen antippen: alle sichtbaren passenden Platzierungen im Plan hervorheben, unabhängig vom Gruppenfilter. Erneut tippen oder das X in der Bauleiste verwenden. Die Hervorhebung ist temporär, die Einkaufsliste wird gespeichert. CSV und Text geben den gewählten Umfang unabhängig von der Textsuche aus. Untere Door-Hälfte und Bed-Fußteil zählen je einmal, Double Slabs zweimal. Wasserquellen und Waterlogging zählen einzelne Bucket-Füllungen, nicht minimale Behälter bei Wiederverwendung. Keine vollständige Item-Registry oder Drop-Simulation.
 
+„Rohmaterial-Schätzung“ rechnet fehlende Items anhand von 22 geprüften Java-26.4.1-Rezepten in Zutaten um und kennzeichnet nicht ausgewertete Ziel-Items. Die [Rezeptgrenzen und Prüfung](docs/CRAFTING.md) sind dokumentiert.
+
 ## Projekte und Import
 
 Über das Logo links oben ein leeres Projekt anlegen oder ein lokales Projekt öffnen. `.schem` oder `.litematic` im Dialog auswählen oder hineinziehen. Die Draufsicht, Maße, Regionszahl und Warnungen ansehen. Erst „Als neues Projekt importieren“ speichert eine eigene Kopie. Bestehende Projekte bleiben erhalten. Import und Erstellung benötigen localhost oder HTTPS. Importierte Koordinaten enthalten den Datei-Offset, nicht eine verifizierte reale Position. Violett = kein registriertes Modell. Große Koordinaten und extreme Seitenverhältnisse sind noch nicht optimiert.
