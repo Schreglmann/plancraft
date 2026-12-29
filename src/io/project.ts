@@ -1,10 +1,11 @@
 import { groupName, groupNames } from "../core/groups";
 import { key, type Point, type Plan } from "../core/plan";
-import { stamp } from "../core/materials";
+import { stamp, packKey, requirements } from "../core/materials";
 import type { Blueprint } from "./convert";
 import type { Tag, Compound } from "./nbt";
 import { zones as validateZones, type Zone } from "../core/space";
 export type Portable = {
+  packed?: Set<string>;
   zones?: Zone[];
   origin?: Point;
   name: string;
@@ -117,6 +118,7 @@ export function serialize({
   source,
   origin,
   zones,
+  packed,
 }: Portable) {
   const blocks = [...plan.values()].sort(
     (a, b) => a.y - b.y || a.z - b.z || a.x - b.x,
@@ -128,6 +130,13 @@ export function serialize({
     origin: origin && point(origin),
     zones: zones && validateZones(zones),
     blocks,
+    packed: packed?.size
+      ? blocks.flatMap((b, i) =>
+          requirements(b)
+            .filter(([id]) => packed.has(packKey(b, id)))
+            .map(([id]) => [i, id]),
+        )
+      : undefined,
     built: blocks.flatMap((b, i) => (done.has(stamp(b)) ? [i] : [])),
     source: source && {
       format: source.format,
@@ -211,10 +220,24 @@ export function parseProject(json: string): Portable {
     if (indices.has(i)) done.add(stamp(block));
   }
   groupNames(plan.values());
+  const packed = new Set<string>();
+  if (data.packed !== undefined) {
+    check(Array.isArray(data.packed) && data.packed.length <= plan.size * 2);
+    const ordered = [...plan.values()];
+    for (const pair of data.packed) {
+      check(Array.isArray(pair) && pair.length === 2);
+      const b = ordered[integer(pair[0])];
+      check(b && requirements(b).some(([id]) => id === pair[1]));
+      const k = packKey(b, pair[1]);
+      check(!packed.has(k));
+      packed.add(k);
+    }
+  }
   return {
     name,
     plan,
     done,
+    ...(packed.size ? { packed } : {}),
     source: metadata(source),
     zones:
       data.zones === undefined

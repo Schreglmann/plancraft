@@ -29,7 +29,9 @@ Ein Entwurf wird im aktuellen Browser und Origin in IndexedDB gespeichert. Vor S
 
 Block antippen: lokale Koordinaten, Beispiel-Weltkoordinaten, vorhandene States und Haken zum Umschalten. „Abschließen“ setzt den ganzen **aktuellen** Layer, „Öffnen“ räumt seine Haken ab. Der Prozentwert bezieht sich auf alle Platzierungen. Markierungen sind an Koordinate, ID und States gebunden; beim Wiederherstellen eines identischen Blocks erscheint die Markierung wieder.
 
-Details → Materialien: zwischen aktuellem Layer und Projekt wechseln. Offen/Gesamt zählt Items, nicht Zellen. CSV gibt den gewählten Umfang unabhängig von der Textsuche aus. Untere Door-Hälfte und Bed-Fußteil zählen je einmal, Double Slabs zweimal. Wasserquellen und Waterlogging zählen einzelne Bucket-Füllungen, nicht minimale Behälter bei Wiederverwendung. Keine vollständige Item-Registry oder Drop-Simulation.
+Details → Materialien: zwischen aktuellem Layer und Projekt wechseln. „Zu bauen / Gesamt“ zählt Items, nicht Zellen. Haken links: offene Mengen des gewählten Materials für Layer, Bauwerk oder Gruppe einpacken, ohne etwas als gebaut zu markieren. Minus = teilweise dabei. Ein Tipp darauf vervollständigt die Auswahl, ein weiterer entfernt die Haken der offenen Positionen. Gebaute Positionen zählen nie doppelt; beim Wiederöffnen gilt wieder ihr letzter Haken. Fehlmenge = Gesamt − verbaut − dabei. CSV ergänzt `packed` und `missing`.
+
+Materialnamen antippen: alle sichtbaren passenden Platzierungen im Plan hervorheben, unabhängig vom Gruppenfilter. Erneut tippen oder das X in der Bauleiste verwenden. Die Hervorhebung ist temporär, die Einkaufsliste wird gespeichert. CSV gibt den gewählten Umfang unabhängig von der Textsuche aus. Untere Door-Hälfte und Bed-Fußteil zählen je einmal, Double Slabs zweimal. Wasserquellen und Waterlogging zählen einzelne Bucket-Füllungen, nicht minimale Behälter bei Wiederverwendung. Keine vollständige Item-Registry oder Drop-Simulation.
 
 ## Projekte und Import
 

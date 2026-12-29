@@ -633,6 +633,8 @@ progress {
   display: block;
 }
 .inventory > small {
+  display: flex;
+  justify-content: space-between;
   margin: 6px 20px 12px;
 }
 .inventory .item b {
@@ -1012,4 +1014,49 @@ dialog .entry canvas {
 .sync .row {
   gap: 6px;
   flex-wrap: wrap;
+}
+
+.inventory .item {
+  height: auto;
+  min-height: 56px;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.inventory .pack {
+  flex: none;
+  padding: 0;
+  width: 40px;
+  height: 44px;
+  justify-content: center;
+}
+.inventory .pack:not([aria-checked="false"]) {
+  color: #73e7bd;
+}
+.inventory .item small {
+  color: #b0becb;
+  font-size: 12px;
+  margin-top: 3px;
+}
+
+.inventory .focus-item {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  min-height: 48px;
+  color: inherit;
+  font-weight: 500;
+  gap: 8px;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 5px;
+}
+.inventory .focus-item[aria-pressed="true"] {
+  color: var(--green);
+  background: #88e8b319;
+}
+.inventory .focus-item .cube {
+  flex: none;
+}
+.inventory .focus-item b {
+  margin-left: auto;
 }

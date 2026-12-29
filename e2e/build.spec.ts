@@ -73,3 +73,74 @@ test("first changed frame cannot report a previous save", async ({ page }) => {
   );
   expect(first).toBe("Speichert …");
 });
+
+test("shopping marks persist per layer without building and export partial totals", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  const mark = page.getByRole("checkbox", {
+    name: "Oak Planks eingepackt",
+    exact: true,
+  });
+  await btn("Bauen").click();
+  await expect(mark).toBeVisible();
+  await mark.click();
+  await expect(mark).toBeChecked();
+  await expect(page.getByTestId("progress")).toContainText("0 /");
+  await expect(page.getByRole("status", { name: "Speicherstatus" })).toHaveText(
+    "Gespeichert",
+  );
+  await page.reload();
+  await btn("Bauen").click();
+  await expect(mark).toBeChecked();
+  await btn("Bauwerk").click();
+  await expect(mark).toHaveAttribute("aria-checked", "mixed");
+  await expect(page.locator(".inventory")).toContainText(
+    "63 dabei · 28 fehlen",
+  );
+  const file = page.waitForEvent("download");
+  await btn("CSV exportieren").click();
+  const { readFile } = await import("node:fs/promises");
+  expect(await readFile(await (await file).path(), "utf8")).toContain(
+    "minecraft:oak_planks,91,0,91,64,63,28",
+  );
+  await mark.click();
+  await expect(mark).toBeChecked();
+  await mark.click();
+  await expect(mark).not.toBeChecked();
+});
+
+test("material focus changes the rendered layer and clears independently of the drawer", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await btn("Bauen").click();
+  const focus = btn("Oak Planks hervorheben");
+  await expect(focus).toBeVisible();
+  const box = (await page.locator("canvas").boundingBox())!;
+  const frame = () =>
+    page.screenshot({
+      clip: {
+        x: box.x + box.width / 2 - 85,
+        y: box.y + box.height / 2 - 85,
+        width: 170,
+        height: 170,
+      },
+      animations: "disabled",
+    });
+  const before = await frame();
+  await focus.click();
+  await expect(focus).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(async () => before.equals(await frame())).toBe(false);
+  await btn("Hervorhebung aufheben").click();
+  await expect.poll(async () => before.equals(await frame())).toBe(true);
+  await focus.click();
+  await page
+    .locator(".inventory")
+    .getByRole("button", { name: "Schließen" })
+    .click();
+  await btn("Hervorhebung aufheben").click();
+  await expect(btn("Hervorhebung aufheben")).toHaveCount(0);
+});

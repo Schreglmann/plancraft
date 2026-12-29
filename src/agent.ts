@@ -110,7 +110,9 @@ async function main() {
       }
       if (args.length > 1) throw Error("Erwartet: [Y] [--group NAME]");
       if (args.length) scope = visible(scope, number(args[0]), "single");
-      return JSON.stringify(Object.fromEntries(materials(scope, d.done)));
+      return JSON.stringify(
+        Object.fromEntries(materials(scope, d.done, d.packed)),
+      );
     }
     case "render_preview":
       return preview(d.plan, args[0]);

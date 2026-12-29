@@ -118,7 +118,9 @@ function App({ initial }: { initial: Draft }) {
     blocks = useMemo(() => [...plan.values()], [plan]),
     { min, max } = useMemo(() => bounds(blocks), [blocks]);
   const [done, setDone] = useState(initial.done),
+    [packed, setPacked] = useState(() => initial.packed ?? new Set<string>()),
     [guide, setGuide] = useState(false),
+    [focus, setFocus] = useState(""),
     [hide, setHide] = useState(false),
     [ghost, setGhost] = useState(false);
   const [zones, setZones] = useState<Zone[]>(initial.zones ?? []),
@@ -131,7 +133,16 @@ function App({ initial }: { initial: Draft }) {
       ? inspection
       : undefined;
   const [remote, setRemote] = useState(initial.remote);
-  const status = useSave(initial, plan, done, origin, site, zones, remote);
+  const status = useSave(
+    initial,
+    plan,
+    done,
+    origin,
+    site,
+    zones,
+    remote,
+    packed,
+  );
   const built = (b: Block) => done.has(stamp(b)),
     completed = useMemo(
       () => (done.size ? blocks.filter(built).length : 0),
@@ -238,8 +249,9 @@ function App({ initial }: { initial: Draft }) {
       flat,
       guide && ghost && mode === "single" ? y : undefined,
       hide,
+      focus,
     );
-  }, [plan, y, mode, guide, done, flat, hide, ghost, cut, axis, limit]);
+  }, [plan, y, mode, guide, done, flat, hide, focus, ghost, cut, axis, limit]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (library || worldOpen || spaces || range) return;
@@ -330,7 +342,7 @@ function App({ initial }: { initial: Draft }) {
           remote={remote}
           link={setRemote}
           localStatus={status}
-          current={{ ...initial, origin, plan, done, zones }}
+          current={{ ...initial, origin, plan, done, zones, packed }}
           close={() => setLibrary(false)}
           show={show}
         />
@@ -369,6 +381,7 @@ function App({ initial }: { initial: Draft }) {
             setPalette(false);
             setSelected("");
             setNotice("");
+            setFocus("");
             setGuide(!guide);
             setMode(guide ? "all" : "single");
             if (!guide) {
@@ -385,6 +398,7 @@ function App({ initial }: { initial: Draft }) {
           active={editor}
           action={() => {
             setEditor(!editor);
+            setFocus("");
             setGuide(false);
             setPalette(false);
             setTool("select");
@@ -585,6 +599,15 @@ function App({ initial }: { initial: Draft }) {
           </div>
           {guide && (
             <div className="guidebar panel">
+              {focus && (
+                <Tool
+                  name="Hervorhebung aufheben"
+                  active
+                  action={() => setFocus("")}
+                >
+                  <X />
+                </Tool>
+              )}
               <Tool
                 name="2D-Raster"
                 active={flat}
@@ -777,6 +800,10 @@ function App({ initial }: { initial: Draft }) {
         )}
         {guide && open && (
           <Inventory
+            focus={focus}
+            setFocus={setFocus}
+            packed={packed}
+            setPacked={setPacked}
             blocks={blocks}
             layer={layer}
             done={done}

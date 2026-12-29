@@ -38,3 +38,5 @@ Zusätzliche Operationen ohne `id` mit `from` und `to` (lokale XYZ-Min/Max-Ecken
 `npm run -s agent -- export_schematic DATEI [DATAVERSION] > neuer-plan.schem` schreibt binäres gzip auf stdout, nie direkt auf ein Terminal. `-` statt DATEI liest JSON von stdin. Ohne explizite Versionsnummer wird nur eine vorhandene DataVersion der Quelle verwendet, sonst Abbruch. Exitcode prüfen und keine bestehende Datei als Ausgabe wählen. Grenzen in [IMPORT](IMPORT.md).
 
 `{"op":"group_selection","from":[-10,0,-7],"to":[10,0,9],"name":"Fundament"}` weist vorhandene Blocks zu, `name:null` entfernt die Zuordnung. `onlyGroup:"Fundament"` schränkt diese und die vier anderen Auswahloperationen auf Mitglieder im Auswahlquader ein. Drehpunkt bleibt die Ecke des Auswahlquaders. Kopien behalten die Gruppenzuordnung. `get_materials DATEI [Y] --group Fundament` liefert nur diese Gruppe; unbekannte Namen sind Fehler, eine leere Schicht ergibt `{}`.
+
+`get_materials` meldet pro Item `total`, `built`, `supplied` (eingepackt und noch nicht verbaut) und `size` (Stackgröße). Fehlmenge = `total - built - supplied`. `apply` erhält passende Einkaufsmarken.

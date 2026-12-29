@@ -14,6 +14,8 @@
 
 - Build Guide mit 2D-Zellen, benachbarten Ghost-Layern, ausgeblendeten oder markierten Platzierungen, lokal gespeichertem Fortschritt und durchsuchbaren Inventory-Summen samt CSV.
 
+- Einkaufsliste pro Layer, Bauwerk und Gruppe, gespeicherte Teilmengen, CSV-Fehlmengen und Materialfokus im Build Guide.
+
 ## In Entwicklung · 0.4
 
 - Begrenzter Java-NBT-Decoder und Konvertierung von Sponge- und Litematica-Paletten, Offsets, Block States, Regionsdaten und Block Entities. Synthetische und externe Regressionstests.

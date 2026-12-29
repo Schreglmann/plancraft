@@ -6,7 +6,7 @@
 
 **0.2 Basiseditor:** Einzelblockauswahl, Suchpalette, Pipette, Platzieren und Entfernen, 200 Schritte Undo/Redo. Ein lokaler Entwurf inkl. Revisionsprüfung. 2 Unit- und 9 Chromium-Tests erfolgreich, darunter Maus/Touch und konkurrierende Tabs. Keine automatische Mehrblocklogik, Mehrfachauswahl oder vollständige State-Validierung.
 
-**0.3 Bauhilfe:** Umschaltbare Fortschrittsmarken pro Layer und Block, gefilterte Ansicht, lokale Speicherung, flache Zellen, Ghosts, Materialregeln und CSV. 3 Unit- und 12 Chromium-Tests erfolgreich, Guide zusätzlich visuell in Desktop und Phone Hoch-/Querformat geprüft. Rest: Item-Registry vervollständigen, Einkaufsliste, separate Ghost-Schalter, Material-Fokus, dynamische Kameragrenzen für große Pläne.
+**0.3 Bauhilfe:** Umschaltbare Fortschrittsmarken pro Layer und Block, gefilterte Ansicht, lokale Speicherung, flache Zellen, Ghosts, Materialregeln und CSV. 3 Unit- und 12 Chromium-Tests erfolgreich, Guide zusätzlich visuell in Desktop und Phone Hoch-/Querformat geprüft. Rest: Item-Registry vervollständigen, separate Ghost-Schalter, dynamische Kameragrenzen für große Pläne.
 
 **0.4 Importkern:** siehe docs/IMPORT.md. Typprüfung/Build und 16 Tests inklusive neun öffentlichen Beispielen: acht konvertiert, FAWE sponge1.schem mit leerem BlockData abgewiesen. Synthetischer Vergleich beider Formate grün; kein echter Build-It-Vergleich.
 
@@ -40,4 +40,6 @@
 
 **0.9 Lastprobe:** Im Produktions-Chromium bei geschlossenem 50 × 20 × 50 Stone-Quader vorher 50.000, jetzt 8.528 WebGL-Instanzen (82,944 % weniger, kein FPS-Versprechen), bei 19 Schichten 8.332, einzeln 2.500. Die Lastprobe deckte zusätzlich eine Lücke der 2D-Auswahl auf Rasterlinien auf: jetzt Ebenenschnitt statt Raycast gegen eingerückte Quader. Build und Serverbundle, 52 Vitest-Fälle, 27 Chromium-Tests mit Proben und BlueMap, fünf Produktions-Browsertests bestanden. Vite warnt weiter vor JS >500 kB. Einzeldatei separat mit Worker und 2D-Auswahl geprüft.
 
-**Jetzt:** Vor 1.0 Build Guide ergänzen (Einkaufsliste, Materialmarkierung) und Lücken gegen REQUIREMENTS prüfen. Reale Geräte- und Containerabnahme ausstehend. Offen: LOD, automatische Änderungsprüfung, Kartenauswahl per 2D-Karte, größerer Editor, Asset-Import, Hosting und Apple-Hardwaretests. Keine privaten Weltkoordinaten, Binärdaten oder Terrain-Screenshots einchecken.
+**Build Guide · Einkauf:** Haken, Teilsummen und Materialfokus umgesetzt. 55 Vitest-, 29 Chromium- (inkl. externer Dateien und BlueMap) und fünf Produktions-Browsertests bestanden, nach präziseren Mengenhinweisen Build und elf Guide-/Editorfälle erneut grün. Desktop und Phone visuell geprüft. CLI und CSV: 63 von 91 Oak Planks gepackt, 28 fehlen, 0 verbaut. Exakte Namen beim Test verwenden (auch Dark Oak Planks vorhanden). Doppelten Bucket-Eintrag bei ungültigem waterlogged Bucket im JSON-Rundlauf verhindert.
+
+**Jetzt:** Vor 1.0 getrennte Schalter für vorherigen und nächsten Ghost-Layer, dann Lücken gegen REQUIREMENTS prüfen. Reale Geräte- und Containerabnahme ausstehend. Offen: LOD, automatische Änderungsprüfung, Kartenauswahl per 2D-Karte, größerer Editor, Asset-Import, Hosting und Apple-Hardwaretests. Keine privaten Weltkoordinaten, Binärdaten oder Terrain-Screenshots einchecken.

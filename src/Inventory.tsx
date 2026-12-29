@@ -1,34 +1,51 @@
 import { useState } from "react";
 import { groupNames } from "./core/groups";
-import { Download, X } from "lucide-react";
+import { Download, X, Square, SquareCheck, SquareMinus } from "lucide-react";
 import type { Block } from "./core/plan";
-import { materials, stacks } from "./core/materials";
+import { materials, stacks, supply } from "./core/materials";
 import { label } from "./core/registry";
 import { Cube } from "./Palette";
 export function Inventory({
   blocks,
   layer,
   done,
+  packed,
+  setPacked,
+  focus,
+  setFocus,
   close,
 }: {
   blocks: Block[];
   layer: Block[];
   done: Set<string>;
+  packed: Set<string>;
+  focus: string;
+  setFocus: (id: string) => void;
+  setPacked: (value: Set<string>) => void;
   close: () => void;
 }) {
   const [all, setAll] = useState(false),
     [search, setSearch] = useState("");
   const [group, select] = useState("");
   const names = groupNames(blocks),
-    scope = all ? blocks : layer;
-  const items = [
-    ...materials(group ? scope.filter((b) => b.group === group) : scope, done),
-  ].sort((a, b) => b[1].total - a[1].total);
+    scope = all ? blocks : layer,
+    chosen = group ? scope.filter((b) => b.group === group) : scope;
+  const items = [...materials(chosen, done, packed)].sort(
+    (a, b) => b[1].total - a[1].total,
+  );
   function csv() {
     const rows = [
-      "id,total,built,remaining,stack_size",
+      "id,total,built,remaining,stack_size,packed,missing",
       ...items.map(([id, i]) =>
-        [id, i.total, i.built, i.total - i.built, i.size].join(","),
+        [
+          id,
+          i.total,
+          i.built,
+          i.total - i.built,
+          i.size,
+          i.supplied,
+          i.total - i.built - i.supplied,
+        ].join(","),
       ),
     ];
     const a = document.createElement("a");
@@ -79,27 +96,67 @@ export function Inventory({
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />
-      <small>Offen / Gesamt · Stacks für Restmenge</small>
+      <small>
+        <span>Eingepackt</span>
+        <span>Zu bauen / Gesamt</span>
+      </small>
       <div className="list">
         {!items.length && <p>Kein Material in dieser Auswahl.</p>}
         {items
           .filter(([id]) =>
             label(id).toLowerCase().includes(search.trim().toLowerCase()),
           )
-          .map(([id, i]) => (
-            <div key={id} className="row item">
-              <Cube id={id} />
-              <div>
-                {label(id)}
-                {i.total - i.built >= i.size && i.size > 1 && (
-                  <small>{stacks(i.total - i.built, i.size)}</small>
-                )}
+          .map(([id, i]) => {
+            const pending = i.total - i.built,
+              missing = pending - i.supplied;
+            const checked = pending > 0 && missing === 0;
+            return (
+              <div key={id} className="row item">
+                <button
+                  className="pack"
+                  role="checkbox"
+                  aria-label={`${label(id)} eingepackt`}
+                  aria-checked={checked ? true : i.supplied ? "mixed" : false}
+                  disabled={!pending}
+                  onClick={() =>
+                    setPacked(supply(chosen, done, packed, id, !checked))
+                  }
+                >
+                  {checked ? (
+                    <SquareCheck />
+                  ) : i.supplied ? (
+                    <SquareMinus />
+                  ) : (
+                    <Square />
+                  )}
+                </button>
+                <button
+                  className="focus-item"
+                  aria-pressed={id === focus}
+                  title={`${label(id)} hervorheben`}
+                  aria-label={`${label(id)} hervorheben`}
+                  onClick={() => setFocus(focus === id ? "" : id)}
+                >
+                  <Cube id={id} />
+                  <span>
+                    {label(id)}
+                    <small>
+                      {!pending
+                        ? "Verbaut"
+                        : checked
+                          ? "Eingepackt"
+                          : i.supplied
+                            ? `${i.supplied} dabei · ${stacks(missing, i.size)} ${missing === 1 ? "fehlt" : "fehlen"}`
+                            : `Fehlt: ${stacks(missing, i.size)}`}
+                    </small>
+                  </span>
+                  <b>
+                    {i.total - i.built} / {i.total}
+                  </b>
+                </button>
               </div>
-              <b>
-                {i.total - i.built} / {i.total}
-              </b>
-            </div>
-          ))}
+            );
+          })}
       </div>
     </aside>
   );

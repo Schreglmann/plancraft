@@ -17,37 +17,70 @@ export function stacks(count: number, size: number) {
     (count % size ? ` + ${count % size}` : "")
   );
 }
-export type Item = { total: number; built: number; size: number };
-export function materials(blocks: Block[], done: Set<string>) {
-  const items = new Map<string, Item>();
+export type Item = {
+  total: number;
+  built: number;
+  size: number;
+  supplied: number;
+};
+// One placement can require both a block item and a separate water bucket.
+export function requirements({ id, states: s }: Block): [string, number][] {
+  if (id === "minecraft:piston_head") return [];
+  if (id === "minecraft:water" || id === "minecraft:lava")
+    return !s.level || s.level === "0" ? [[id + "_bucket", 1]] : [];
+  const result: [string, number][] = [];
+  if (s.waterlogged === "true" && id !== "minecraft:water_bucket")
+    result.push(["minecraft:water_bucket", 1]);
+  if (
+    (id.endsWith("_door") && s.half === "upper") ||
+    (id.endsWith("_bed") && s.part === "head")
+  )
+    return result;
+  result.push([
+    id === "minecraft:redstone_wire" ? "minecraft:redstone" : id,
+    id.endsWith("_slab") && s.type === "double" ? 2 : 1,
+  ]);
+  return result;
+}
+export function matches(b: Block, id: string) {
+  return b.id === id || requirements(b).some(([item]) => item === id);
+}
+export const packKey = (b: Block, id: string) => id + "|" + stamp(b);
+export function supply(
+  blocks: Block[],
+  done: Set<string>,
+  packed: Set<string>,
+  id: string,
+  check: boolean,
+) {
+  const next = new Set(packed);
   for (const b of blocks) {
-    const { id, states: s } = b;
-    function add(name: string, n = 1) {
+    if (!requirements(b).some(([name]) => name === id) || done.has(stamp(b)))
+      continue;
+    const k = packKey(b, id);
+    if (check) next.add(k);
+    else next.delete(k);
+  }
+  return next;
+}
+export function materials(
+  blocks: Block[],
+  done: Set<string>,
+  packed?: Set<string>,
+) {
+  const items = new Map<string, Item>();
+  for (const b of blocks)
+    for (const [name, n] of requirements(b)) {
       const size = /(_bed|_bucket)$/.test(name)
         ? 1
         : /(_sign|:bucket)$/.test(name)
           ? 16
           : 64;
-      const item = items.get(name) ?? { total: 0, built: 0, size };
+      const item = items.get(name) ?? { total: 0, built: 0, supplied: 0, size };
       item.total += n;
-      if (done.has(stamp(b))) item.built += n;
+      if (done.size && done.has(stamp(b))) item.built += n;
+      else if (packed?.size && packed.has(packKey(b, name))) item.supplied += n;
       items.set(name, item);
     }
-    if (id === "minecraft:piston_head") continue;
-    if (id === "minecraft:water" || id === "minecraft:lava") {
-      if (!s.level || s.level === "0") add(id + "_bucket");
-      continue;
-    }
-    if (s.waterlogged === "true") add("minecraft:water_bucket");
-    if (
-      (id.endsWith("_door") && s.half === "upper") ||
-      (id.endsWith("_bed") && s.part === "head")
-    )
-      continue;
-    add(
-      id === "minecraft:redstone_wire" ? "minecraft:redstone" : id,
-      id.endsWith("_slab") && s.type === "double" ? 2 : 1,
-    );
-  }
   return items;
 }

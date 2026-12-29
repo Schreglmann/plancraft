@@ -5,7 +5,7 @@ import type { Point } from "../core/plan";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { key, bounds, type Block, type Plan } from "../core/plan";
-import { stamp } from "../core/materials";
+import { stamp, matches } from "../core/materials";
 import { exposed } from "./surface";
 import { material, layers } from "./models";
 export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
@@ -271,6 +271,7 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
       flat = false,
       ghostLevel?: number,
       hide = false,
+      focus = "",
     ) {
       clear();
       raster = flat ? new Map(blocks.map((b) => [key(b), b])) : undefined;
@@ -321,9 +322,13 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
             0.92 + 0.08 * Math.abs(Math.sin(b.x * 57 + b.z * 31 + b.y));
           mesh.setColorAt(
             i,
-            done?.has(stamp(b))
-              ? new T.Color(0.33, 0.9, 0.51)
-              : new T.Color(shade, shade, shade),
+            focus
+              ? matches(b, focus)
+                ? new T.Color(1.65, 1.85, 1.1)
+                : new T.Color(0.14, 0.18, 0.22)
+              : done?.has(stamp(b))
+                ? new T.Color(0.33, 0.9, 0.51)
+                : new T.Color(shade, shade, shade),
           );
         });
         meshes.set(

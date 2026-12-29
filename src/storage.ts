@@ -34,6 +34,7 @@ export async function create(name: string, project?: Portable, remote?: Link) {
     draft.remote = remote;
     draft.plan = project.plan;
     draft.done = project.done;
+    draft.packed = project.packed;
     draft.source = project.source;
     draft.origin = project.origin;
     draft.zones = project.zones;
@@ -56,6 +57,7 @@ export async function load(id?: string, activate = true): Promise<Draft> {
     d !== undefined &&
     (!(d?.plan instanceof Map) ||
       !Number.isSafeInteger(d.revision) ||
+      (d.packed !== undefined && !(d.packed instanceof Set)) ||
       (d.done !== undefined && !(d.done instanceof Set)))
   )
     throw Error("Ungültiger Entwurf");
@@ -85,11 +87,12 @@ export function useSave(
   site?: Site,
   zones?: Draft["zones"],
   remote?: Link,
+  packed?: Set<string>,
 ) {
   // A prior transaction cannot attest to a later render, even before effects run.
   const snapshot = useMemo(
-    () => ({ plan, done, origin, site, zones, remote }),
-    [plan, done, origin, site, zones, remote],
+    () => ({ plan, done, origin, site, zones, remote, packed }),
+    [plan, done, origin, site, zones, remote, packed],
   );
   const queue = useRef(Promise.resolve()),
     revision = useRef(initial.revision),
@@ -116,6 +119,7 @@ export function useSave(
               site,
               zones,
               remote,
+              packed,
               revision: revision.current + 1,
             };
           },
