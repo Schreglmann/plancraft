@@ -1,7 +1,7 @@
 # Pulls the prebuilt private GitHub Container Registry image. No source tree needed.
 services:
   plancraft:
-    image: "${PLANCRAFT_IMAGE:-ghcr.io/schreglmann/plancraft:main}"
+    image: ghcr.io/schreglmann/plancraft:main
     init: true
     restart: unless-stopped
     read_only: true
@@ -9,21 +9,17 @@ services:
       - no-new-privileges:true
     cap_drop: [ALL]
     ports:
-      - "127.0.0.1:${PLANCRAFT_HOST_PORT:-8080}:8080"
+      - "127.0.0.1:8080:8080"
     environment:
-      PLANCRAFT_TERRAIN: "${PLANCRAFT_TERRAIN:-0}"
+      PLANCRAFT_KEY_FILE: /data/sync.key
+      PLANCRAFT_CREATE_KEY: "1"
     volumes:
       - plancraft_data:/data
-    secrets:
-      - sync_key
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/sw.js').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 10s
-secrets:
-  sync_key:
-    file: ${PLANCRAFT_KEY_FILE:?Set PLANCRAFT_KEY_FILE to a private 0600 key file readable by container UID 1000}
 volumes:
   plancraft_data:

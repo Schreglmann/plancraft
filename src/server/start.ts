@@ -1,9 +1,11 @@
-import { readFile, access } from "node:fs/promises";
+import { access } from "node:fs/promises";
+import { loadSyncKey } from "./key";
 import { app } from "./app";
 import { syncStore } from "./sync";
 process.umask(0o077);
 const {
   PLANCRAFT_KEY_FILE,
+  PLANCRAFT_CREATE_KEY,
   PLANCRAFT_DB,
   PLANCRAFT_PORT,
   PLANCRAFT_CONTAINER,
@@ -11,10 +13,10 @@ const {
 } = process.env;
 if (!PLANCRAFT_DB || !PLANCRAFT_KEY_FILE)
   throw Error("PLANCRAFT_KEY_FILE und PLANCRAFT_DB erforderlich");
-const key = (await readFile(PLANCRAFT_KEY_FILE, "utf8")).trim();
 const [command, target] = process.argv.slice(2);
 if (command === "backup" && target) {
   await access(PLANCRAFT_DB);
+  const key = await loadSyncKey(PLANCRAFT_KEY_FILE, false);
   const store = syncStore(PLANCRAFT_DB, key);
   try {
     await store.snapshot(target);
@@ -27,6 +29,10 @@ if (command === "backup" && target) {
   if (!Number.isInteger(port) || port < 1 || port > 65535)
     throw Error("Ungültiger Port");
   await access("dist/sw.js");
+  const key = await loadSyncKey(
+    PLANCRAFT_KEY_FILE,
+    PLANCRAFT_CREATE_KEY === "1",
+  );
   const { server, close } = app(PLANCRAFT_DB, key, PLANCRAFT_TERRAIN === "1");
   server.listen(
     port,

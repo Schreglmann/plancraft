@@ -102,4 +102,6 @@
 
 **Hosting:** Quellarchiv des verifizierten Standes `b5fd95b` für Unraid aus `git archive` erstellt; Compose 5.8.1 validiert. Hier ist kein Docker-Daemon verfügbar. Noch kein Start auf Unraid bestätigt. Lokalen Snapshot und Restore auf isoliertem Container mit Testdaten abnehmen, nicht auf Nutzerdaten arbeiten.
 
+**Hosting · Unraid ohne Pflichtvariablen:** `compose.unraid.yaml` zieht das private GHCR-Image und lässt den Server den Sync-Schlüssel im lokalen Volume anlegen. Compose ohne `.env`, Workflow-Lint, 118 Unit-Tests (zwei externe Fixture-Prüfungen übersprungen) und beide Builds bestanden. Am gebauten Node-Server sind geschützter API-Zugriff und Neustart mit demselben Schlüssel und Projekt geprüft; kein Docker-Daemon oder authentifizierter Actions-Status in dieser Umgebung.
+
 **Jetzt:** Blockstate- und Modelltreue ausbauen: als nächsten kleinen Schritt die erste Gruppe nicht würfelförmiger Blöcke mit je Fläche passenden lokalen Texturen und klarer Fallback-Kennzeichnung abdecken. Weitere offene Entwicklungspakete (u. a. Litematic-Export) siehe ROADMAP. Reale Geräte- und Containerabnahme ausstehend. Keine privaten Weltkoordinaten, Binärdaten oder Terrain-Screenshots einchecken.
