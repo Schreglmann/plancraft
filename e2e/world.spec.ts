@@ -1,3 +1,4 @@
+import { gzipSync } from "node:zlib";
 import { test, expect } from "@playwright/test";
 test("BlueMap proxy rejects arbitrary paths and simple cross-site requests", async ({
   request,
@@ -155,4 +156,65 @@ test("planning zones survive reload and keep unknown excavation distinct", async
   await expect(page.getByTestId("dig")).toContainText("3 Plankonflikte");
   await btn("Bereich 2 entfernen").click();
   await expect(page.getByTestId("dig")).toContainText("0 Plankonflikte");
+});
+test("compares the same synthetic terrain with and without the plan, without another request", async ({
+  page,
+}) => {
+  const raw = Buffer.alloc(20 + 6 * 3 * 4);
+  raw.set([1, 1, 6]);
+  raw.write("position", 8);
+  raw[17] = 33;
+  [0, 70, 0, 0, 70, 32, 32, 70, 32, 0, 70, 0, 32, 70, 32, 32, 70, 0].forEach(
+    (value, i) => raw.writeFloatLE(value, 20 + i * 4),
+  );
+  let requests = 0;
+  await page.route("**/api/terrain/world/0/0", async (route) => {
+    requests++;
+    await route.fulfill({
+      contentType: "application/gzip",
+      body: gzipSync(raw),
+    });
+  });
+  await page.goto("/");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  const switchView = btn("Nur Gelände");
+  await expect(switchView).toHaveCount(0);
+  await btn("BlueMap").click();
+  await page.getByLabel("Radius").fill("0");
+  await btn("Bereich laden").click();
+  await expect(page.getByTestId("tile-info")).toContainText("1 / 1");
+  await btn("Karte schließen").click();
+  await page.screenshot({
+    path: "artifacts/Plancraft-Gelaendevergleich.png",
+    animations: "disabled",
+  });
+  await btn("Draufsicht").click();
+  const scene = page.locator("canvas[aria-label='3D-Bauplan']");
+  if ((await btn("Details").getAttribute("aria-pressed")) === "true")
+    await btn("Details").click();
+  const box = (await scene.boundingBox())!;
+  const snapshot = () =>
+    page.screenshot({
+      animations: "disabled",
+      clip: {
+        x: Math.floor(box.x + box.width / 2 - 105),
+        y: Math.floor(box.y + box.height / 2 - 105),
+        width: 210,
+        height: 210,
+      },
+    });
+  const before = await snapshot();
+  await switchView.click({ timeout: 1800 });
+  await expect(switchView).toHaveAttribute("aria-pressed", "true");
+  await expect(scene).toHaveAttribute("data-terrain", "1");
+  expect((await snapshot()).equals(before)).toBe(false);
+  await switchView.click();
+  expect((await snapshot()).equals(before)).toBe(true);
+  await switchView.click();
+  await btn("Editor").click();
+  await expect(switchView).toHaveCount(0);
+  expect((await snapshot()).equals(before)).toBe(true);
+  await btn("Editor").click();
+  await expect(switchView).toHaveAttribute("aria-pressed", "false");
+  expect(requests).toBe(1);
 });

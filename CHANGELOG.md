@@ -45,6 +45,7 @@
 
 ## In Entwicklung · 0.7
 
+- „Nur Gelände“ blendet Plan und Planungsebenen bei gleicher Kamera aus, ohne neue Terrain-Anfragen.
 - Manuelles BlueMap-Aktualisieren nutzt ETag oder Last-Modified pro Kachel, sofern vorhanden; bei HTTP 304 bleiben die Cache-Bytes unverändert. Ohne Validator erfolgt nur der angeforderte GET.
 - BlueMap-Draufsicht mit LOD 1–3 (500, 2500 oder 12500 Blocks pro Seite): X/Z per Tipp wählen, den Ausschnitt wechseln und Kacheln aus dem lokalen Cache wiederverwenden.
 - Bewegliche X/Y/Z-Schnitte für Plan und BlueMap-Oberflächen; Fortschritt und Gesamtmengen bleiben unabhängig vom Schnitt.

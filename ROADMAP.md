@@ -27,7 +27,7 @@ Die Versionsnummern oben sind Arbeitsbereiche, keine Freigaben. Prüfergebnisse 
 | §3–5 Ansicht | Perspektive, orthografische 3D-, Drauf-, Iso- und vier Seitenansichten, Kompass, drei lokale Kamerapositionen, eigene Näherungsmodelle | Rechtmäßige lokale Assets, vollständige States |
 | §6 Editor | Einzelzellen, Quaderauswahl, Gruppen, Kopie und Transformation, Linie, Rechteck, Fläche, Volumen, Hohlquader, Kreise und Kugeln, Messwerkzeug, Favoriten, zuletzt verwendete Blocks, manuelle Projektversionen, Mehrfachauswahl mit Entfernen und Transformationen | Automatischer Versionsverlauf und separate Zwischenablage |
 | §12–13 Dateien und Agent | Begrenzter Java-Import, JSON v1, Sponge-v3-Platzierungen, CLI und SVG | Gleicher Build-It-Entwurf in beiden Formaten als reale Vergleichsprobe; Entity-Erhalt beim Export, Litematic-Ausgabe und Headless-Terrainprüfung |
-| §9–11 Welt | Koordinaten, Kartenwahl in BlueMap-LOD 1–3, PRBM-Geometrie über lokalen Proxy, Cache, Schnitte und Oberflächenprüfung | Privater Produktionszugang; kein Schluss auf unsichtbare Blöcke |
+| §9–11 Welt | Koordinaten, Kartenwahl in BlueMap-LOD 1–3, PRBM-Geometrie über lokalen Proxy, Cache, Gelände-/Planvergleich, Schnitte und Oberflächenprüfung | Privater Produktionszugang; kein Schluss auf unsichtbare Blöcke |
 | §15–18 Betrieb | PWA, manuelle private Synchronisation, SQLite-Backup, Instanzreduktion | Docker auf isoliertem Host, HTTPS-/Proxy-Praxistest, Safari und reale Gesten, Speicherverbrauch und große dünn besetzte Pläne |
 
 Optional: §14 ist nicht getestet. Keine Minecraft-Funktion aus einer statischen Prüfung ableiten.

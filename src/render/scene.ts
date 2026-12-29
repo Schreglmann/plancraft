@@ -36,6 +36,8 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   grid.material.transparent = true;
   grid.material.opacity = 0.29;
   world.add(grid, sun, new T.HemisphereLight(0xf6faff, 0xb6b8cf, 1.98));
+  const proposal = new T.Group();
+  world.add(proposal);
   const geometry = new T.BoxGeometry(),
     mats = new Map<string, T.MeshLambertMaterial>();
   let raster: Plan | undefined;
@@ -124,12 +126,12 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   );
   function clear() {
     for (const g of ghosts) {
-      world.remove(g);
+      proposal.remove(g);
       g.dispose();
     }
     ghosts.length = 0;
     for (const mesh of meshes.keys()) {
-      world.remove(mesh);
+      proposal.remove(mesh);
       mesh.dispose();
     }
     meshes.clear();
@@ -145,7 +147,7 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   outline.scale.setScalar(1.015);
   outline.visible = false;
   outline.renderOrder = 10;
-  world.add(outline);
+  proposal.add(outline);
   const edges = outline.geometry.getAttribute("position");
   const manyGeometry = new T.BufferGeometry();
   const manyPositions = new T.BufferAttribute(
@@ -157,7 +159,7 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   many.frustumCulled = false;
   many.visible = false;
   many.renderOrder = outline.renderOrder;
-  world.add(many);
+  proposal.add(many);
   // A fixed two-point overlay, deliberately outside the block picking index.
   const measureGeometry = new T.BufferGeometry();
   const measurePositions = new T.Float32BufferAttribute(new Float32Array(6), 3);
@@ -184,7 +186,7 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   line.frustumCulled = ends.frustumCulled = false;
   line.renderOrder = 11;
   ends.renderOrder = 12;
-  world.add(line, ends);
+  proposal.add(line, ends);
   const surface = new T.Group();
   world.add(surface);
   const rock = new T.MeshLambertMaterial({
@@ -212,12 +214,16 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   );
   function clearZones() {
     for (const m of overlays) {
-      world.remove(m);
+      proposal.remove(m);
       m.dispose();
     }
     overlays.length = 0;
   }
   return {
+    showProposal(visible: boolean) {
+      proposal.visible = visible;
+      draw();
+    },
     spaces(zones: Zone[], hits: Point[]) {
       clearZones();
       for (const [i, group] of [
@@ -237,7 +243,7 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
           ),
         );
         overlays.push(m);
-        world.add(m);
+        proposal.add(m);
       }
       draw();
     },
@@ -412,7 +418,7 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
             ),
           );
           ghosts.push(g);
-          world.add(g);
+          proposal.add(g);
         }
       }
       const groups = new Map<string, { b: Block; m: T.Matrix4 }[]>();
@@ -452,7 +458,7 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
           mesh,
           items.map((i) => i.b),
         );
-        world.add(mesh);
+        proposal.add(mesh);
       }
       draw();
     },

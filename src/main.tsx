@@ -120,6 +120,7 @@ function App({ initial }: { initial: Draft }) {
     ),
     [worldOpen, setWorldOpen] = useState(false);
   const [site, setSite] = useState(initial.site);
+  const [terrainOnly, setTerrainOnly] = useState(false);
   const [land, displayLand] = useState<Landscape>({
     tiles: [],
     opacity: 0.55,
@@ -147,6 +148,7 @@ function App({ initial }: { initial: Draft }) {
     const { tiles, ...settings } = next;
     displayLand(next);
     setSite(settings);
+    if (!next.visible || next.tiles !== land.tiles) setTerrainOnly(false);
   }
   const [history, setHistory] = useState(() => start(initial.plan)),
     { plan } = history,
@@ -255,14 +257,16 @@ function App({ initial }: { initial: Draft }) {
     for (const b of shown) counts.set(b.id, (counts.get(b.id) ?? 0) + 1);
     return counts;
   }, [shown]);
-  const selection = selected
-    ? shown.find((b) => posKey(b) === selected)
-    : undefined;
+  const selection =
+    selected && !terrainOnly
+      ? shown.find((b) => posKey(b) === selected)
+      : undefined;
   useEffect(() => {
     api.current?.select(selection);
   }, [selection]);
   const press = useRef<{ x: number; y: number; id: number } | null>(null);
   function pick(x: number, cy: number) {
+    if (terrainOnly) return;
     const hit = api.current?.pick(x, cy, mode === "all" ? min.y : y);
     setNotice("");
     setSelected("");
@@ -394,6 +398,9 @@ function App({ initial }: { initial: Draft }) {
     api.current?.terrain(land, origin);
   }, [land, origin]);
   useEffect(() => {
+    api.current?.showProposal(!terrainOnly);
+  }, [terrainOnly]);
+  useEffect(() => {
     api.current?.spaces(zones, [
       ...analyze(zones, plan).conflicts,
       ...(report?.hits ?? []),
@@ -514,6 +521,7 @@ function App({ initial }: { initial: Draft }) {
             setSelected("");
             setNotice("");
             setFocus("");
+            setTerrainOnly(false);
             setGuide(!guide);
             setMode(guide ? "all" : "single");
             if (!guide) {
@@ -529,6 +537,7 @@ function App({ initial }: { initial: Draft }) {
           name="Editor"
           active={editor}
           action={() => {
+            setTerrainOnly(false);
             setEditor(!editor);
             setFocus("");
             setGuide(false);
@@ -865,6 +874,16 @@ function App({ initial }: { initial: Draft }) {
               </svg>
               <span>Oben</span>
             </Tool>
+            {!editor && !guide && land.visible && land.tiles.length > 0 && (
+              <Tool
+                name="Nur Gelände"
+                active={terrainOnly}
+                action={() => setTerrainOnly(!terrainOnly)}
+              >
+                <MountainSnow />
+                <span>Nur Gelände</span>
+              </Tool>
+            )}
           </div>
           {guide && (
             <div className="guidebar panel">
