@@ -19,8 +19,11 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   const world = new T.Scene(),
-    camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 500);
-  const controls = new OrbitControls(camera, el);
+    ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 500),
+    lens = new T.PerspectiveCamera(40, 1, 0.05, 500);
+  let camera: T.OrthographicCamera | T.PerspectiveCamera = ortho;
+  const controls = new OrbitControls<typeof ortho | typeof lens>(camera, el);
+  const lensDistance = () => 40 * scale;
   controls.maxPolarAngle = Math.PI / 2;
   controls.minZoom = 0.28;
 
@@ -51,10 +54,16 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
       h = el.clientHeight;
     if (!w || !h) return;
     const half = scale * Math.max(14, (15.8 * h) / w);
-    camera.left = (-half * w) / h;
-    camera.right = -camera.left;
-    camera.top = half;
-    camera.bottom = -half;
+    if (camera === lens) {
+      lens.aspect = w / h;
+      // Match the orthographic frame at the target, preserving dolly distance on resize.
+      lens.fov = T.MathUtils.radToDeg(2 * Math.atan(half / lensDistance()));
+    } else {
+      ortho.left = (-half * w) / h;
+      ortho.right = -ortho.left;
+      ortho.top = half;
+      ortho.bottom = -half;
+    }
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
     draw();
@@ -64,7 +73,11 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
     current = preset;
     scale = framing.scale;
     const distance = Math.max(1, scale);
-    const free = preset === "free";
+    camera = preset === "perspective" ? lens : ortho;
+    controls.object = camera;
+    controls.minDistance = camera === lens ? 0.35 : 0;
+    controls.maxDistance = camera === lens ? lensDistance() * 4 : Infinity;
+    const free = preset === "free" || camera === lens;
     controls.enableRotate = free;
     controls.touches.ONE = free ? T.TOUCH.ROTATE : T.TOUCH.PAN;
     controls.mouseButtons.LEFT = free ? T.MOUSE.ROTATE : T.MOUSE.PAN;
@@ -80,7 +93,7 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
       .copy(controls.target)
       .addScaledVector(
         new T.Vector3(...directions[preset]).normalize(),
-        55 * distance,
+        camera === lens ? lensDistance() : 55 * distance,
       );
     camera.zoom = 1;
     controls.update();
@@ -256,6 +269,20 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
     },
     view,
     zoom(factor: number) {
+      if (camera === lens) {
+        const offset = lens.position.clone().sub(controls.target);
+        offset.setLength(
+          T.MathUtils.clamp(
+            offset.length() / factor,
+            controls.minDistance,
+            controls.maxDistance,
+          ),
+        );
+        lens.position.copy(controls.target).add(offset);
+        controls.update();
+        draw();
+        return;
+      }
       camera.zoom = T.MathUtils.clamp(
         camera.zoom * factor,
         controls.minZoom,

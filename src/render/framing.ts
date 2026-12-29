@@ -2,6 +2,7 @@ import { bounds, type Plan } from "../core/plan";
 // Camera positions relative to target. Minecraft +Z is south, +X east.
 export const directions = {
   free: [25, 24, 42],
+  perspective: [25, 24, 42],
   iso: [1, 1, 1],
   top: [0, 1, 0],
   south: [0, 0, 1],

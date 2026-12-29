@@ -2,6 +2,7 @@ import { useMemo, useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Box,
+  Pyramid,
   ChevronDown,
   Layers,
   Boxes,
@@ -57,6 +58,7 @@ import { analyze, type Zone } from "./core/space";
 import "./style.css";
 const views: Record<View, [string, string]> = {
   free: ["3D", "Frei drehen"],
+  perspective: ["Persp.", "Perspektive"],
   iso: ["Iso", "Isometrisch"],
   south: ["S", "Front · von Süden (+Z)"],
   north: ["N", "Rückseite · von Norden (−Z)"],
@@ -604,7 +606,16 @@ function App({ initial }: { initial: Draft }) {
           )}
           <div className="views panel">
             <label className="camera-pick" title={views[angle][1]}>
-              {angle === "free" || top ? <Box /> : <b>{views[angle][0]}</b>}
+              {angle === "perspective" ? (
+                <>
+                  <Pyramid />
+                  <span>{views[angle][0]}</span>
+                </>
+              ) : angle === "free" || top ? (
+                <Box />
+              ) : (
+                <b>{views[angle][0]}</b>
+              )}
               {(angle === "free" || top) && <span>3D</span>}
               <ChevronDown />
               <select
@@ -828,7 +839,7 @@ function App({ initial }: { initial: Draft }) {
           </div>
           <div className="hint">
             <Orbit />
-            {angle === "free"
+            {angle === "free" || angle === "perspective"
               ? "Ziehen zum Drehen"
               : "Ziehen zum Verschieben"}{" "}
             · Scrollen zum Zoomen
