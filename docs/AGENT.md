@@ -59,3 +59,7 @@ Kosten pro Schritt: Plangröße, nicht umschlossenes Volumen. Nur explizite Fami
   {"op":"draw_line","id":"minecraft:oak_log","states":{"axis":"x"},"from":[7,1,0],"to":[-7,1,0]}
 ]
 ```
+
+`draw_circle` (achsparalleles Quadrat, eine konstante Achse) und `draw_sphere` (Würfel) verwenden inklusive Min-/Max-Ecken, Durchmesser ab zwei Blocks. Voreinstellung: nur Rand/Hülle. Für eine Scheibe oder volle Kugel `"solid":true` ergänzen. Das Arbeitsbudget zählt die ganze Box. Leere Innenpositionen sind keine geplante Luft.
+
+**Beispiel Orbit:** `npm run -s agent -- create_project Orbit < examples/orbit.ops.json` erzeugt eine Skulptur mit 1.066 Platzierungen in 24 Layern. Ausgabe in eine neue `.plancraft.json`-Datei umleiten und im Projektmenü importieren. Statisch geprüft, nicht in Minecraft gebaut. Für die frei liegenden Ringe sind in Survival temporäre Hilfsblöcke einzuplanen; sie sind nicht Teil der Materialliste.

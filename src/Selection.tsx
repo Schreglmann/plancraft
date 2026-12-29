@@ -60,12 +60,11 @@ export function Selection({
   const [source, pickSource] = useState(""),
     [target, pickTarget] = useState("");
   const swapping = op === "replace_blocks";
-  const drawing = [
-    "draw_line",
-    "draw_rectangle",
-    "fill_region",
-    "create_room",
-  ].includes(op);
+  const [solid, setSolid] = useState(false);
+  const round = op === "draw_circle" || op === "draw_sphere";
+  const drawing =
+    round ||
+    ["draw_line", "draw_rectangle", "fill_region", "create_room"].includes(op);
   const preview = useMemo(() => {
     if (!drawing) return null;
     if (values.some((s) => !s.trim()))
@@ -73,13 +72,19 @@ export function Selection({
     const coords = values.map(Number);
     try {
       const next = applyOps(plan, [
-        { op, ...brush, from: coords.slice(0, 3), to: coords.slice(3) },
+        {
+          op,
+          ...brush,
+          ...(round ? { solid } : {}),
+          from: coords.slice(0, 3),
+          to: coords.slice(3),
+        },
       ]);
       return { next };
     } catch (e) {
       return { error: e instanceof Error ? e.message : "Ungültige Form" };
     }
-  }, [drawing, plan, brush, op, values]);
+  }, [drawing, plan, brush, op, values, round, solid]);
   const selected = drawing
     ? []
     : selectedBlocks(
@@ -204,8 +209,24 @@ export function Selection({
           <option value="draw_rectangle">Rechteck · Rahmen</option>
           <option value="fill_region">Fläche / Volumen füllen</option>
           <option value="create_room">Hohlquader</option>
+          <option value="draw_circle">Kreis</option>
+          <option value="draw_sphere">Kugel</option>
         </optgroup>
       </select>
+      {round && (
+        <label>
+          Ausführung
+          <select
+            value={solid ? "solid" : "shell"}
+            onChange={(e) => setSolid(e.target.value === "solid")}
+          >
+            <option value="shell">
+              {op === "draw_circle" ? "Nur Rand" : "Nur Hülle"}
+            </option>
+            <option value="solid">Gefüllt</option>
+          </select>
+        </label>
+      )}
       {preview && (
         <article data-testid="drawing">
           <b>

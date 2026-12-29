@@ -32,6 +32,7 @@ Nach Verschieben oder Kopieren außerhalb des Bildes **Einpassen** wählen. Das 
 - **Linie:** Auch diagonal und abwärts. Ein Block je Schritt entlang der längsten Achse, nicht zwingend über Flächen verbunden.
 - **Rechteck:** Zwei Achsen aufsteigend, eine konstant. Nur der Rand, z. B. `(0,0,0)` bis `(4,0,2)` für einen Bodenrahmen.
 - **Fläche / Volumen:** Füllt den ganzen Bereich. Eine konstante Achse ergibt eine Fläche.
+- **Kreis / Kugel:** Ein Quadrat in XY, XZ oder YZ bzw. einen Würfel angeben. In „Ausführung“ Rand/Hülle oder Füllung wählen. Beispiel: `(-2,0,-2)` bis `(2,0,2)` ergibt einen Kreis mit Durchmesser 5. Für die Kugel die zweite Ecke auf `(2,4,2)` setzen. Gerade Durchmesser sind möglich. Die hohle Variante löscht nichts im Inneren.
 - **Hohlquader:** Nur die Außenhaut, mindestens drei Blocks je Achse. Vorhandene Innenblöcke bleiben stehen. Für einen Keller unter der Waldhütte beispielsweise Stone Bricks von `(-7,-6,-5)` bis `(7,-1,5)` wählen und danach „Einpassen“.
 
 **Material ersetzen:** „Bereich bearbeiten“ → „Gesamter Plan“ oder kleinere Ecken und ggf. Gruppe festlegen → Aktion „Material ersetzen“. Ausgangsblock und Ziel wählen, Trefferzahl prüfen, anwenden. Alle Treffer lassen sich mit einem Schritt rückgängig machen. Gewechselt werden nur unterstützte IDs derselben Familie (einfache Blöcke ohne States, Stairs, Slabs, Logs oder Leaves). Positionen, Gruppen und States bleiben erhalten. Die Ersatzblöcke übernehmen keine Bau- oder Einkaufsmarken des alten Typs. Keine Änderung der Welt.

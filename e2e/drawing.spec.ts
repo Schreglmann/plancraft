@@ -52,3 +52,43 @@ test("draw with the active brush, inspect counts, preserve occupied cells and un
   await page.reload();
   await expect(slider).toHaveAttribute("max", "2");
 });
+
+test("switch between a ring, disk, hollow and solid sphere with exact counts", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await btn("Editor").tap();
+  await btn("Bereich bearbeiten").tap();
+  const action = page.getByLabel("Aktion");
+  await expect(action.locator('[value="draw_circle"]')).toHaveCount(1, {
+    timeout: 1600,
+  });
+  await action.selectOption("draw_circle");
+  await expect(btn("Anwenden")).toBeDisabled();
+  for (const [name, value] of Object.entries({
+    "Von X": -2,
+    "Von Y": 12,
+    "Von Z": -2,
+    "Bis X": 2,
+    "Bis Y": 12,
+    "Bis Z": 2,
+  }))
+    await page.getByLabel(name).fill(String(value));
+  const counts = page.getByTestId("drawing");
+  const solid = page.getByLabel("Ausführung");
+  await expect(counts).toContainText("12 × Oak Planks");
+  await solid.selectOption("solid");
+  await expect(counts).toContainText("21 × Oak Planks");
+  await action.selectOption("draw_sphere");
+  await expect(btn("Anwenden")).toBeDisabled();
+  await page.getByLabel("Bis Y").fill("16");
+  await expect(counts).toContainText("81 × Oak Planks");
+  await solid.selectOption("shell");
+  await expect(counts).toContainText("54 × Oak Planks");
+  await btn("Anwenden").tap();
+  const slider = page.getByRole("slider");
+  await expect(slider).toHaveAttribute("max", "16");
+  await btn("Rückgängig").tap();
+  await expect(slider).toHaveAttribute("max", "11");
+});

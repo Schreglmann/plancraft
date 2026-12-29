@@ -75,3 +75,70 @@ it("does not create unexportable palettes or oversized plans when drawing", () =
     /50000/,
   );
 });
+
+const circle = {
+  ...brush,
+  op: "draw_circle",
+  from: [-2, -2, -2],
+  to: [2, -2, 2],
+};
+const sphere = { ...circle, op: "draw_sphere", to: [2, 2, 2] };
+it("rasterizes hollow and solid circles in all three planes, including negative centers", () => {
+  for (const [to, center] of [
+    [[2, -2, 2], "0,-2,0"],
+    [[2, 2, -2], "0,0,-2"],
+    [[-2, 2, 2], "-2,0,0"],
+  ] as const) {
+    const ring = applyOps(new Map(), [{ ...circle, to }]);
+    expect(ring.size).toBe(12);
+    expect(ring.has(center)).toBe(false);
+    expect(ring.has("-2,-2,-2")).toBe(false);
+    const disk = applyOps(new Map(), [{ ...circle, to, solid: true }]);
+    expect(disk.size).toBe(21);
+    expect(disk.has(center)).toBe(true);
+  }
+});
+it("keeps shell interiors intact; every shell cell borders an outside cell and half-block centers stay symmetric", () => {
+  for (const [end, volume, surface] of [
+    [1, 32, 24],
+    [2, 81, 54],
+  ]) {
+    const spec = { ...sphere, to: [end, end, end] };
+    const solid = applyOps(new Map(), [{ ...spec, solid: true }]);
+    const shell = applyOps(new Map(), [spec]);
+    expect(solid.size).toBe(volume);
+    expect(shell.size).toBe(surface);
+    for (const [k, { x, y, z }] of solid) {
+      const outside = [
+        [x + 1, y, z],
+        [x - 1, y, z],
+        [x, y + 1, z],
+        [x, y - 1, z],
+        [x, y, z + 1],
+        [x, y, z - 1],
+      ].some((v) => !solid.has(v.join(",")));
+      expect(shell.has(k)).toBe(outside);
+      expect(shell.has([end - 2 - x, end - 2 - y, end - 2 - z].join(","))).toBe(
+        outside,
+      );
+    }
+  }
+  const core = applyOps(new Map(), [
+    { ...brush, op: "place_block", at: [0, 0, 0] },
+  ]);
+  expect(applyOps(core, [sphere]).get("0,0,0")).toBe(core.get("0,0,0"));
+  expect(() => applyOps(core, [{ ...sphere, solid: true }])).toThrow(/belegt/);
+});
+it("rejects invalid diameters, ambiguous fill flags and excessive round volumes before iteration", () => {
+  for (const spec of [
+    { ...circle, to: [1, -2, 2] },
+    { ...sphere, to: circle.to },
+    { ...circle, to: sphere.to },
+    { ...sphere, to: [-2, -2, -2] },
+    { ...sphere, solid: "false" },
+  ])
+    expect(() => applyOps(new Map(), [spec])).toThrow(/Kreis|Kugel|solid/);
+  expect(() => applyOps(new Map(), [{ ...sphere, to: [99, 99, 99] }])).toThrow(
+    /Volumen/,
+  );
+});

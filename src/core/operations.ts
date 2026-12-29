@@ -1,4 +1,5 @@
 import { replacements, compatibleKeys } from "./registry";
+import { roundMask } from "./round";
 import { groupName } from "./groups";
 import { transform, selectedBlocks } from "./selection";
 import { key, type Point, type Plan } from "./plan";
@@ -73,6 +74,8 @@ export function applyOps(input: Plan, ops: unknown) {
         "fill_region",
         "draw_line",
         "draw_rectangle",
+        "draw_circle",
+        "draw_sphere",
       ].includes(op)
     )
       throw Error("Unbekannte Operation");
@@ -125,9 +128,14 @@ export function applyOps(input: Plan, ops: unknown) {
       (dy < 3 || (o.axis === "x" ? dz < 3 : o.axis === "z" ? dx < 3 : true))
     )
       throw Error("Tunnelprofil oder Achse ungültig");
+    const inside =
+      op === "draw_circle" || op === "draw_sphere"
+        ? roundMask(op, a, b, o.solid)
+        : null;
     for (let y = a.y; y <= b.y; y++)
       for (let z = a.z; z <= b.z; z++)
         for (let x = a.x; x <= b.x; x++) {
+          if (inside && !inside(x, y, z)) continue;
           const wallX = x === a.x || x === b.x,
             wallZ = z === a.z || z === b.z,
             cap = y === a.y || y === b.y;

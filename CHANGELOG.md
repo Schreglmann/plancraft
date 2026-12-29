@@ -63,3 +63,4 @@
 - Perspektivkamera mit Rotation, Abstandszoom und Blockauswahl; Wechsel zum orthografischen Bauraster.
 - Mitdrehende Nordnadel und drei lokale Kamerapositionen je Projekt mit bestätigtem Ersetzen. Das Laden behält den aktuellen Bau-Layer bei.
 - Editor: Linien, Rechteckrahmen, Flächen, Volumen und Hohlquader mit Pinsel-States, Vorschau der Platzierungszahl und gemeinsamem Undo. CLI: `draw_line`, `draw_rectangle`.
+- Kreise und Kugeln als Rand/Hülle oder gefüllt, auch mit geradem Durchmesser. Reproduzierbares CLI-Beispiel `examples/orbit.ops.json`.
