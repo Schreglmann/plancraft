@@ -71,7 +71,7 @@ Materialnamen antippen: alle sichtbaren passenden Platzierungen im Plan hervorhe
 
 ## BlueMap (lokaler Server)
 
-Mit `npm run dev` oder nach Build `npm run preview`: Kartensymbol → Map, Ziel-X/Z, Y der Planunterkante und Radius (0 bis 32 Blocks) → Bereich laden. **Das ändert den gespeicherten Planursprung.** Vorher ggf. duplizieren. Terrain ist eine neutrale Oberflächenansicht. Über Deckkraft und Sichtbarkeit vergleichen; der Aktualisieren-Button fordert den gewählten Bereich erneut an. [Datenquellen, Cache und Grenzen](docs/BLUEMAP.md).
+Mit `npm run dev` oder nach Build `npm run preview`: Kartensymbol → Map, Ziel-X/Z, Y der Planunterkante und Radius (0 bis 32 Blocks) → Bereich laden. **Das ändert den gespeicherten Planursprung.** „Kartenvorschau laden“ öffnet eine 2D-Kachel um die eingegebenen X/Z; Pfeile laden Nachbarkacheln, Tippen übernimmt X/Z. Y und Radius bleiben unverändert. Erst „Bereich laden“ übernimmt den Standort und holt nötige 3D-Kacheln. Vorher ggf. duplizieren. Terrain ist eine neutrale Oberflächenansicht. Über Deckkraft und Sichtbarkeit vergleichen; der Aktualisieren-Button fordert den gewählten Bereich erneut an. [Datenquellen, Cache und Grenzen](docs/BLUEMAP.md).
 
 ## Schnitte
 

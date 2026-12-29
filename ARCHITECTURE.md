@@ -28,7 +28,7 @@ Importe werden lokal im dedizierten Worker verarbeitet (20 s Zeitlimit); erst di
 
 `src/agent.ts` ist eine lokale stdin/stdout-Grenze. `src/core/operations.ts` arbeitet auf einer Kopie und veröffentlicht nur ein validiertes Ergebnis. `core/preview.ts` erzeugt SVG ohne Browser oder externe Assets. Keine LLM-Abhängigkeit.
 
-`src/world` kapselt BlueMap. Nur serverseitiges `proxy.ts` verlässt den Origin. Neutraler eigener PRBM-Reader, komprimierter persistenter LRU und separater Three.js-Layer ohne Editor-Picking. Wo die Webapp allein als Datei läuft, gibt es keinen Proxy. [Details](docs/BLUEMAP.md).
+`src/world` kapselt BlueMap. Nur serverseitiges `proxy.ts` verlässt den Origin. Neutraler eigener PRBM-Reader, komprimierter persistenter LRU und separater Three.js-Layer ohne Editor-Picking. Die 2D-Kartenwahl zeichnet ausschließlich das zugeschnittene Farbfeld von LOD-1-PNGs. PNG und PRBM teilen das Cachebudget, nicht die Koordinatentransformation oder den Ladezeitpunkt. Wo die Webapp allein als Datei läuft, gibt es keinen Proxy. [Details](docs/BLUEMAP.md).
 
 `site` enthält nur die lokale Kartenansicht, nie Meshes. Rehydratation greift ausschließlich auf `cached()` zu. Clipping filtert Plan-Instanzen vor dem Picking und schneidet Terrain im Shader. Globale Materialberechnung und Layer-Abschluss bleiben unabhängig davon.
 

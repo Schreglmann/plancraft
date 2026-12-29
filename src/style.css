@@ -1306,3 +1306,31 @@ dialog .entry canvas {
 .ingredients li {
   padding-block: 4px;
 }
+.map-overview .overview-actions {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.map-overview .overview-actions button {
+  min-height: 44px;
+}
+.overview-image {
+  position: relative;
+  width: min(100%, 300px);
+  margin: 6px auto;
+  background: repeating-conic-gradient(#101720 0% 25%, #222b33 0% 50%) 0 0 /
+    16px 16px;
+}
+.overview-image canvas {
+  cursor: crosshair;
+  touch-action: manipulation;
+  margin: 0;
+}
+.overview-image svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}

@@ -1,5 +1,6 @@
 import { createStore, get, promisifyRequest } from "idb-keyval";
 import { inflate, type Tile, tilePath, maxPacked } from "./tiles";
+import { maxOverview, overviewPath, validateOverview } from "./overview";
 type Entry = { map: string; key: string; bytes: number; time: number };
 export type Result = { tile: Tile; positions: Float32Array; time: number };
 const db = createStore("plancraft-terrain-v1", "tiles");
@@ -23,7 +24,9 @@ function change(action: (rows: Entry[], store: IDBObjectStore) => Entry[]) {
     return promisifyRequest(store.transaction);
   });
 }
+export type Overview = { tile: Tile; data: ArrayBuffer; time: number };
 export class TileCache {
+  private previews = new Map<string, Promise<Overview>>();
   private pending = new Map<string, Promise<Result>>();
   constructor(
     private fetchTile = download,
@@ -57,6 +60,56 @@ export class TileCache {
       throw Error("Cache-Limit");
     const { positions } = await inflate(data),
       time = cached?.time ?? Date.now();
+    await this.remember(tile, key, data, time, !!cached);
+    return { tile, positions, time };
+  }
+  readOverview(tile: Tile, refresh = false) {
+    const key = overviewPath(tile);
+    const existing = this.previews.get(key);
+    if (existing) return existing;
+    const task = this.loadOverview(tile, key, refresh).finally(() =>
+      this.previews.delete(key),
+    );
+    this.previews.set(key, task);
+    return task;
+  }
+  private async loadOverview(
+    tile: Tile,
+    key: string,
+    refresh: boolean,
+  ): Promise<Overview> {
+    const cached = refresh
+      ? undefined
+      : await get<{ data: ArrayBuffer; time: number }>(key, db);
+    let data: ArrayBuffer, time: number;
+    if (cached) ({ data, time } = cached);
+    else {
+      const response = await fetch(
+        `/api/terrain/overview/${tile.map}/${tile.x}/${tile.z}`,
+        {
+          headers: { "X-Plancraft": "terrain" },
+          cache: "no-store",
+          signal: AbortSignal.timeout(20000),
+        },
+      );
+      if (!response.ok || response.headers.get("Content-Type") !== "image/png")
+        throw Error("Keine Kartenvorschau für diese Kachel");
+      data = await response.arrayBuffer();
+      time = Date.now();
+    }
+    if (data.byteLength > Math.min(this.limit, maxOverview))
+      throw Error("Cache-Limit");
+    validateOverview(new Uint8Array(data));
+    await this.remember(tile, key, data, time, !!cached);
+    return { tile, data, time };
+  }
+  private async remember(
+    tile: Tile,
+    key: string,
+    data: ArrayBuffer,
+    time: number,
+    cached: boolean,
+  ) {
     await change((rows, store) => {
       const next = rows.filter((e) => e.key !== key);
       // A cache hit must not resurrect data removed by another tab.
@@ -75,7 +128,6 @@ export class TileCache {
       }
       return next;
     });
-    return { tile, positions, time };
   }
   async stats() {
     const rows = (await get<Entry[]>(index, db)) ?? [];
@@ -85,7 +137,10 @@ export class TileCache {
     };
   }
   async clear(map: string) {
-    await Promise.allSettled([...this.pending.values()]);
+    await Promise.allSettled([
+      ...this.pending.values(),
+      ...this.previews.values(),
+    ]);
     await change((rows, store) =>
       rows.filter((r) => {
         if (r.map !== map) return true;

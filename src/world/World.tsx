@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { X, RefreshCw, Trash2 } from "lucide-react";
 import { TileCache, type Result } from "./cache";
 import { area, maps } from "./tiles";
+import { MapOverview } from "./Overview";
 import type { Point } from "../core/plan";
 const cache = new TileCache();
 export type Landscape = {
@@ -164,6 +165,19 @@ export function World({
           ))}
         </div>
         <small>Radius 0–32 · ganze Tiles · keine automatischen Abrufe</small>
+        <MapOverview
+          key={map}
+          map={map}
+          x={coords[0]}
+          z={coords[2]}
+          radius={coords[3]}
+          cache={cache}
+          locked={busy}
+          onRead={() => void update()}
+          choose={(p) =>
+            setCoords(([_, y, __, r]) => [String(p.x), y, String(p.z), r])
+          }
+        />
         <div className="row">
           <button className="primary" onClick={() => load(false)}>
             {busy ? "Bitte warten …" : "Bereich laden"}

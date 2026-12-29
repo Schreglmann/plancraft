@@ -45,6 +45,7 @@
 
 ## In Entwicklung · 0.7
 
+- BlueMap-Draufsicht mit 500×500-LOD-1-Kacheln: X/Z per Tipp wählen, Nachbarkacheln öffnen und Vorschau aus dem lokalen Cache wiederverwenden.
 - Bewegliche X/Y/Z-Schnitte für Plan und BlueMap-Oberflächen; Fortschritt und Gesamtmengen bleiben unabhängig vom Schnitt.
 
 - Getrennt gespeicherte Aushub- und Freiraumzonen, Überschneidungen im Plan und Schnittprüfung gegen geladene BlueMap-Dreiecke. CLI liefert die geplante Zellzahl und kennzeichnet reale Mengen als unbekannt.

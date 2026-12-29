@@ -1,6 +1,7 @@
 import { get } from "node:https";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { maxPacked, tilePath } from "./tiles.ts";
+import { maxOverview, overviewPath, validateOverview } from "./overview.ts";
 export function terrain(req: IncomingMessage, res: ServerResponse) {
   res.setHeader("Cache-Control", "private, no-store");
   res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
@@ -15,14 +16,19 @@ export function terrain(req: IncomingMessage, res: ServerResponse) {
       req.headers["sec-fetch-site"] !== "same-origin")
   )
     return fail(403);
-  const parts = /^\/([a-z_]+)\/(-?\d{1,7})\/(-?\d{1,7})$/.exec(req.url ?? "");
+  const parts = /^\/(overview\/)?([a-z_]+)\/(-?\d{1,7})\/(-?\d{1,7})$/.exec(
+    req.url ?? "",
+  );
   if (!parts) return fail(400);
+  const overview = !!parts[1];
+  const responseType = overview ? "image/png" : "application/gzip";
+  const maxBytes = overview ? maxOverview : maxPacked;
   let path: string;
   try {
-    path = tilePath({
-      map: parts[1],
-      x: Number(parts[2]),
-      z: Number(parts[3]),
+    path = (overview ? overviewPath : tilePath)({
+      map: parts[2],
+      x: Number(parts[3]),
+      z: Number(parts[4]),
     });
   } catch {
     return fail(400);
@@ -30,11 +36,18 @@ export function terrain(req: IncomingMessage, res: ServerResponse) {
   const upstream = get(
     "https://minecraft.schreglmann.at" + path,
     {
-      headers: { "Accept-Encoding": "gzip" },
+      headers: { "Accept-Encoding": overview ? "identity" : "gzip" },
       signal: AbortSignal.timeout(15000),
     },
     async (r) => {
-      if (r.statusCode !== 200 || r.headers["content-encoding"] !== "gzip") {
+      const encoding = r.headers["content-encoding"];
+      if (
+        r.statusCode !== 200 ||
+        (overview
+          ? (encoding && encoding !== "identity") ||
+            r.headers["content-type"] !== "image/png"
+          : encoding !== "gzip")
+      ) {
         r.destroy();
         return fail(r.statusCode === 404 ? 404 : 502);
       }
@@ -43,11 +56,13 @@ export function terrain(req: IncomingMessage, res: ServerResponse) {
       try {
         for await (const part of r) {
           size += part.length;
-          if (size > maxPacked) return fail(413);
+          if (size > maxBytes) return fail(413);
           chunks.push(part);
         }
-        res.setHeader("Content-Type", "application/gzip");
-        res.end(Buffer.concat(chunks));
+        const data = Buffer.concat(chunks);
+        if (overview) validateOverview(data);
+        res.setHeader("Content-Type", responseType);
+        res.end(data);
       } catch {
         if (!res.writableEnded) fail(502);
       }

@@ -5,20 +5,21 @@ export const maxPacked = 4 * 1024 * 1024,
 function check(ok: unknown): asserts ok {
   if (!ok) throw Error("Ungültige oder nicht unterstützte BlueMap-Daten");
 }
-const axis = (n: number) => {
+export const worldLimit = 30000000;
+export const tileAxis = (n: number) => {
   check(Number.isSafeInteger(n) && Math.abs(n) <= 1000000);
   return (n < 0 ? "-" : "") + String(Math.abs(n)).split("").join("/");
 };
 export function tilePath({ map, x, z }: Tile) {
   check(maps.includes(map));
-  return `/maps/${map}/tiles/0/x${axis(x)}/z${axis(z)}.prbm`;
+  return `/maps/${map}/tiles/0/x${tileAxis(x)}/z${tileAxis(z)}.prbm`;
 }
 export const tileStart = (i: number) => i * 32 + 2;
 export function area(map: string, x: number, z: number, r: number) {
   check(
     maps.includes(map) &&
       [x, z, r].every(Number.isSafeInteger) &&
-      Math.max(Math.abs(x), Math.abs(z)) <= 30000000 &&
+      Math.max(Math.abs(x), Math.abs(z)) <= worldLimit &&
       r >= 0 &&
       r <= 32,
   );
