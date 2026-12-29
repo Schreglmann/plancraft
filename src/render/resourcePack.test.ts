@@ -45,6 +45,32 @@ test("maps only exact root block paths to texture slots", async () => {
     expect(new Uint8Array(bytes)).toEqual(payload);
 });
 
+test("maps vanilla door halves to independent slots and ignores other variants", async () => {
+  const woods = ["oak", "spruce", "dark_oak"];
+  const names = [
+    ...woods.flatMap((wood) => [`${wood}_door_bottom`, `${wood}_door_top`]),
+    "oak_door",
+    "iron_door_top",
+    "custom_door_bottom",
+  ];
+  const pack = await zip(
+    names.map((name, i) => [
+      assets + name + ".png",
+      Uint8Array.from(payload, (n) => n + i),
+    ]),
+  );
+  const textures = await readPackTextures(new Blob([pack]));
+  expect([...textures.keys()]).toEqual(
+    woods.flatMap((wood) => [
+      `minecraft:${wood}_door|lower`,
+      `minecraft:${wood}_door|upper`,
+    ]),
+  );
+  expect(
+    [...textures.values()].map((bytes) => new Uint8Array(bytes)[0]),
+  ).toEqual([0, 1, 2, 3, 4, 5]);
+});
+
 test("rejects a pack that contains no supported paths", async () => {
   const pack = await zip([[assets + "unsupported.png", payload]]);
   await expect(readPackTextures(new Blob([pack]))).rejects.toThrow(

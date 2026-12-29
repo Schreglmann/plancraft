@@ -1,18 +1,24 @@
 import { Uint8ArrayReader, Uint8ArrayWriter, ZipWriter } from "@zip.js/zip.js";
 import { expect, test, type Page } from "@playwright/test";
 
-const png = async (page: Page, side: number, color = "#d600e4") =>
+const png = async (
+  page: Page,
+  side: number,
+  color = "#d600e4",
+  cutout = false,
+) =>
   Buffer.from(
     await page.evaluate(
-      ({ side, color }) => {
+      ({ side, color, cutout }) => {
         const canvas = document.createElement("canvas");
         canvas.width = canvas.height = side;
         const context = canvas.getContext("2d")!;
         context.fillStyle = color;
         context.fillRect(0, 0, side, side);
+        if (cutout) context.clearRect(side / 4, side / 4, side / 2, side / 2);
         return canvas.toDataURL("image/png").split(",")[1];
       },
-      { side, color },
+      { side, color, cutout },
     ),
     "base64",
   );
@@ -315,6 +321,135 @@ test("updates slab and stair surfaces through their source textures without chan
   expect(exported.blocks).toEqual(blocks);
 });
 
+test("renders and persists independent door halves from a resource pack", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const blocks = ["lower", "upper"].map((half, y) => ({
+    id: "minecraft:oak_door",
+    x: 0,
+    y,
+    z: 0,
+    states: { facing: "north", half, hinge: "left", open: "false" },
+  }));
+  await button("Projekte").click();
+  await page.locator("input[type=file]").setInputFiles({
+    name: "Door.plancraft.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        version: 1,
+        format: "plancraft",
+        name: "Door",
+        built: [],
+        blocks,
+      }),
+    ),
+  });
+  await button("Als neues Projekt importieren").click();
+  await expect(
+    page.getByRole("heading", { name: "Projekte", exact: true }),
+  ).toHaveCount(0);
+  const camera = page.getByLabel("Kamerawinkel");
+  const scene = page.locator("canvas[aria-label='3D-Bauplan']");
+  const dialog = page.getByRole("dialog", { name: "Lokale Blocktexturen" });
+  const snapshot = () => scene.screenshot({ animations: "disabled" });
+  await expect(scene).toHaveAttribute("data-ready", "true");
+  const writer = new ZipWriter(new Uint8ArrayWriter(), {
+    useWebWorkers: false,
+  });
+  for (const [part, color] of [
+    ["bottom", "#0cf919"],
+    ["top", "#ff0af7"],
+  ]) {
+    await writer.add(
+      `assets/minecraft/textures/block/oak_door_${part}.png`,
+      new Uint8ArrayReader(
+        new Uint8Array(await png(page, 16, color, part === "top")),
+      ),
+    );
+  }
+  await camera.selectOption("textures");
+  await dialog.getByLabel("Resource Pack (ZIP)").setInputFiles({
+    name: "door.zip",
+    mimeType: "application/zip",
+    buffer: Buffer.from(await writer.close()),
+  });
+  await expect(
+    dialog.getByText("2 passende Texturen", { exact: false }),
+  ).toBeVisible();
+  await button("Texturen übernehmen").click();
+  await expect(scene).toHaveAttribute("data-local-textures", "2");
+  await button("Schließen").click();
+  await camera.selectOption("south");
+  const both = await snapshot();
+  const colors = (image: Buffer) =>
+    page.evaluate(async (data) => {
+      const img = new Image();
+      img.src = "data:image/png;base64," + data;
+      await img.decode();
+      const c = document.createElement("canvas");
+      c.width = img.width;
+      c.height = img.height;
+      const ctx = c.getContext("2d")!;
+      ctx.drawImage(img, 0, 0);
+      const rgba = ctx.getImageData(0, 0, c.width, c.height).data;
+      let green = 0,
+        pink = 0,
+        greenY = 0,
+        pinkY = 0;
+      for (let i = 0; i < rgba.length; i += 4) {
+        const [r, g, b] = [rgba[i], rgba[i + 1], rgba[i + 2]];
+        const y = Math.floor(i / 4 / c.width);
+        if (g > 125 && r < 70 && b < 85) {
+          green++;
+          greenY += y;
+        }
+        if (r > 125 && b > 125 && g < 70) {
+          pink++;
+          pinkY += y;
+        }
+      }
+      return { green, pink, greenY: greenY / green, pinkY: pinkY / pink };
+    }, image.toString("base64"));
+  const active = await colors(both);
+  expect(active.green).toBeGreaterThan(100);
+  expect(active.pink).toBeGreaterThan(100);
+  expect(active.pink).toBeLessThan(active.green * 0.9);
+  expect(active.pinkY).toBeLessThan(active.greenY);
+  await page.screenshot({
+    path: "artifacts/Plancraft-Door-Halves.png",
+    animations: "disabled",
+  });
+  await page.reload();
+  await expect(scene).toHaveAttribute("data-local-textures", "2");
+  await camera.selectOption("south");
+  expect((await snapshot()).equals(both)).toBe(true);
+  await camera.selectOption("textures");
+  await dialog.getByLabel("Block").selectOption("minecraft:oak_door");
+  await dialog.getByLabel("Türhälfte").selectOption("upper");
+  await button("Standardtextur wiederherstellen").click();
+  await expect(dialog.getByRole("status")).toHaveText("Standardtextur aktiv");
+  await dialog.getByLabel("Türhälfte").selectOption("lower");
+  await expect(dialog.getByRole("status")).toHaveText("Lokale PNG aktiv");
+  await button("Schließen").click();
+  const after = await colors(await snapshot());
+  expect(after.pink).toBe(0);
+  expect(after.green).toBe(active.green);
+  await button("Projekte").click();
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    button("JSON exportieren").click(),
+  ]);
+  const { readFile } = await import("node:fs/promises");
+  expect(JSON.parse(await readFile(await file.path(), "utf8")).blocks).toEqual(
+    blocks,
+  );
+});
+
 test("samples the correct half of a full-block texture on slab side faces", async ({
   page,
 }) => {
@@ -585,13 +720,11 @@ test("renders cutout windows from a local trapdoor PNG on open and closed panels
   async function apply(image: Buffer) {
     await camera.selectOption("textures");
     await dialog.getByLabel("Block").selectOption("minecraft:oak_trapdoor");
-    await dialog
-      .getByLabel("PNG-Datei")
-      .setInputFiles({
-        name: "trapdoor.png",
-        mimeType: "image/png",
-        buffer: image,
-      });
+    await dialog.getByLabel("PNG-Datei").setInputFiles({
+      name: "trapdoor.png",
+      mimeType: "image/png",
+      buffer: image,
+    });
     await expect(dialog.getByRole("status")).toHaveText("Lokale PNG aktiv");
     await dialog
       .getByRole("button", { name: "Schließen", exact: true })

@@ -15,7 +15,23 @@ const trapdoorTextures = [
 export const isTexturedTrapdoor = (id: string) =>
   trapdoorTextures.some((block) => block === id);
 
-export const textureBlocks = [
+const doorIds = [
+  "minecraft:dark_oak_door",
+  "minecraft:oak_door",
+  "minecraft:spruce_door",
+] as const;
+type DoorId = (typeof doorIds)[number];
+const doorHalves = ["lower", "upper"] as const;
+type DoorHalf = (typeof doorHalves)[number];
+type DoorSlot = `${DoorId}|${DoorHalf}`;
+export const isTexturedDoor = (id: string): id is DoorId =>
+  doorIds.some((door) => door === id);
+export const doorTextureSlot = (
+  id: DoorId,
+  half: string | undefined,
+): DoorSlot => `${id}|${half === "upper" ? "upper" : "lower"}`;
+
+const singleSlots = [
   "minecraft:bricks",
   "minecraft:cobblestone",
   "minecraft:dark_oak_planks",
@@ -27,11 +43,16 @@ export const textureBlocks = [
   ...logIds,
   ...trapdoorTextures,
 ] as const;
+export const textureBlocks = [...singleSlots, ...doorIds] as const;
 export type TextureBlock = (typeof textureBlocks)[number];
-export type TextureSlot = TextureBlock | `${LogId}|end`;
+export type TextureSlot =
+  (typeof singleSlots)[number] | `${LogId}|end` | DoorSlot;
 export const textureSlots: readonly TextureSlot[] = [
-  ...textureBlocks,
+  ...singleSlots,
   ...logIds.map((id) => `${id}|end` as const),
+  ...doorIds.flatMap((id) =>
+    doorHalves.map((half) => doorTextureSlot(id, half)),
+  ),
 ];
 export type LocalTextures = ReadonlyMap<string, HTMLCanvasElement>;
 const store = createStore("plancraft-textures-v1", "blocks");

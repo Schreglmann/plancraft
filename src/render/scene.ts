@@ -10,7 +10,12 @@ import { directions, frame, type View } from "./framing";
 import { key, type Block, type Plan } from "../core/plan";
 import { stamp, matches } from "../core/materials";
 import { exposed } from "./surface";
-import { isTexturedTrapdoor, type LocalTextures } from "./textures";
+import {
+  doorTextureSlot,
+  isTexturedDoor,
+  isTexturedTrapdoor,
+  type LocalTextures,
+} from "./textures";
 import { logAxis, logGeometry, type LogAxis } from "./logFaces";
 import {
   blockTexture,
@@ -486,7 +491,11 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
       for (const b of surfaceBlocks) {
         for (const { id, boxes } of layers(b, plan, flat)) {
           const axis = logAxis(id, b.states.axis);
-          const surfaceId = surfaceMaterialId(id);
+          const doorSlot =
+            !flat && isTexturedDoor(id)
+              ? doorTextureSlot(id, b.states.half)
+              : undefined;
+          const surfaceId = doorSlot ?? surfaceMaterialId(id);
           const custom = flat ? undefined : models.get(id);
           for (const box of custom ?? boxes) {
             const [w, h, d, x, y, z] = box;
@@ -498,8 +507,8 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
             const groupKey = axis
               ? `${id}|${axis}`
               : variant
-                ? `${id}|${variant}`
-                : id;
+                ? `${doorSlot ?? id}|${variant}`
+                : (doorSlot ?? id);
             let group = groups.get(groupKey);
             if (!group) {
               group = {

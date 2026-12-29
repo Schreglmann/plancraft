@@ -85,3 +85,4 @@
 - Lokale ZIPs können zwei eigenständige, begrenzte Blockmodelle für Stone und Cobblestone importieren. Nicht unterstützte Varianten werden gemeldet statt interpretiert; Geometrie bleibt aus Projektdateien und Sync ausgeschlossen.
 - Lokale Stone-/Cobblestone-Modelle akzeptieren die Vanilla-Vorlage `cube_all` ohne externe Parent-Datei.
 - Oak, Spruce und Dark Oak Trapdoors unterstützen lokale PNGs/Resource-Pack-Texturen mit ausgeschnittenen Fenstern und zugeschnittenen UVs auf schmalen Flächen.
+- Oak, Spruce und Dark Oak Doors unterstützen getrennte lokale Texturen und transparente Ausschnitte je Türhälfte in 3D.

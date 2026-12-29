@@ -26,7 +26,10 @@ const packByteLimit = 32 * 1024 * 1024;
 const entryLimit = 8192;
 const texturePaths = new Map(
   textureSlots.map((slot) => [
-    `assets/minecraft/textures/block/${slot.slice("minecraft:".length).replace("|end", "_top")}.png`,
+    `assets/minecraft/textures/block/${slot
+      .slice("minecraft:".length)
+      .replace(/\|(?:end|upper)$/, "_top")
+      .replace(/\|lower$/, "_bottom")}.png`,
     slot,
   ]),
 );

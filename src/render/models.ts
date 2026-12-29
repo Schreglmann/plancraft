@@ -2,7 +2,11 @@ import * as T from "three";
 import { type Block, type Plan, key } from "../core/plan";
 import { short, color } from "../core/registry";
 import { isLog } from "./logFaces";
-import { isTexturedTrapdoor, type LocalTextures } from "./textures";
+import {
+  isTexturedDoor,
+  isTexturedTrapdoor,
+  type LocalTextures,
+} from "./textures";
 // These vanilla models use their full-block counterpart on all faces.
 const partialSurfaces = new Map<string, string>(
   [
@@ -56,8 +60,14 @@ function procedural(id: string) {
   }
   return c;
 }
-export function blockTexture(id: string, textures: LocalTextures) {
-  let image = textures.get(id) ?? procedural(id);
+function usesCutout(slot: string) {
+  const [id, half] = slot.split("|");
+  return isTexturedTrapdoor(id) || (half !== undefined && isTexturedDoor(id));
+}
+
+export function blockTexture(slot: string, textures: LocalTextures) {
+  const id = slot.split("|")[0];
+  let image = textures.get(slot) ?? procedural(id);
   const log = isLog(id);
   if (log) {
     const end = textures.get(`${id}|end`) ?? procedural(id);
@@ -74,20 +84,20 @@ export function blockTexture(id: string, textures: LocalTextures) {
   const map = new T.CanvasTexture(image);
   map.colorSpace = T.SRGBColorSpace;
   map.magFilter = T.NearestFilter;
-  if (log || isTexturedTrapdoor(id)) {
+  if (log || usesCutout(slot)) {
     map.minFilter = T.NearestFilter;
     map.generateMipmaps = false; // preserve atlas boundaries and sharp alpha cutouts
   }
   return map;
 }
 export function material(id: string, textures: LocalTextures) {
-  const n = short(id),
+  const n = short(id.split("|")[0]),
     map = blockTexture(id, textures);
   const glass = n.includes("glass"),
     water = n === "water";
   return new T.MeshLambertMaterial({
     map,
-    alphaTest: isTexturedTrapdoor(id) ? 0.5 : 0,
+    alphaTest: usesCutout(id) ? 0.5 : 0,
     transparent: glass || water,
     depthWrite: !water,
     opacity: water ? 0.48 : glass ? 0.74 : 1,

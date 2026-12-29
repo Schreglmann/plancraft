@@ -8,6 +8,8 @@ import {
   storePackBatch,
   removeModel,
   textureBlocks,
+  doorTextureSlot,
+  isTexturedDoor,
   type LocalTextures,
   type TextureBlock,
   type PackBatch,
@@ -32,8 +34,12 @@ export function TextureSettings({
   const dialog = useRef<HTMLDialogElement>(null);
   const [block, setBlock] = useState<TextureBlock>(textureBlocks[0]);
   const [face, setFace] = useState<"side" | "end">("side");
-  const slot =
-    isLog(block) && face === "end" ? (`${block}|end` as const) : block;
+  const [half, setHalf] = useState<"lower" | "upper">("lower");
+  const slot = isTexturedDoor(block)
+    ? doorTextureSlot(block, half)
+    : isLog(block) && face === "end"
+      ? (`${block}|end` as const)
+      : block;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [batch, setBatch] = useState<PackBatch>();
@@ -131,8 +137,9 @@ export function TextureSettings({
       <p>
         Wähle eine PNG oder ein Resource Pack, das du verwenden darfst. Die
         Texturen bleiben in diesem Browser und gelten für alle Projekte. Bei
-        Stämmen lassen sich Rinde und Schnittflächen getrennt wählen. ZIPs
-        können außerdem einfache Modelle für Stone und Cobblestone enthalten.
+        Stämmen und Türen lassen sich die Texturen pro Fläche bzw. Hälfte
+        getrennt wählen. ZIPs können außerdem einfache Modelle für Stone und
+        Cobblestone enthalten.
       </p>
       <label>
         Block
@@ -143,6 +150,7 @@ export function TextureSettings({
             setError("");
             setBlock(event.target.value as TextureBlock);
             setFace("side");
+            setHalf("lower");
           }}
         >
           {textureBlocks.map((id) => (
@@ -165,6 +173,22 @@ export function TextureSettings({
           >
             <option value="side">Rinde</option>
             <option value="end">Schnittfläche</option>
+          </select>
+        </label>
+      )}
+      {isTexturedDoor(block) && (
+        <label>
+          Türhälfte
+          <select
+            value={half}
+            disabled={busy}
+            onChange={(event) => {
+              setError("");
+              setHalf(event.target.value === "upper" ? "upper" : "lower");
+            }}
+          >
+            <option value="lower">Untere Hälfte</option>
+            <option value="upper">Obere Hälfte</option>
           </select>
         </label>
       )}
