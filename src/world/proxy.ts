@@ -1,5 +1,6 @@
 import { get } from "node:https";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { conditions, validators } from "./validators.ts";
 import { maxPacked, tilePath } from "./tiles.ts";
 import {
   maxOverview,
@@ -38,13 +39,24 @@ export function terrain(req: IncomingMessage, res: ServerResponse) {
   } catch {
     return fail(400);
   }
+  const conditional = conditions(
+    req.headers["if-none-match"],
+    req.headers["if-modified-since"],
+  );
   const upstream = get(
     "https://minecraft.schreglmann.at" + path,
     {
-      headers: { "Accept-Encoding": overview ? "identity" : "gzip" },
+      headers: {
+        "Accept-Encoding": overview ? "identity" : "gzip",
+        ...conditional,
+      },
       signal: AbortSignal.timeout(15000),
     },
     async (r) => {
+      if (r.statusCode === 304 && Object.keys(conditional).length) {
+        r.destroy();
+        return fail(304);
+      }
       const encoding = r.headers["content-encoding"];
       if (
         r.statusCode !== 200 ||
@@ -66,6 +78,12 @@ export function terrain(req: IncomingMessage, res: ServerResponse) {
         }
         const data = Buffer.concat(chunks);
         if (overview) validateOverview(data);
+        const { etag, lastModified } = validators(
+          r.headers.etag,
+          r.headers["last-modified"],
+        );
+        if (etag) res.setHeader("ETag", etag);
+        if (lastModified) res.setHeader("Last-Modified", lastModified);
         res.setHeader("Content-Type", responseType);
         res.end(data);
       } catch {

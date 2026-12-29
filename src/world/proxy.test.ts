@@ -1,0 +1,110 @@
+import { EventEmitter } from "node:events";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { Readable } from "node:stream";
+import { beforeEach, expect, it, vi } from "vitest";
+import { terrain } from "./proxy";
+
+const get = vi.hoisted(() => vi.fn());
+vi.mock("node:https", () => ({ get }));
+beforeEach(() => get.mockReset());
+
+async function call(
+  headers: Record<string, string>,
+  status: number,
+  reply: Record<string, string> = {},
+  body?: Buffer,
+) {
+  const url = "/overview/2/world/0/0";
+  const request = {
+    method: "GET",
+    url,
+    headers: { "x-plancraft": "terrain", ...headers },
+  } as unknown as IncomingMessage;
+  const result = await new Promise<{
+    status: number;
+    headers: Record<string, string>;
+    body: unknown;
+  }>((resolve) => {
+    const responseHeaders: Record<string, string> = {};
+    const response = Object.assign(new EventEmitter(), {
+      statusCode: 200,
+      setHeader: (name: string, value: string) => {
+        responseHeaders[name] = value;
+      },
+      end(body: unknown) {
+        resolve({ status: this.statusCode, headers: responseHeaders, body });
+      },
+    });
+    get.mockImplementationOnce((_url, _options, callback) => {
+      const stream = Object.assign(Readable.from(body ? [body] : []), {
+        statusCode: status,
+        headers: reply,
+      });
+      queueMicrotask(() => callback(stream));
+      return new EventEmitter();
+    });
+    terrain(request, response as unknown as ServerResponse);
+  });
+  return { ...result, upstream: get.mock.calls.at(-1)?.[1].headers };
+}
+
+it("relays conditional requests for allowed tiles and only accepts a solicited 304", async () => {
+  const date = "Mon, 28 Dec 2026 10:00:00 GMT";
+  expect(
+    await call(
+      {
+        "if-none-match": 'W/"tile"',
+        "if-modified-since": date,
+        cookie: "private",
+      },
+      304,
+    ),
+  ).toMatchObject({
+    status: 304,
+    body: undefined,
+    upstream: { "Accept-Encoding": "identity", "If-None-Match": 'W/"tile"' },
+  });
+  expect(get.mock.calls[0][1].headers).not.toHaveProperty("If-Modified-Since");
+  expect(get.mock.calls[0][1].headers).not.toHaveProperty("cookie");
+  expect(await call({ "if-modified-since": date }, 304)).toMatchObject({
+    status: 304,
+    upstream: { "If-Modified-Since": date },
+  });
+  expect(
+    await call(
+      { "if-none-match": "*", "if-modified-since": "not a date" },
+      304,
+    ),
+  ).toMatchObject({ status: 502, upstream: { "Accept-Encoding": "identity" } });
+  expect(get.mock.calls[2][1].headers).toEqual({
+    "Accept-Encoding": "identity",
+  });
+});
+it("forwards validated response metadata on 200 without relaying unrelated headers", async () => {
+  const png = Buffer.alloc(33);
+  png.set([137, 80, 78, 71, 13, 10, 26, 10]);
+  png.writeUInt32BE(13, 8);
+  png.write("IHDR", 12);
+  png.writeUInt32BE(501, 16);
+  png.writeUInt32BE(1002, 20);
+  const date = "Mon, 28 Dec 2026 10:00:00 GMT";
+  const result = await call(
+    {},
+    200,
+    {
+      "content-type": "image/png",
+      etag: '"v2"',
+      "last-modified": date,
+      "set-cookie": "ignored=true",
+    },
+    png,
+  );
+  expect(result).toMatchObject({ status: 200, body: png });
+  expect(result.headers).toEqual({
+    "Content-Type": "image/png",
+    "Cache-Control": "private, no-store",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    ETag: '"v2"',
+    "Last-Modified": date,
+  });
+});

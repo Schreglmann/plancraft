@@ -21,12 +21,19 @@ test("loads the overview only on demand, reuses it and selects coordinates witho
     "base64",
   );
   const requests: string[] = [];
+  const refreshes: string[] = [];
   let releaseTerrain!: () => void;
   const waitForTerrain = new Promise<void>((resolve) => {
     releaseTerrain = resolve;
   });
   await page.route("**/api/terrain/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
+    const validator = route.request().headers()["if-none-match"];
+    if (validator) {
+      refreshes.push(validator);
+      await route.fulfill({ contentType: "image/png", body: png });
+      return;
+    }
     requests.push(path);
     if (
       [
@@ -35,7 +42,11 @@ test("loads the overview only on demand, reuses it and selects coordinates witho
         "/api/terrain/overview/3/world/-1/0",
       ].includes(path)
     )
-      await route.fulfill({ contentType: "image/png", body: png });
+      await route.fulfill({
+        contentType: "image/png",
+        body: png,
+        headers: { ETag: '"test-map"' },
+      });
     else {
       await waitForTerrain;
       await route.fulfill({ status: 404 });
@@ -107,6 +118,11 @@ test("loads the overview only on demand, reuses it and selects coordinates witho
     "/api/terrain/overview/2/world/-1/0",
     "/api/terrain/overview/3/world/-1/0",
   ]);
+  expect(refreshes).toEqual([]);
+  await btn("Kartenvorschau aktualisieren").tap();
+  await expect(map).toBeVisible();
+  expect(refreshes).toEqual(['"test-map"']);
+  await expect(page.getByRole("alert")).toHaveCount(0);
   await map.dispatchEvent("click", {
     clientX: (await map.boundingBox())!.x + width * 0.75,
     clientY: (await map.boundingBox())!.y + height * 0.25,
