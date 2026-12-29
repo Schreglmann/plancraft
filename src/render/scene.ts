@@ -1,3 +1,4 @@
+import type { Bookmark } from "./bookmarks";
 import type { Zone } from "../core/space";
 import type { Landscape } from "../world/World";
 import { tileStart } from "../world/tiles";
@@ -47,7 +48,10 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
     }
     renderer.render(world, camera);
     el.dataset.ready = "true";
-    el.style.setProperty("--angle", controls.getAzimuthalAngle() + "rad");
+    el.parentElement?.style.setProperty(
+      "--angle",
+      (current === "top" ? 0 : controls.getAzimuthalAngle()) + "rad",
+    );
   };
   const resize = () => {
     const w = el.clientWidth,
@@ -68,10 +72,10 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
     renderer.setSize(w, h, false);
     draw();
   };
-  function view(preset: View, plan: Plan) {
+  function view(preset: View, plan: Plan, saved?: Bookmark) {
     const framing = frame(plan, sample);
     current = preset;
-    scale = framing.scale;
+    scale = saved?.scale ?? framing.scale;
     const distance = Math.max(1, scale);
     camera = preset === "perspective" ? lens : ortho;
     controls.object = camera;
@@ -95,7 +99,11 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
         new T.Vector3(...directions[preset]).normalize(),
         camera === lens ? lensDistance() : 55 * distance,
       );
-    camera.zoom = 1;
+    if (saved) {
+      controls.target.fromArray(saved.target);
+      camera.position.fromArray(saved.position);
+    }
+    camera.zoom = saved?.zoom ?? 1;
     controls.update();
     resize();
   }
@@ -268,6 +276,15 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
         };
     },
     view,
+    capture(): Bookmark {
+      return {
+        angle: current,
+        position: camera.position.toArray(),
+        target: controls.target.toArray(),
+        zoom: camera.zoom,
+        scale,
+      };
+    },
     zoom(factor: number) {
       if (camera === lens) {
         const offset = lens.position.clone().sub(controls.target);

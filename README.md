@@ -21,6 +21,8 @@ Ziehen dreht, Rechtsziehen verschiebt; Mausrad oder zwei Finger zoomen. Links ob
 
 In der Perspektive ändert Zoom den Abstand zum Ziel. Wie bei „Frei drehen“ kannst du die Kamera mit der Maus oder einem Finger drehen. „2D-Raster“ schaltet zurück zur senkrechten orthografischen Ansicht.
 
+Die grüne N-Nadel bei „Oben“ zeigt die Nordrichtung (−Z) relativ zur Kameradrehung. Über **Kamerawinkel → Kamerapositionen …** bis zu drei Ausschnitte merken. „Laden“ stellt Blickrichtung, Ziel und Zoom wieder her, ohne Layer oder Fortschritt zu wechseln. „Ersetzen“ erfordert eine Bestätigung. Warte vor dem Neuladen auf „Gespeichert“. Positionen bleiben im jeweiligen lokalen Entwurf, nicht in Kopien, Projektdateien oder Server-Sync. Liegt der Plan nach einer Verschiebung außerhalb des Bildes, „Einpassen“ wählen.
+
 Nach Verschieben oder Kopieren außerhalb des Bildes **Einpassen** wählen. Das richtet Kamera und Grundraster am aktuellen Gesamtplan aus, auch nach Undo. Es setzt Zoom und Verschiebung zurück, aber behält die gewählte Ansicht. Gesamt / Bis Layer / Einzeln und Schieber, Pfeilbuttons oder ↑/↓ steuern die Schnitte ohne Kamerasprung. Beispielursprung (0, 64, 0), keine echten Weltdaten. Details zeigt **Platzierungen**, nicht den Einkauf. Modelle und Texturen sind eigene Annäherungen, keine Vanilla-Assets.
 
 ## Editor

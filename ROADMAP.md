@@ -24,7 +24,7 @@ Die Versionsnummern oben sind Arbeitsbereiche, keine Freigaben. Prüfergebnisse 
 | Auftrag | Nutzbar | Ausstehender Nachweis oder Ausbau |
 |---|---|---|
 | §7–8 Survival | Layer, beide Ghosts, Fortschritt, Materialfokus, Einkaufsmarken, CSV und Materialtausch mit Undo für unterstützte Familien | Versionierte Item- und Stackregeln statt Teilmenge; iPad-Praxistest |
-| §3–5 Ansicht | Perspektive, orthografische 3D-, Drauf-, Iso- und vier Seitenansichten, eigene Näherungsmodelle | Mitdrehender Kompass und Kameraspeicher; rechtmäßige lokale Assets, vollständige States |
+| §3–5 Ansicht | Perspektive, orthografische 3D-, Drauf-, Iso- und vier Seitenansichten, Kompass, drei lokale Kamerapositionen, eigene Näherungsmodelle | Rechtmäßige lokale Assets, vollständige States |
 | §6 Editor | Einzelzellen, Quaderauswahl, Gruppen, Kopie und Transformation | Zeichenwerkzeuge, Mehrfachauswahl, Messen, Favoriten, Verlauf und wiederherstellbare Projektversionen |
 | §12–13 Dateien und Agent | Begrenzter Java-Import, JSON v1, Sponge-v3-Platzierungen, CLI und SVG | Gleicher Build-It-Entwurf in beiden Formaten als reale Vergleichsprobe; Entity-Erhalt beim Export, Litematic-Ausgabe und Headless-Terrainprüfung |
 | §9–11 Welt | Koordinaten, PRBM-Geometrie über lokalen Entwicklungsproxy, Cache, Schnitte und Oberflächenprüfung | Kartenwahl direkt im Bild, LOD, bedarfsgesteuerte Änderungserkennung, privater Produktionszugang; kein Schluss auf unsichtbare Blöcke |

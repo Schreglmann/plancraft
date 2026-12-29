@@ -2,9 +2,11 @@ import { createStore, get, update, keys, set, setMany } from "idb-keyval";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cabin, type Plan } from "./core/plan";
 import type { Portable } from "./io/project";
+import type { Bookmark } from "./render/bookmarks";
 import type { Site } from "./world/World";
 export type Link = { id: string; revision: number };
 export type Draft = Portable & {
+  bookmarks?: (Bookmark | null)[];
   remote?: Link;
   site?: Site;
   id: string;
@@ -88,11 +90,12 @@ export function useSave(
   zones?: Draft["zones"],
   remote?: Link,
   packed?: Set<string>,
+  bookmarks?: Draft["bookmarks"],
 ) {
   // A prior transaction cannot attest to a later render, even before effects run.
   const snapshot = useMemo(
-    () => ({ plan, done, origin, site, zones, remote, packed }),
-    [plan, done, origin, site, zones, remote, packed],
+    () => ({ plan, done, origin, site, zones, remote, packed, bookmarks }),
+    [plan, done, origin, site, zones, remote, packed, bookmarks],
   );
   const queue = useRef(Promise.resolve()),
     revision = useRef(initial.revision),
@@ -120,6 +123,7 @@ export function useSave(
               zones,
               remote,
               packed,
+              bookmarks,
               revision: revision.current + 1,
             };
           },

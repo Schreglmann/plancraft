@@ -1152,3 +1152,62 @@ dialog .entry canvas {
     font-size: 12px;
   }
 }
+
+.needle {
+  width: 22px;
+  height: 22px;
+  color: var(--green);
+  transform: rotate(var(--angle, 0rad));
+  transform-origin: center;
+}
+.positions .row {
+  gap: 8px;
+}
+.positions h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.positions .row button {
+  margin-left: auto;
+}
+.positions p,
+.positions small {
+  color: var(--muted);
+  line-height: 1.45;
+}
+.positions article {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 8px;
+  gap: 6px;
+  padding: 12px;
+}
+.positions article div {
+  flex: 1 0 120px;
+}
+.positions small {
+  display: block;
+  margin-top: 4px;
+}
+.positions article button {
+  min-height: 42px;
+  background: #ffffff0b;
+}
+.positions .accent {
+  color: var(--green);
+  background: #88e8b314;
+}
+
+.positions article > b {
+  flex-basis: 100%;
+}
+@media (max-width: 430px) {
+  .positions article:has(button + button) div {
+    flex-basis: 100%;
+  }
+  .positions article button {
+    padding: 0 10px;
+    flex: auto;
+  }
+}

@@ -16,7 +16,6 @@ import {
   Maximize2,
   Minimize2,
   SquareStack,
-  Square,
   MountainSnow,
   X,
   Orbit,
@@ -46,6 +45,8 @@ import { batch, edit, start, undo, redo } from "./core/edit";
 import { key as posKey, type Block } from "./core/plan";
 import { Cube, Palette } from "./Palette";
 import { label } from "./core/registry";
+import { CameraPositions } from "./CameraPositions";
+import { readBookmarks, type Bookmark } from "./render/bookmarks";
 import type { View } from "./render/framing";
 import { scene } from "./render/scene";
 import { Inventory } from "./Inventory";
@@ -147,6 +148,10 @@ function App({ initial }: { initial: Draft }) {
       ? inspection
       : undefined;
   const [remote, setRemote] = useState(initial.remote);
+  const [bookmarks, setBookmarks] = useState(() =>
+    readBookmarks(initial.bookmarks),
+  );
+  const [positions, setPositions] = useState(false);
   const status = useSave(
     initial,
     plan,
@@ -156,6 +161,7 @@ function App({ initial }: { initial: Draft }) {
     zones,
     remote,
     packed,
+    bookmarks,
   );
   const built = (b: Block) => done.has(stamp(b)),
     completed = useMemo(
@@ -271,7 +277,7 @@ function App({ initial }: { initial: Draft }) {
   }, [plan, y, mode, guide, done, flat, hide, focus, ghost, cut, axis, limit]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (library || worldOpen || spaces || range) return;
+      if (library || worldOpen || spaces || range || positions) return;
       if (e.key === "Escape") {
         setPalette(false);
         setSelected("");
@@ -309,12 +315,31 @@ function App({ initial }: { initial: Draft }) {
       ...(report?.hits ?? []),
     ]);
   }, [zones, plan, report]);
-  const view = (v: View) => {
-    api.current?.view(v, plan);
+  const view = (v: View, saved?: Bookmark) => {
+    api.current?.view(v, plan, saved);
     setAngle(v);
   };
   return (
     <>
+      {positions && (
+        <CameraPositions
+          slots={bookmarks}
+          label={(s) => views[s.angle][1]}
+          close={() => setPositions(false)}
+          save={(i) => {
+            const saved = api.current?.capture();
+            if (!saved) return;
+            setBookmarks((slots) =>
+              slots.map((slot, j) => (i === j ? saved : slot)),
+            );
+            setPositions(false);
+          }}
+          restore={(saved) => {
+            view(saved.angle, saved);
+            setPositions(false);
+          }}
+        />
+      )}
       {range && (
         <Selection
           plan={plan}
@@ -621,17 +646,40 @@ function App({ initial }: { initial: Draft }) {
               <select
                 value={angle}
                 aria-label="Kamerawinkel"
-                onChange={(e) => view(e.target.value as View)}
+                onChange={(e) =>
+                  e.target.value === "bookmarks"
+                    ? setPositions(true)
+                    : view(e.target.value as View)
+                }
               >
                 {Object.entries(views).map(([id, [, name]]) => (
                   <option key={id} value={id}>
                     {name}
                   </option>
                 ))}
+                <option value="bookmarks">Kamerapositionen …</option>
               </select>
             </label>
             <Tool name="Draufsicht" active={top} action={() => view("top")}>
-              <Square />
+              <svg
+                className="needle"
+                data-testid="north"
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  d="M9 7V1L15 7V1"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                />
+                <path d="M12 8L6 16L12 14L18 16Z" fill="currentColor" />
+                <path
+                  d="M12 23L6 17L12 15L18 17Z"
+                  fill="currentColor"
+                  opacity=".45"
+                />
+              </svg>
               <span>Oben</span>
             </Tool>
           </div>
