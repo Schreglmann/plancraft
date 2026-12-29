@@ -20,6 +20,7 @@ import {
   type Box,
 } from "./models";
 import { partialBoxGeometry } from "./partialUv";
+import type { LocalModels } from "./localModels";
 export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   let scale = 1,
     current: View = "free";
@@ -51,6 +52,8 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
     mats = new Map<string, T.MeshLambertMaterial>();
   const logGeometries = new Map<LogAxis, T.BoxGeometry>();
   const partialGeometries = new Map<string, T.BoxGeometry>();
+  const noModels: LocalModels = new Map();
+  let previousModels = noModels;
   function boxGeometry(
     axis: LogAxis | undefined,
     variant: string | undefined,
@@ -435,8 +438,15 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
       preview?: { y: number; below: boolean; above: boolean },
       hide = false,
       focus = "",
+      models = noModels,
     ) {
       clear();
+      if (models !== previousModels) {
+        partialGeometries.forEach((geo) => geo.dispose());
+        partialGeometries.clear();
+        previousModels = models;
+      }
+      el.dataset.localModels = String(models.size);
       raster = flat ? new Map(blocks.map((b) => [key(b), b])) : undefined;
       if (preview) {
         const candidates = [...plan.values()];
@@ -472,15 +482,18 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
         }
       >();
       const surfaceBlocks =
-        flat || blocks.length < 1024 ? blocks : exposed(blocks);
+        flat || blocks.length < 1024 ? blocks : exposed(blocks, models);
       for (const b of surfaceBlocks) {
         for (const { id, boxes } of layers(b, plan, flat)) {
           const axis = logAxis(id, b.states.axis);
           const surfaceId = surfaceMaterialId(id);
-          for (const box of boxes) {
+          const custom = flat ? undefined : models.get(id);
+          for (const box of custom ?? boxes) {
             const [w, h, d, x, y, z] = box;
             const partial =
-              !flat && surfaceId !== id && (w < 1 || h < 1 || d < 1);
+              !flat &&
+              (surfaceId !== id || custom) &&
+              (w < 1 || h < 1 || d < 1);
             const variant = partial ? box.join(",") : undefined;
             const groupKey = axis
               ? `${id}|${axis}`

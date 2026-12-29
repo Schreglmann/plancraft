@@ -82,3 +82,4 @@
 - Lokale Resource Packs (ZIP) können die 14 unterstützten Texturslots nach Prüfung und Bestätigung in einem Schritt ersetzen. Modelle und Animationen werden nicht importiert.
 - Slabs und Stairs aus sieben Vanilla-Familien übernehmen die lokalen Texturen ihrer Vollblöcke, ohne Platzierungen oder Block-States zu ändern.
 - Slab-/Stair-Teilflächen zeigen den passenden Teil der Vollblocktextur, ohne Änderung an Picking, Geometrieform oder flacher Layervorschau.
+- Lokale ZIPs können zwei eigenständige, begrenzte Blockmodelle für Stone und Cobblestone importieren. Nicht unterstützte Varianten werden gemeldet statt interpretiert; Geometrie bleibt aus Projektdateien und Sync ausgeschlossen.

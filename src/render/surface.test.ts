@@ -24,3 +24,7 @@ it("culls only behind six visible opaque neighbors", () => {
       ).toContain(cube[13]);
   }
 });
+
+it("never lets a local model serve as a full opaque neighbor", () => {
+  expect(exposed(cube, new Set(["minecraft:stone"]))).toContain(cube[13]);
+});

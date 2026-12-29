@@ -17,11 +17,19 @@ const solid = new Set(
     "dark_oak_planks",
   ].map((n) => "minecraft:" + n),
 );
-export function exposed(shown: Block[]) {
+export function exposed(
+  shown: Block[],
+  overrides?: { has(id: string): boolean },
+) {
   // Build from the active slice, never the source map: hiding a layer must reopen its floor.
   const opaque = new Set<string>();
   for (const b of shown)
-    if (solid.has(b.id) && b.states.waterlogged !== "true") opaque.add(key(b));
+    if (
+      solid.has(b.id) &&
+      !overrides?.has(b.id) &&
+      b.states.waterlogged !== "true"
+    )
+      opaque.add(key(b));
   if (opaque.size < 6) return shown;
   return shown.filter(
     ({ x, y, z }) =>

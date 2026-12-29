@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { test as it, expect } from "@playwright/test";
 import { Uint8ArrayReader, Uint8ArrayWriter, ZipWriter } from "@zip.js/zip.js";
 import { randomBytes } from "node:crypto";
@@ -93,14 +94,30 @@ it("opens the resource-pack importer for the first time offline under the produc
       "assets/minecraft/textures/block/stone.png",
       new Uint8ArrayReader(new Uint8Array(Buffer.from(colorPng, "base64"))),
     );
+    const model = "assets/minecraft/models/block/stone.json";
+    await zip.add(
+      model,
+      new Uint8ArrayReader(
+        new Uint8Array(await readFile(`examples/resource-pack/${model}`)),
+      ),
+    );
     await page.getByLabel("Kamerawinkel").selectOption("textures");
     await page.getByLabel("Resource Pack (ZIP)").setInputFiles({
       name: "own.zip",
       mimeType: "application/zip",
       buffer: Buffer.from(await zip.close()),
     });
-    await page.getByRole("button", { name: "Texturen übernehmen" }).click();
+    await page
+      .getByRole("button", {
+        name: "Texturen und Modelle übernehmen",
+        exact: true,
+      })
+      .click();
     await expect(scene).toHaveAttribute("data-local-textures", "1");
+    await expect(scene).toHaveAttribute("data-local-models", "1");
+    await page.reload();
+    await expect(scene).toHaveAttribute("data-local-textures", "1");
+    await expect(scene).toHaveAttribute("data-local-models", "1");
   } finally {
     await close();
   }

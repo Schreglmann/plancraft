@@ -1,4 +1,10 @@
 import { createStore, del, getMany, set, setMany } from "idb-keyval";
+import {
+  modelIds,
+  parseLocalModel,
+  type LocalModels,
+  type ModelId,
+} from "./localModels";
 import { logIds, type LogId } from "./logFaces";
 
 export const textureBlocks = [
@@ -90,17 +96,58 @@ export async function storeTexture(id: TextureSlot, file?: Blob) {
   return canvas;
 }
 
-export type TextureBatch = ReadonlyMap<
-  TextureSlot,
-  { bytes: ArrayBuffer; image: HTMLCanvasElement }
->;
+export type TextureAsset = { bytes: ArrayBuffer; image: HTMLCanvasElement };
+export type TextureBatch = ReadonlyMap<TextureSlot, TextureAsset>;
 
-export async function storeTextureBatch(
-  batch: TextureBatch,
-): Promise<LocalTextures> {
+export async function storePackBatch(batch: PackBatch) {
   await setMany(
-    Array.from(batch, ([slot, { bytes }]) => [slot, bytes]),
+    [
+      ...Array.from(
+        batch.textures,
+        ([slot, { bytes }]): [string, ArrayBuffer] => [slot, bytes],
+      ),
+      ...Array.from(batch.models, ([id, { bytes }]): [string, ArrayBuffer] => [
+        modelKey(id),
+        bytes,
+      ]),
+    ],
     store,
   );
-  return new Map(Array.from(batch, ([slot, { image }]) => [slot, image]));
+  return {
+    textures: new Map(
+      Array.from(batch.textures, ([slot, { image }]) => [slot, image]),
+    ),
+    models: new Map(Array.from(batch.models, ([id, { boxes }]) => [id, boxes])),
+  };
+}
+
+const modelKey = (id: ModelId) => `model|${id}`;
+export type ModelAsset = {
+  bytes: ArrayBuffer;
+  boxes: NonNullable<ReturnType<typeof parseLocalModel>>;
+};
+export type ModelBatch = ReadonlyMap<ModelId, ModelAsset>;
+export interface PackBatch {
+  textures: TextureBatch;
+  models: ModelBatch;
+  unsupportedModels: number;
+}
+
+export async function loadModels(): Promise<LocalModels> {
+  const files = await getMany<unknown>(modelIds.map(modelKey), store);
+  const models = new Map<
+    string,
+    NonNullable<ReturnType<typeof parseLocalModel>>
+  >();
+  modelIds.forEach((id, i) => {
+    const file = files[i];
+    if (!(file instanceof ArrayBuffer)) return;
+    const boxes = parseLocalModel(id, file);
+    if (boxes) models.set(id, boxes);
+  });
+  return models;
+}
+
+export async function removeModel(id: ModelId) {
+  await del(modelKey(id), store);
 }

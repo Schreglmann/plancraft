@@ -2,25 +2,31 @@ import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { label } from "./core/registry";
 import { isLog } from "./render/logFaces";
+import { modelIds, type LocalModels, type ModelId } from "./render/localModels";
 import {
   storeTexture,
-  storeTextureBatch,
+  storePackBatch,
+  removeModel,
   textureBlocks,
   type LocalTextures,
   type TextureBlock,
-  type TextureBatch,
+  type PackBatch,
   type TextureSlot,
 } from "./render/textures";
 
 export function TextureSettings({
   textures,
   update,
+  models,
+  remove,
   apply,
   close,
 }: {
   textures: LocalTextures;
   update: (id: TextureSlot, image?: HTMLCanvasElement) => void;
-  apply: (batch: LocalTextures) => void;
+  models: LocalModels;
+  remove: (id: ModelId) => void;
+  apply: (batch: Awaited<ReturnType<typeof storePackBatch>>) => void;
   close: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -30,7 +36,7 @@ export function TextureSettings({
     isLog(block) && face === "end" ? (`${block}|end` as const) : block;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [batch, setBatch] = useState<TextureBatch>();
+  const [batch, setBatch] = useState<PackBatch>();
   const [packStatus, setPackStatus] = useState("");
   useEffect(() => {
     dialog.current!.showModal();
@@ -71,22 +77,40 @@ export function TextureSettings({
     }
   }
   async function savePack() {
-    if (!batch) return;
+    if (!batch || !(batch.textures.size || batch.models.size)) return;
     setBusy(true);
     setError("");
     try {
-      apply(await storeTextureBatch(batch));
+      apply(await storePackBatch(batch));
       setBatch(undefined);
-      setPackStatus(`${batch.size} lokal übernommen.`);
+      setPackStatus("Resource Pack lokal übernommen.");
     } catch {
       setError("Resource Pack konnte nicht gespeichert werden.");
     } finally {
       setBusy(false);
     }
   }
+  async function resetModel(id: ModelId) {
+    setBusy(true);
+    setError("");
+    setBatch(undefined);
+    setPackStatus("");
+    try {
+      await removeModel(id);
+      remove(id);
+    } catch {
+      setError("Standardmodell konnte nicht wiederhergestellt werden.");
+    } finally {
+      setBusy(false);
+    }
+  }
   const custom = textures.has(slot);
+  const model = modelIds.find((id) => id === block && models.has(id));
   const replaced = batch
-    ? [...batch.keys()].filter((id) => textures.has(id)).length
+    ? [...batch.textures.keys()].filter((id) => textures.has(id)).length
+    : 0;
+  const replacedModels = batch
+    ? [...batch.models.keys()].filter((id) => models.has(id)).length
     : 0;
   return (
     <dialog
@@ -107,7 +131,8 @@ export function TextureSettings({
       <p>
         Wähle eine PNG oder ein Resource Pack, das du verwenden darfst. Die
         Texturen bleiben in diesem Browser und gelten für alle Projekte. Bei
-        Stämmen lassen sich Rinde und Schnittflächen getrennt wählen.
+        Stämmen lassen sich Rinde und Schnittflächen getrennt wählen. ZIPs
+        können außerdem einfache Modelle für Stone und Cobblestone enthalten.
       </p>
       <label>
         Block
@@ -169,6 +194,11 @@ export function TextureSettings({
           Standardtextur wiederherstellen
         </button>
       )}
+      {model && (
+        <button disabled={busy} onClick={() => void resetModel(model)}>
+          Standardmodell wiederherstellen
+        </button>
+      )}
       <label>
         Resource Pack (ZIP)
         <input
@@ -184,19 +214,43 @@ export function TextureSettings({
       </label>
       {batch && (
         <>
-          <p aria-live="polite">
-            {batch.size === 1
-              ? "1 passende Textur"
-              : `${batch.size} passende Texturen`}
-            .
-            {replaced > 0 &&
-              (replaced === 1
-                ? " 1 vorhandene Textur wird ersetzt."
-                : ` ${replaced} vorhandene Texturen werden ersetzt.`)}
-          </p>
-          <button disabled={busy} onClick={() => void savePack()}>
-            Texturen übernehmen
-          </button>
+          {batch.textures.size > 0 && (
+            <p aria-live="polite">
+              {batch.textures.size === 1
+                ? "1 passende Textur"
+                : `${batch.textures.size} passende Texturen`}
+              .
+              {replaced > 0 &&
+                (replaced === 1
+                  ? " 1 vorhandene Textur wird ersetzt."
+                  : ` ${replaced} vorhandene Texturen werden ersetzt.`)}
+            </p>
+          )}
+          {(batch.models.size > 0 || batch.unsupportedModels > 0) && (
+            <p aria-live="polite">
+              {batch.models.size === 1
+                ? "1 passendes Modell"
+                : `${batch.models.size} passende Modelle`}
+              .
+              {replacedModels > 0 &&
+                (replacedModels === 1
+                  ? " 1 vorhandenes Modell wird ersetzt."
+                  : ` ${replacedModels} vorhandene Modelle werden ersetzt.`)}
+              {batch.unsupportedModels > 0 &&
+                (batch.unsupportedModels === 1
+                  ? " 1 nicht unterstütztes Modell ignoriert."
+                  : ` ${batch.unsupportedModels} nicht unterstützte Modelle ignoriert.`)}
+            </p>
+          )}
+          {(batch.textures.size > 0 || batch.models.size > 0) && (
+            <button disabled={busy} onClick={() => void savePack()}>
+              {batch.models.size === 0
+                ? "Texturen übernehmen"
+                : batch.textures.size === 0
+                  ? "Modelle übernehmen"
+                  : "Texturen und Modelle übernehmen"}
+            </button>
+          )}
         </>
       )}
       {packStatus && <p aria-live="polite">{packStatus}</p>}

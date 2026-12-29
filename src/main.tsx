@@ -70,7 +70,12 @@ import { readBookmarks, type Bookmark } from "./render/bookmarks";
 import type { View } from "./render/framing";
 import { scene } from "./render/scene";
 import { TextureSettings } from "./TextureSettings";
-import { loadTextures, type LocalTextures } from "./render/textures";
+import {
+  loadModels,
+  loadTextures,
+  type LocalTextures,
+} from "./render/textures";
+import type { LocalModels } from "./render/localModels";
 import { Inventory } from "./Inventory";
 import { stamp, toggle } from "./core/materials";
 import { Projects } from "./Projects";
@@ -178,6 +183,7 @@ function App({ initial }: { initial: Draft }) {
   const [positions, setPositions] = useState(false);
   const [textureSettings, setTextureSettings] = useState(false);
   const [textures, setTextures] = useState<LocalTextures>();
+  const [models, setModels] = useState<LocalModels>();
   const status = useSave(
     initial,
     plan,
@@ -353,6 +359,13 @@ function App({ initial }: { initial: Draft }) {
   }, []);
   useEffect(() => {
     let active = true;
+    loadModels()
+      .then((items) => {
+        if (active) setModels(items);
+      })
+      .catch(() => {
+        if (active) setModels(new Map());
+      });
     loadTextures()
       .then((items) => {
         if (active) setTextures(items);
@@ -379,8 +392,23 @@ function App({ initial }: { initial: Draft }) {
         : undefined,
       hide,
       focus,
+      models,
     );
-  }, [plan, y, mode, guide, done, flat, hide, focus, ghost, cut, axis, limit]);
+  }, [
+    plan,
+    y,
+    mode,
+    guide,
+    done,
+    flat,
+    hide,
+    focus,
+    ghost,
+    cut,
+    axis,
+    limit,
+    models,
+  ]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (
@@ -440,13 +468,28 @@ function App({ initial }: { initial: Draft }) {
   };
   return (
     <>
-      {textureSettings && textures && (
+      {textureSettings && textures && models && (
         <TextureSettings
           textures={textures}
           close={() => setTextureSettings(false)}
-          apply={(batch) =>
-            setTextures((previous) => new Map([...(previous ?? []), ...batch]))
+          models={models}
+          remove={(id) =>
+            setModels((previous) => {
+              const next = new Map(previous);
+              next.delete(id);
+              return next;
+            })
           }
+          apply={(batch) => {
+            if (batch.textures.size)
+              setTextures(
+                (previous) => new Map([...(previous ?? []), ...batch.textures]),
+              );
+            if (batch.models.size)
+              setModels(
+                (previous) => new Map([...(previous ?? []), ...batch.models]),
+              );
+          }}
           update={(id, image) => {
             const next = new Map(textures);
             if (image) next.set(id, image);
@@ -895,7 +938,7 @@ function App({ initial }: { initial: Draft }) {
                   </option>
                 ))}
                 <option value="bookmarks">Kamerapositionen …</option>
-                <option value="textures" disabled={!textures}>
+                <option value="textures" disabled={!textures || !models}>
                   Lokale Blocktexturen …
                 </option>
               </select>

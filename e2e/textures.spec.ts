@@ -103,6 +103,9 @@ test("maps the two local log textures to the faces selected by the block axis", 
     ),
   });
   await btn("Als neues Projekt importieren").click();
+  await expect(
+    page.getByRole("heading", { name: "Projekte", exact: true }),
+  ).toHaveCount(0);
   const camera = page.getByLabel("Kamerawinkel");
   const scene = page.locator("canvas[aria-label='3D-Bauplan']");
   await expect(scene).toHaveAttribute("data-ready", "true");
@@ -254,6 +257,9 @@ test("updates slab and stair surfaces through their source textures without chan
     ),
   });
   await button("Als neues Projekt importieren").click();
+  await expect(
+    page.getByRole("heading", { name: "Projekte", exact: true }),
+  ).toHaveCount(0);
   const scene = page.locator("canvas[aria-label='3D-Bauplan']");
   const camera = page.getByLabel("Kamerawinkel");
   await expect(scene).toHaveAttribute("data-ready", "true");
@@ -346,6 +352,9 @@ test("samples the correct half of a full-block texture on slab side faces", asyn
     ),
   });
   await button("Als neues Projekt importieren").click();
+  await expect(
+    page.getByRole("heading", { name: "Projekte", exact: true }),
+  ).toHaveCount(0);
   const image = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 16;
@@ -360,13 +369,11 @@ test("samples the correct half of a full-block texture on slab side faces", asyn
   await camera.selectOption("textures");
   const dialog = page.getByRole("dialog", { name: "Lokale Blocktexturen" });
   await dialog.getByLabel("Block").selectOption("minecraft:oak_planks");
-  await dialog
-    .getByLabel("PNG-Datei")
-    .setInputFiles({
-      name: "half.png",
-      mimeType: "image/png",
-      buffer: Buffer.from(image, "base64"),
-    });
+  await dialog.getByLabel("PNG-Datei").setInputFiles({
+    name: "half.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(image, "base64"),
+  });
   await expect(dialog.getByRole("status")).toHaveText("Lokale PNG aktiv");
   await dialog.getByRole("button", { name: "Schließen", exact: true }).click();
   await camera.selectOption("south");
@@ -407,4 +414,114 @@ test("samples the correct half of a full-block texture on slab side faces", asyn
     path: "artifacts/Plancraft-UV-Test.png",
     animations: "disabled",
   });
+});
+
+test("previews a local block model, keeps its picked ID, and restores the standard cube", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 900, height: 700 });
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Projekte").click();
+  await page.locator("input[type=file]").setInputFiles({
+    name: "Modell.plancraft.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        version: 1,
+        format: "plancraft",
+        name: "Modell",
+        built: [],
+        blocks: [{ id: "minecraft:stone", x: 0, y: 0, z: 0, states: {} }],
+      }),
+    ),
+  });
+  await button("Als neues Projekt importieren").click();
+  await expect(
+    page.getByRole("heading", { name: "Projekte", exact: true }),
+  ).toHaveCount(0);
+  const camera = page.getByLabel("Kamerawinkel");
+  const scene = page.locator("canvas[aria-label='3D-Bauplan']");
+  const dialog = page.getByRole("dialog", { name: "Lokale Blocktexturen" });
+  await expect(scene).toHaveAttribute("data-ready", "true");
+  const snap = () => scene.screenshot({ animations: "disabled" });
+  await button("Einzeln").click();
+  await camera.selectOption("top");
+  const originalTile = await snap();
+  await button("Gesamt").click();
+  await camera.selectOption("south");
+  const before = await snap();
+  const writer = new ZipWriter(new Uint8ArrayWriter(), {
+    useWebWorkers: false,
+  });
+  const stone = "assets/minecraft/models/block/stone.json";
+  const content = await (
+    await import("node:fs/promises")
+  ).readFile(`examples/resource-pack/${stone}`);
+  await writer.add(stone, new Uint8ArrayReader(new Uint8Array(content)));
+  await writer.add(
+    "assets/minecraft/models/block/cobblestone.json",
+    new Uint8ArrayReader(
+      new TextEncoder().encode(
+        JSON.stringify({
+          parent: "minecraft:block/cube_all",
+          textures: { all: "minecraft:block/cobblestone" },
+        }),
+      ),
+    ),
+  );
+  await camera.selectOption("textures");
+  await dialog.getByLabel("Resource Pack (ZIP)").setInputFiles({
+    name: "models.zip",
+    mimeType: "application/zip",
+    buffer: Buffer.from(await writer.close()),
+  });
+  await expect(
+    dialog.getByText("1 passendes Modell", { exact: false }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByText("1 nicht unterstütztes Modell", { exact: false }),
+  ).toBeVisible();
+  await expect(scene).toHaveAttribute("data-local-models", "0");
+  await button("Modelle übernehmen").click();
+  await expect(scene).toHaveAttribute("data-local-models", "1");
+  await button("Schließen").click();
+  await camera.selectOption("south");
+  await expect(camera).toHaveValue("south");
+  const after = await snap();
+  expect(after.equals(before)).toBe(false);
+  await page.screenshot({
+    path: "artifacts/Plancraft-Blockmodell.png",
+    animations: "disabled",
+  });
+  await button("Einzeln").click();
+  await camera.selectOption("top");
+  expect((await snap()).equals(originalTile)).toBe(true);
+  await page.reload();
+  await expect(scene).toHaveAttribute("data-local-models", "1");
+  await button("Gesamt").click();
+  await camera.selectOption("south");
+  expect((await snap()).equals(after)).toBe(true);
+  const bounds = (await scene.boundingBox())!;
+  await scene.click({
+    position: { x: bounds.width / 2, y: bounds.height / 2 + 8 },
+  });
+  await expect(page.getByTestId("selection")).toContainText(
+    "Stone · 0 / 0 / 0",
+  );
+  await scene.click({
+    position: { x: bounds.width / 2, y: bounds.height / 2 - 8 },
+  });
+  await expect(page.getByTestId("selection")).toHaveCount(0);
+  await camera.selectOption("textures");
+  await dialog.getByLabel("Block").selectOption("minecraft:stone");
+  await button("Standardmodell wiederherstellen").click();
+  await expect(scene).toHaveAttribute("data-local-models", "0");
+  await button("Schließen").click();
+  // Clear the outline before comparing the restored render to its initial render.
+  await scene.click({
+    position: { x: bounds.width * 0.85, y: bounds.height * 0.35 },
+  });
+  expect((await snap()).equals(before)).toBe(true);
 });
