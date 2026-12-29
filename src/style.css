@@ -1107,3 +1107,48 @@ dialog .entry canvas {
     left: 6px;
   }
 }
+
+.camera-pick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  gap: 6px;
+  min-width: 78px;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 9px;
+  color: var(--green);
+  background: #84e6ae1c;
+}
+.camera-pick:focus-within {
+  outline: 2px solid var(--green);
+}
+.camera-pick select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+.camera-pick svg:last-of-type {
+  width: 13px;
+}
+.camera-pick b {
+  font-weight: 600;
+}
+@media (max-width: 700px), (max-height: 600px) {
+  .camera-pick {
+    min-width: 40px;
+    padding: 0;
+    gap: 2px;
+  }
+  .camera-pick span {
+    display: none;
+  }
+  .camera-pick b {
+    font-size: 12px;
+  }
+}

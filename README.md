@@ -17,7 +17,9 @@ Für WebKit auf einem Testsystem mit passenden Systembibliotheken zusätzlich `n
 
 ## Waldhütte
 
-Ziehen dreht, Rechtsziehen verschiebt; Mausrad oder zwei Finger zoomen. Mit „Oben“ von oben schauen, „3D“ setzt die schräge Kamera zurück. Gesamt / Bis Layer / Einzeln und Schieber, Pfeilbuttons oder ↑/↓ steuern die Schnitte ohne Kamerasprung. Beispielursprung (0, 64, 0), keine echten Weltdaten. Details zeigt **Platzierungen**, nicht den Einkauf. Modelle und Texturen sind eigene Annäherungen, keine Vanilla-Assets.
+Ziehen dreht, Rechtsziehen verschiebt; Mausrad oder zwei Finger zoomen. Links oben das Kameramenü öffnen: „Frei drehen“, „Isometrisch“ (gleiche Achsenverkürzung), Front aus Süden (+Z), Rückseite aus Norden (−Z), rechts aus Osten (+X) und links aus Westen (−X). Die Buchstaben bezeichnen den Standort der Kamera, nicht das Blickziel. „Oben“ zeigt den Grundriss mit Norden oben. In festen Ansichten verschiebt Ziehen den Ausschnitt. Bei Seitenansichten im Editor auf eine vorhandene Fläche tippen; zum Starten auf leerem Boden in die Draufsicht wechseln.
+
+Nach Verschieben oder Kopieren außerhalb des Bildes **Einpassen** wählen. Das richtet Kamera und Grundraster am aktuellen Gesamtplan aus, auch nach Undo. Es setzt Zoom und Verschiebung zurück, aber behält die gewählte Ansicht. Gesamt / Bis Layer / Einzeln und Schieber, Pfeilbuttons oder ↑/↓ steuern die Schnitte ohne Kamerasprung. Beispielursprung (0, 64, 0), keine echten Weltdaten. Details zeigt **Platzierungen**, nicht den Einkauf. Modelle und Texturen sind eigene Annäherungen, keine Vanilla-Assets.
 
 ## Editor
 

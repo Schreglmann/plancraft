@@ -2,6 +2,7 @@ import { useMemo, useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Box,
+  ChevronDown,
   Layers,
   Boxes,
   PanelRight,
@@ -44,6 +45,7 @@ import { batch, edit, start, undo, redo } from "./core/edit";
 import { key as posKey, type Block } from "./core/plan";
 import { Cube, Palette } from "./Palette";
 import { label } from "./core/registry";
+import type { View } from "./render/framing";
 import { scene } from "./render/scene";
 import { Inventory } from "./Inventory";
 import { stamp, toggle } from "./core/materials";
@@ -53,6 +55,15 @@ import { Map as MapIcon } from "lucide-react";
 import { Spaces, type Inspection } from "./Spaces";
 import { analyze, type Zone } from "./core/space";
 import "./style.css";
+const views: Record<View, [string, string]> = {
+  free: ["3D", "Frei drehen"],
+  iso: ["Iso", "Isometrisch"],
+  south: ["S", "Front · von Süden (+Z)"],
+  north: ["N", "Rückseite · von Norden (−Z)"],
+  east: ["E", "Rechts · von Osten (+X)"],
+  west: ["W", "Links · von Westen (−X)"],
+  top: ["Y", "Oben · von oben (+Y)"],
+};
 function Tool({
   name,
   action,
@@ -163,7 +174,8 @@ function App({ initial }: { initial: Draft }) {
     [notice, setNotice] = useState("");
   const [mode, setMode] = useState<Mode>("all"),
     [open, setOpen] = useState(innerWidth >= 960),
-    [top, setTop] = useState(false),
+    [angle, setAngle] = useState<View>("free"),
+    top = angle === "top",
     [grid, setGrid] = useState(true),
     [full, setFull] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null),
@@ -295,9 +307,9 @@ function App({ initial }: { initial: Draft }) {
       ...(report?.hits ?? []),
     ]);
   }, [zones, plan, report]);
-  const view = (v: boolean) => {
-    api.current?.view(v);
-    setTop(v);
+  const view = (v: View) => {
+    api.current?.view(v, plan);
+    setAngle(v);
   };
   return (
     <>
@@ -591,11 +603,23 @@ function App({ initial }: { initial: Draft }) {
             </div>
           )}
           <div className="views panel">
-            <Tool name="Isometrisch" active={!top} action={() => view(false)}>
-              <Box />
-              <span>3D</span>
-            </Tool>
-            <Tool name="Draufsicht" active={top} action={() => view(true)}>
+            <label className="camera-pick" title={views[angle][1]}>
+              {angle === "free" || top ? <Box /> : <b>{views[angle][0]}</b>}
+              {(angle === "free" || top) && <span>3D</span>}
+              <ChevronDown />
+              <select
+                value={angle}
+                aria-label="Kamerawinkel"
+                onChange={(e) => view(e.target.value as View)}
+              >
+                {Object.entries(views).map(([id, [, name]]) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Tool name="Draufsicht" active={top} action={() => view("top")}>
               <Square />
               <span>Oben</span>
             </Tool>
@@ -616,7 +640,7 @@ function App({ initial }: { initial: Draft }) {
                 active={flat}
                 action={() => {
                   setMode("single");
-                  view(true);
+                  view("top");
                   setGrid(true);
                   api.current?.grid(true);
                 }}
@@ -662,7 +686,7 @@ function App({ initial }: { initial: Draft }) {
             <Tool name="Verkleinern" action={() => api.current?.zoom(0.8)}>
               <Minus />
             </Tool>
-            <Tool name="Einpassen" action={() => view(top)}>
+            <Tool name="Einpassen" action={() => view(angle)}>
               <Scan />
             </Tool>
             <hr />
@@ -804,7 +828,10 @@ function App({ initial }: { initial: Draft }) {
           </div>
           <div className="hint">
             <Orbit />
-            Ziehen zum Drehen · Scrollen zum Zoomen
+            {angle === "free"
+              ? "Ziehen zum Drehen"
+              : "Ziehen zum Verschieben"}{" "}
+            · Scrollen zum Zoomen
           </div>
         </section>
         {palette && (

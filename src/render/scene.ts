@@ -4,27 +4,14 @@ import { tileStart } from "../world/tiles";
 import type { Point } from "../core/plan";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { key, bounds, type Block, type Plan } from "../core/plan";
+import { directions, frame, type View } from "./framing";
+import { key, type Block, type Plan } from "../core/plan";
 import { stamp, matches } from "../core/materials";
 import { exposed } from "./surface";
 import { material, layers } from "./models";
 export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
-  const { min, max } = bounds([...initial.values()]);
-  const center = new T.Vector3(
-    (max.x + min.x) / 2,
-    (max.y + min.y) / 2,
-    (max.z + min.z) / 2,
-  );
-  if (sample) center.set(0, 3.55, 1);
-  const scale =
-    sample || !initial.size
-      ? 1
-      : Math.max(
-          0.35,
-          Math.hypot(max.x - min.x + 1, max.y - min.y + 1, max.z - min.z + 1) /
-            21,
-        );
-  const distance = Math.max(1, scale);
+  let scale = 1,
+    current: View = "free";
   const renderer = new T.WebGLRenderer({
     canvas: el,
     antialias: true,
@@ -32,15 +19,15 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   const world = new T.Scene(),
-    camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 500 * distance);
+    camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 500);
   const controls = new OrbitControls(camera, el);
-  controls.maxPolarAngle = Math.PI * 0.4999;
+  controls.maxPolarAngle = Math.PI / 2;
   controls.minZoom = 0.28;
-  controls.maxZoom = 16 * distance;
+
   const sun = new T.DirectionalLight(0xffefd7, 2.1);
   sun.position.set(-6, 11, 7);
   const grid = new T.GridHelper(81, 81, 0x617381, 0x526372);
-  grid.position.set(Math.round(center.x), min.y - 0.51, Math.round(center.z));
+
   grid.material.transparent = true;
   grid.material.opacity = 0.29;
   world.add(grid, sun, new T.HemisphereLight(0xf6faff, 0xb6b8cf, 1.98));
@@ -49,6 +36,12 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   let raster: Plan | undefined;
   const meshes = new Map<T.InstancedMesh, Block[]>();
   const draw = () => {
+    // OrbitControls nudges the poles. Keep an exact, north-up raster even for tall plans.
+    if (current === "top") {
+      camera.position.x = controls.target.x;
+      camera.position.z = controls.target.z;
+      camera.rotation.set(-Math.PI / 2, 0, 0);
+    }
     renderer.render(world, camera);
     el.dataset.ready = "true";
     el.style.setProperty("--angle", controls.getAzimuthalAngle() + "rad");
@@ -66,25 +59,35 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
     renderer.setSize(w, h, false);
     draw();
   };
-  function view(top = false) {
-    controls.enableRotate = !top;
-    controls.touches.ONE = top ? T.TOUCH.PAN : T.TOUCH.ROTATE;
-    controls.mouseButtons.LEFT = top ? T.MOUSE.PAN : T.MOUSE.ROTATE;
-    controls.target.copy(center);
+  function view(preset: View, plan: Plan) {
+    const framing = frame(plan, sample);
+    current = preset;
+    scale = framing.scale;
+    const distance = Math.max(1, scale);
+    const free = preset === "free";
+    controls.enableRotate = free;
+    controls.touches.ONE = free ? T.TOUCH.ROTATE : T.TOUCH.PAN;
+    controls.mouseButtons.LEFT = free ? T.MOUSE.ROTATE : T.MOUSE.PAN;
+    controls.target.set(...framing.center);
+    grid.position.set(
+      Math.round(controls.target.x),
+      framing.floor,
+      Math.round(controls.target.z),
+    );
+    controls.maxZoom = 16 * distance;
+    camera.far = 500 * distance;
     camera.position
       .copy(controls.target)
       .addScaledVector(
-        top ? new T.Vector3(0, 50, 0.001) : new T.Vector3(25, 24, 42),
-        distance,
+        new T.Vector3(...directions[preset]).normalize(),
+        55 * distance,
       );
     camera.zoom = 1;
-    camera.updateProjectionMatrix();
     controls.update();
-    draw();
+    resize();
   }
   controls.addEventListener("change", draw);
-  view();
-  resize();
+  view("free", initial);
   const ro = new ResizeObserver(resize);
   ro.observe(el);
   const ghosts: T.InstancedMesh[] = [];
@@ -234,6 +237,7 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
           n = hit.face.normal;
         return { b, target: { x: b.x + n.x, y: b.y + n.y, z: b.z + n.z } };
       }
+      if (Math.abs(ray.ray.direction.y) < 1e-8) return;
       const p = ray.ray.intersectPlane(
         new T.Plane(new T.Vector3(0, 1, 0), 0.5 - level),
         new T.Vector3(),
