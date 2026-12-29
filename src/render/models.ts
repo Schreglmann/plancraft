@@ -1,6 +1,8 @@
 import * as T from "three";
 import { type Block, type Plan, key } from "../core/plan";
 import { short, color } from "../core/registry";
+import { isLog } from "./logFaces";
+import type { LocalTextures } from "./textures";
 // Original, deterministic pixel patterns by default. Local overrides are passed explicitly.
 function procedural(id: string) {
   const n = short(id),
@@ -33,15 +35,33 @@ function procedural(id: string) {
   }
   return c;
 }
-export function blockTexture(id: string, image?: HTMLCanvasElement) {
-  const map = new T.CanvasTexture(image ?? procedural(id));
+export function blockTexture(id: string, textures: LocalTextures) {
+  let image = textures.get(id) ?? procedural(id);
+  const log = isLog(id);
+  if (log) {
+    const end = textures.get(`${id}|end`) ?? procedural(id);
+    const side = Math.max(image.width, end.width);
+    const atlas = document.createElement("canvas");
+    atlas.width = side * 2;
+    atlas.height = side;
+    const context = atlas.getContext("2d")!;
+    context.imageSmoothingEnabled = false;
+    context.drawImage(image, 0, 0, side, side);
+    context.drawImage(end, side, 0, side, side);
+    image = atlas;
+  }
+  const map = new T.CanvasTexture(image);
   map.colorSpace = T.SRGBColorSpace;
   map.magFilter = T.NearestFilter;
+  if (log) {
+    map.minFilter = T.NearestFilter;
+    map.generateMipmaps = false; // no cross-face bleed in the two-tile atlas
+  }
   return map;
 }
-export function material(id: string, image?: HTMLCanvasElement) {
+export function material(id: string, textures: LocalTextures) {
   const n = short(id),
-    map = blockTexture(id, image);
+    map = blockTexture(id, textures);
   const glass = n.includes("glass"),
     water = n === "water";
   return new T.MeshLambertMaterial({

@@ -112,7 +112,9 @@ test("named groups persist and scope guide totals, progress and CSV", async ({
   const group = page.getByLabel("Materialgruppe");
   await group.selectOption("Fundament");
   await expect(page.locator(".inventory .item")).toHaveCount(6);
-  await expect(page.locator(".inventory")).not.toContainText("Spruce Log");
+  await expect(
+    page.locator(".inventory .item").filter({ hasText: "Spruce Log" }),
+  ).toHaveCount(0);
   await btn("Layer abschließen").click();
   await expect(page.locator(".inventory .item b").first()).toHaveText(/^0 \//);
   const [download] = await Promise.all([

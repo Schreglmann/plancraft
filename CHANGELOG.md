@@ -45,6 +45,7 @@
 
 ## In Entwicklung · 0.7
 
+- Oak, Spruce und Dark Oak Logs unterstützen unabhängige Rinden- und Stirntexturen passend zur Blockachse, mit einem lokalen Zwei-Feld-Atlas.
 - Acht Vollblockmaterialien können eigene lokale PNGs nutzen. Geometrie, Bauplan und Synchronisation bleiben unverändert.
 - Acht bekannte zweizellige Pflanzen zählen nur im unteren Layer als Item; Waterlogging und vorhandener Baufortschritt bleiben separat.
 - 63 Java-Wandvarianten zählen als ihre echten Inventar-Items, z. B. Wall Banner als Banner. Alte Einkaufsmarkierungen bleiben erhalten.

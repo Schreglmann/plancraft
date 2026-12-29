@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { label } from "./core/registry";
+import { isLog } from "./render/logFaces";
 import {
   storeTexture,
   textureBlocks,
   type LocalTextures,
   type TextureBlock,
+  type TextureSlot,
 } from "./render/textures";
 
 export function TextureSettings({
@@ -14,11 +16,14 @@ export function TextureSettings({
   close,
 }: {
   textures: LocalTextures;
-  update: (id: TextureBlock, image?: HTMLCanvasElement) => void;
+  update: (id: TextureSlot, image?: HTMLCanvasElement) => void;
   close: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [block, setBlock] = useState<TextureBlock>(textureBlocks[0]);
+  const [face, setFace] = useState<"side" | "end">("side");
+  const slot =
+    isLog(block) && face === "end" ? (`${block}|end` as const) : block;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -28,7 +33,7 @@ export function TextureSettings({
     setBusy(true);
     setError("");
     try {
-      update(block, await storeTexture(block, file));
+      update(slot, await storeTexture(slot, file));
     } catch (e) {
       setError(
         e instanceof Error
@@ -39,7 +44,7 @@ export function TextureSettings({
       setBusy(false);
     }
   }
-  const custom = textures.has(block);
+  const custom = textures.has(slot);
   return (
     <dialog
       ref={dialog}
@@ -58,8 +63,8 @@ export function TextureSettings({
       </div>
       <p>
         Wähle eine PNG, die du verwenden darfst. Sie bleibt in diesem Browser,
-        wird nicht synchronisiert und gilt für alle Projekte. Je Block nutzt
-        Plancraft dasselbe Bild auf allen Seiten.
+        wird nicht synchronisiert und gilt für alle Projekte. Bei Stämmen lassen
+        sich Rinde und Schnittflächen getrennt wählen.
       </p>
       <label>
         Block
@@ -69,6 +74,7 @@ export function TextureSettings({
           onChange={(event) => {
             setError("");
             setBlock(event.target.value as TextureBlock);
+            setFace("side");
           }}
         >
           {textureBlocks.map((id) => (
@@ -78,6 +84,22 @@ export function TextureSettings({
           ))}
         </select>
       </label>
+      {isLog(block) && (
+        <label>
+          Fläche
+          <select
+            value={face}
+            disabled={busy}
+            onChange={(event) => {
+              setError("");
+              setFace(event.target.value === "end" ? "end" : "side");
+            }}
+          >
+            <option value="side">Rinde</option>
+            <option value="end">Schnittfläche</option>
+          </select>
+        </label>
+      )}
       <label>
         {custom ? "PNG-Datei ersetzen" : "PNG-Datei"}
         <input

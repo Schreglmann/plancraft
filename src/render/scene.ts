@@ -11,6 +11,7 @@ import { key, type Block, type Plan } from "../core/plan";
 import { stamp, matches } from "../core/materials";
 import { exposed } from "./surface";
 import type { LocalTextures } from "./textures";
+import { logAxis, logGeometry, type LogAxis } from "./logFaces";
 import { blockTexture, material, layers } from "./models";
 export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   let scale = 1,
@@ -41,6 +42,7 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   world.add(proposal);
   const geometry = new T.BoxGeometry(),
     mats = new Map<string, T.MeshLambertMaterial>();
+  const logGeometries = new Map<LogAxis, T.BoxGeometry>();
   let raster: Plan | undefined;
   let textures: LocalTextures = new Map();
   const meshes = new Map<T.InstancedMesh, Block[]>();
@@ -224,9 +226,13 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   return {
     setTextures(next: LocalTextures) {
       for (const [id, mat] of mats) {
-        if (next.get(id) === textures.get(id)) continue;
+        if (
+          next.get(id) === textures.get(id) &&
+          next.get(`${id}|end`) === textures.get(`${id}|end`)
+        )
+          continue;
         mat.map?.dispose();
-        mat.map = blockTexture(id, next.get(id));
+        mat.map = blockTexture(id, next);
       }
       textures = next;
       el.dataset.localTextures = String(next.size);
@@ -433,14 +439,23 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
           proposal.add(g);
         }
       }
-      const groups = new Map<string, { b: Block; m: T.Matrix4 }[]>();
+      const groups = new Map<
+        string,
+        { id: string; axis?: LogAxis; items: { b: Block; m: T.Matrix4 }[] }
+      >();
       const surfaceBlocks =
         flat || blocks.length < 1024 ? blocks : exposed(blocks);
       for (const b of surfaceBlocks) {
         for (const { id, boxes } of layers(b, plan, flat)) {
-          if (!groups.has(id)) groups.set(id, []);
+          const axis = logAxis(id, b.states.axis);
+          const groupKey = axis ? `${id}|${axis}` : id;
+          let group = groups.get(groupKey);
+          if (!group) {
+            group = { id, axis, items: [] };
+            groups.set(groupKey, group);
+          }
           for (const [w, h, d, x, y, z] of boxes)
-            groups.get(id)!.push({
+            group.items.push({
               b,
               m: new T.Matrix4()
                 .makeScale(w, h, d)
@@ -448,9 +463,15 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
             });
         }
       }
-      for (const [id, items] of groups) {
-        if (!mats.has(id)) mats.set(id, material(id, textures.get(id)));
-        const mesh = new T.InstancedMesh(geometry, mats.get(id), items.length);
+      for (const { id, axis, items } of groups.values()) {
+        if (!mats.has(id)) mats.set(id, material(id, textures));
+        if (axis && !logGeometries.has(axis))
+          logGeometries.set(axis, logGeometry(axis));
+        const mesh = new T.InstancedMesh(
+          axis ? logGeometries.get(axis)! : geometry,
+          mats.get(id),
+          items.length,
+        );
         items.forEach(({ m, b }, i) => {
           mesh.setMatrixAt(i, m);
           const shade =
@@ -479,6 +500,7 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
       controls.dispose();
       clear();
       geometry.dispose();
+      logGeometries.forEach((geo) => geo.dispose());
       grid.dispose();
       ghostMats.forEach((m) => m.dispose());
       measureGeometry.dispose();

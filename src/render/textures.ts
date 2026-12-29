@@ -1,4 +1,5 @@
 import { createStore, del, getMany, set } from "idb-keyval";
+import { logIds, type LogId } from "./logFaces";
 
 export const textureBlocks = [
   "minecraft:bricks",
@@ -9,8 +10,14 @@ export const textureBlocks = [
   "minecraft:stone",
   "minecraft:stone_bricks",
   "minecraft:white_terracotta",
+  ...logIds,
 ] as const;
 export type TextureBlock = (typeof textureBlocks)[number];
+export type TextureSlot = TextureBlock | `${LogId}|end`;
+const slots: TextureSlot[] = [
+  ...textureBlocks,
+  ...logIds.map((id) => `${id}|end` as const),
+];
 export type LocalTextures = ReadonlyMap<string, HTMLCanvasElement>;
 const store = createStore("plancraft-textures-v1", "blocks");
 const signature = [137, 80, 78, 71, 13, 10, 26, 10];
@@ -51,10 +58,7 @@ async function decodeTexture(bytes: ArrayBuffer) {
 }
 
 export async function loadTextures() {
-  const files = await getMany<ArrayBuffer | undefined>(
-    [...textureBlocks],
-    store,
-  );
+  const files = await getMany<ArrayBuffer | undefined>(slots, store);
   const decoded = await Promise.all(
     files.map((file) =>
       file instanceof ArrayBuffer
@@ -63,14 +67,14 @@ export async function loadTextures() {
     ),
   );
   const textures = new Map<string, HTMLCanvasElement>();
-  textureBlocks.forEach((id, i) => {
+  slots.forEach((id, i) => {
     if (decoded[i]) textures.set(id, decoded[i]);
   });
   return textures;
 }
 
-export async function storeTexture(id: TextureBlock, file?: Blob) {
-  if (!textureBlocks.includes(id)) throw Error("Block wird nicht unterstützt.");
+export async function storeTexture(id: TextureSlot, file?: Blob) {
+  if (!slots.includes(id)) throw Error("Block wird nicht unterstützt.");
   if (!file) {
     await del(id, store);
     return undefined;
