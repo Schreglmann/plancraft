@@ -6,7 +6,7 @@
 
 **0.2 Basiseditor:** Einzelblockauswahl, Suchpalette, Pipette, Platzieren und Entfernen, 200 Schritte Undo/Redo. Ein lokaler Entwurf inkl. Revisionsprüfung. 2 Unit- und 9 Chromium-Tests erfolgreich, darunter Maus/Touch und konkurrierende Tabs. Keine automatische Mehrblocklogik, Mehrfachauswahl oder vollständige State-Validierung.
 
-**0.3 Bauhilfe:** Umschaltbare Fortschrittsmarken pro Layer und Block, gefilterte Ansicht, lokale Speicherung, flache Zellen, Ghosts, Materialregeln und CSV. 3 Unit- und 12 Chromium-Tests erfolgreich, Guide zusätzlich visuell in Desktop und Phone Hoch-/Querformat geprüft. Rest: Item-Registry vervollständigen, separate Ghost-Schalter, dynamische Kameragrenzen für große Pläne.
+**0.3 Bauhilfe:** Umschaltbare Fortschrittsmarken pro Layer und Block, gefilterte Ansicht, lokale Speicherung, flache Zellen, Ghosts, Materialregeln und CSV. 3 Unit- und 12 Chromium-Tests erfolgreich, Guide zusätzlich visuell in Desktop und Phone Hoch-/Querformat geprüft. Rest: Item-Registry vervollständigen, dynamische Kameragrenzen für große Pläne.
 
 **0.4 Importkern:** siehe docs/IMPORT.md. Typprüfung/Build und 16 Tests inklusive neun öffentlichen Beispielen: acht konvertiert, FAWE sponge1.schem mit leerem BlockData abgewiesen. Synthetischer Vergleich beider Formate grün; kein echter Build-It-Vergleich.
 
@@ -42,4 +42,6 @@
 
 **Build Guide · Einkauf:** Haken, Teilsummen und Materialfokus umgesetzt. 55 Vitest-, 29 Chromium- (inkl. externer Dateien und BlueMap) und fünf Produktions-Browsertests bestanden, nach präziseren Mengenhinweisen Build und elf Guide-/Editorfälle erneut grün. Desktop und Phone visuell geprüft. CLI und CSV: 63 von 91 Oak Planks gepackt, 28 fehlen, 0 verbaut. Exakte Namen beim Test verwenden (auch Dark Oak Planks vorhanden). Doppelten Bucket-Eintrag bei ungültigem waterlogged Bucket im JSON-Rundlauf verhindert.
 
-**Jetzt:** Vor 1.0 getrennte Schalter für vorherigen und nächsten Ghost-Layer, dann Lücken gegen REQUIREMENTS prüfen. Reale Geräte- und Containerabnahme ausstehend. Offen: LOD, automatische Änderungsprüfung, Kartenauswahl per 2D-Karte, größerer Editor, Asset-Import, Hosting und Apple-Hardwaretests. Keine privaten Weltkoordinaten, Binärdaten oder Terrain-Screenshots einchecken.
+**Build Guide · Ghosts:** Vorheriger und nächster Layer getrennt schaltbar. Vier verschiedene Bildausschnitte und exakte Rückkehr zum Ausgangsbild bei unveränderter Materialliste und Baufortschritt geprüft. Bei 320 × 568 griff das kurze Querformat-Layout im Hochformat, bei 568 × 320 ragte das Panel aus dem Bild. Korrigiert und sechs kleine Ansichten mit Materialfokus im Layouttest abgesichert. 55 Vitest-, 31 Chromium- (inkl. externer Dateien und Live-BlueMap) und fünf Produktions-Browsertests bestanden, Client und Server kompiliert. Keine Apple-Hardware.
+
+**Jetzt:** Materialtausch mit Vorschau, Kollisions- und State-Regeln sowie Undo als gemeinsame Editor-/Agentenoperation. Siehe ROADMAP für Lücken gegen REQUIREMENTS. Reale Geräte- und Containerabnahme ausstehend. Offen: LOD, automatische Änderungsprüfung, Kartenauswahl per 2D-Karte, größerer Editor, Asset-Import, Hosting und Apple-Hardwaretests. Keine privaten Weltkoordinaten, Binärdaten oder Terrain-Screenshots einchecken.

@@ -16,3 +16,18 @@ Umfang und Abnahme: [Auftrag](REQUIREMENTS.md), aktueller Schnitt: [Fortschritt]
 | 1.0 | Alltagstests auch auf Apple-Hardware, Regressionen, vollständiges Handbuch |
 
 Später: MCP, weitere Dateiformate und nach separater Zugriffsprüfung ausschließlich isolierte Paper-Funktionstests.
+
+## Abgleich vor 1.0
+
+Die Versionsnummern oben sind Arbeitsbereiche, keine Freigaben. Prüfergebnisse stehen in [PROGRESS](PROGRESS.md). Priorität nach dem Build Guide:
+
+| Auftrag | Nutzbar | Ausstehender Nachweis oder Ausbau |
+|---|---|---|
+| §7–8 Survival | Layer, beide Ghosts, Fortschritt, Materialfokus, Einkaufsmarken und CSV | Globaler Blocktausch mit Undo; versionierte Item- und Stackregeln statt Teilmenge; iPad-Praxistest |
+| §3–5 Ansicht | Orthografische 3D- und Draufsicht, eigene Näherungsmodelle | Perspektive, Seitenansichten, Blickrichtung und Kameraspeicher; rechtmäßige lokale Assets, vollständige States |
+| §6 Editor | Einzelzellen, Quaderauswahl, Gruppen, Kopie und Transformation | Zeichenwerkzeuge, Mehrfachauswahl, Messen, Favoriten, Verlauf und wiederherstellbare Projektversionen |
+| §12–13 Dateien und Agent | Begrenzter Java-Import, JSON v1, Sponge-v3-Platzierungen, CLI und SVG | Gleicher Build-It-Entwurf in beiden Formaten als reale Vergleichsprobe; Entity-Erhalt beim Export, Litematic-Ausgabe und Headless-Terrainprüfung |
+| §9–11 Welt | Koordinaten, PRBM-Geometrie über lokalen Entwicklungsproxy, Cache, Schnitte und Oberflächenprüfung | Kartenwahl direkt im Bild, LOD, bedarfsgesteuerte Änderungserkennung, privater Produktionszugang; kein Schluss auf unsichtbare Blöcke |
+| §15–18 Betrieb | PWA, manuelle private Synchronisation, SQLite-Backup, Instanzreduktion | Docker auf isoliertem Host, HTTPS-/Proxy-Praxistest, Safari und reale Gesten, Speicherverbrauch und große dünn besetzte Pläne |
+
+Optional: §14 ist nicht getestet. Keine Minecraft-Funktion aus einer statischen Prüfung ableiten.

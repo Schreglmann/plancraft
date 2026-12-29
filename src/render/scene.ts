@@ -269,16 +269,18 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
       blocks: Block[],
       done?: Set<string>,
       flat = false,
-      ghostLevel?: number,
+      preview?: { y: number; below: boolean; above: boolean },
       hide = false,
       focus = "",
     ) {
       clear();
       raster = flat ? new Map(blocks.map((b) => [key(b), b])) : undefined;
-      if (ghostLevel !== undefined) {
+      if (preview) {
+        const candidates = [...plan.values()];
         for (const [i, dy] of [-1, 1].entries()) {
-          const neighbors = [...plan.values()].filter(
-            (b) => b.y === ghostLevel + dy && (!hide || !done?.has(stamp(b))),
+          if (!(dy < 0 ? preview.below : preview.above)) continue;
+          const neighbors = candidates.filter(
+            (b) => b.y === preview.y + dy && (!hide || !done?.has(stamp(b))),
           );
           if (!neighbors.length) continue;
           const g = new T.InstancedMesh(

@@ -23,7 +23,8 @@ import {
   Hammer,
   Check,
   EyeOff,
-  Layers2,
+  ArrowDownToLine,
+  ArrowUpFromLine,
   Grid3x3,
   CheckCheck,
   MousePointer2,
@@ -122,7 +123,7 @@ function App({ initial }: { initial: Draft }) {
     [guide, setGuide] = useState(false),
     [focus, setFocus] = useState(""),
     [hide, setHide] = useState(false),
-    [ghost, setGhost] = useState(false);
+    [ghost, setGhost] = useState({ below: false, above: false });
   const [zones, setZones] = useState<Zone[]>(initial.zones ?? []),
     [spaces, setSpaces] = useState(false),
     [inspection, inspect] = useState<Inspection>();
@@ -247,7 +248,9 @@ function App({ initial }: { initial: Draft }) {
       shown,
       guide ? done : undefined,
       flat,
-      guide && ghost && mode === "single" ? y : undefined,
+      guide && mode === "single" && (ghost.below || ghost.above)
+        ? { y, ...ghost }
+        : undefined,
       hide,
       focus,
     );
@@ -621,16 +624,28 @@ function App({ initial }: { initial: Draft }) {
                 <Grid3x3 />
                 2D
               </Tool>
-              <Tool
-                name="Nachbarlayer"
-                active={ghost && mode === "single"}
-                action={() => {
-                  setGhost(mode !== "single" || !ghost);
-                  setMode("single");
-                }}
-              >
-                <Layers2 />
-              </Tool>
+              {(
+                [
+                  ["below", "Vorschau darunter", ArrowDownToLine],
+                  ["above", "Vorschau darüber", ArrowUpFromLine],
+                ] as const
+              ).map(([side, name, Icon]) => (
+                <Tool
+                  key={side}
+                  name={name}
+                  active={mode === "single" && ghost[side]}
+                  action={() => {
+                    setGhost(
+                      mode === "single"
+                        ? { ...ghost, [side]: !ghost[side] }
+                        : { below: side === "below", above: side === "above" },
+                    );
+                    setMode("single");
+                  }}
+                >
+                  <Icon className={side} />
+                </Tool>
+              ))}
               <Tool
                 name="Gebautes ausblenden"
                 active={hide}

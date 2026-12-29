@@ -16,6 +16,8 @@
 
 - Einkaufsliste pro Layer, Bauwerk und Gruppe, gespeicherte Teilmengen, CSV-Fehlmengen und Materialfokus im Build Guide.
 
+- Getrennte Vorschau für oberen und unteren Nachbarlayer, Platz für die Bauleiste auf kleinen Telefonen.
+
 ## In Entwicklung · 0.4
 
 - Begrenzter Java-NBT-Decoder und Konvertierung von Sponge- und Litematica-Paletten, Offsets, Block States, Regionsdaten und Block Entities. Synthetische und externe Regressionstests.

@@ -385,7 +385,7 @@ h2 small {
     padding: 4px;
   }
 }
-@media (max-height: 600px) {
+@media (max-height: 600px) and (min-width: 540px) {
   :root {
     --bar: 46px;
   }
@@ -537,7 +537,7 @@ h2 small {
     padding: 0 6px;
   }
 }
-@media (max-height: 600px) {
+@media (max-height: 600px) and (min-width: 540px) {
   .tools {
     top: 6px;
     left: 50%;
@@ -664,7 +664,7 @@ progress {
     font-size: 10px;
   }
 }
-@media (max-height: 600px) {
+@media (max-height: 600px) and (min-width: 540px) {
   .guidebar {
     left: 50%;
     right: auto;
@@ -933,7 +933,7 @@ dialog .entry canvas {
     z-index: 3;
   }
 }
-@media (max-height: 600px) {
+@media (max-height: 600px) and (min-width: 540px) {
   .cuts {
     top: 70px;
     left: 68px;
@@ -952,7 +952,7 @@ dialog .entry canvas {
 .spaces small {
   overflow-wrap: anywhere;
 }
-@media (max-height: 360px) {
+@media (max-height: 400px) {
   nav.panel {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -1059,4 +1059,51 @@ dialog .entry canvas {
 }
 .inventory .focus-item b {
   margin-left: auto;
+}
+
+.guidebar .below {
+  color: #8db8ef;
+}
+.guidebar .above {
+  color: var(--green);
+}
+@media (max-width: 430px) {
+  .guidebar button {
+    padding: 0 6px;
+    min-width: 40px;
+  }
+  .guide .views button {
+    padding: 0;
+    min-width: 40px;
+  }
+}
+@media (max-width: 350px) {
+  .guidebar,
+  .guide .views {
+    padding: 2px;
+    gap: 0;
+  }
+  .guidebar button {
+    padding: 0 3px;
+    gap: 3px;
+  }
+}
+@media (max-height: 350px) and (min-width: 540px) {
+  .guide .dock {
+    padding: 3px 6px;
+  }
+  .guide .modes button {
+    height: 26px;
+  }
+  .guide .step {
+    margin-top: 2px;
+  }
+}
+@media (max-width: 350px) {
+  .guidebar {
+    right: 6px;
+  }
+  .guide .views {
+    left: 6px;
+  }
 }

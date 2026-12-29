@@ -25,7 +25,7 @@ Ein Entwurf wird im aktuellen Browser und Origin in IndexedDB gespeichert. Vor S
 
 ## Schrittweise bauen
 
-„Bauen“ beginnt unten. „2D“ zeigt pro Zelle genau einen Block des aktuellen Layers, Norden oben. Mit einem Finger verschieben, mit zwei zoomen. In „Einzeln“ blendet das Nachbar-Symbol beide angrenzenden Layer als transparente Hilfswürfel ein (blau darunter, grün darüber). Diese sind nicht auswählbar. Das Augensymbol verbirgt bereits Gebautes.
+„Bauen“ beginnt unten. „2D“ zeigt pro Zelle genau einen Block des aktuellen Layers, Norden oben. Mit einem Finger verschieben, mit zwei zoomen. Die beiden Pfeile in der Bauleiste schalten transparente Hilfswürfel unabhängig voneinander ein: blau für den Layer darunter, grün für den darüber. Beide zusammen sind möglich. Aus „Gesamt“ oder „Bis Layer“ wechselt der Pfeil auf „Einzeln“ mit nur der gewählten Vorschau. Die Hilfswürfel sind nicht auswählbar und zählen nicht zum aktuellen Layer. Das Augensymbol verbirgt bereits Gebautes.
 
 Block antippen: lokale Koordinaten, Beispiel-Weltkoordinaten, vorhandene States und Haken zum Umschalten. „Abschließen“ setzt den ganzen **aktuellen** Layer, „Öffnen“ räumt seine Haken ab. Der Prozentwert bezieht sich auf alle Platzierungen. Markierungen sind an Koordinate, ID und States gebunden; beim Wiederherstellen eines identischen Blocks erscheint die Markierung wieder.
 
