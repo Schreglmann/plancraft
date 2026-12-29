@@ -40,3 +40,11 @@ Zusätzliche Operationen ohne `id` mit `from` und `to` (lokale XYZ-Min/Max-Ecken
 `{"op":"group_selection","from":[-10,0,-7],"to":[10,0,9],"name":"Fundament"}` weist vorhandene Blocks zu, `name:null` entfernt die Zuordnung. `onlyGroup:"Fundament"` schränkt diese und die vier anderen Auswahloperationen auf Mitglieder im Auswahlquader ein. Drehpunkt bleibt die Ecke des Auswahlquaders. Kopien behalten die Gruppenzuordnung. `get_materials DATEI [Y] --group Fundament` liefert nur diese Gruppe; unbekannte Namen sind Fehler, eine leere Schicht ergibt `{}`.
 
 `get_materials` meldet pro Item `total`, `built`, `supplied` (eingepackt und noch nicht verbaut) und `size` (Stackgröße). Fehlmenge = `total - built - supplied`. `apply` erhält passende Einkaufsmarken.
+
+**Materialtausch** (`apply`): inklusive lokaler Grenzen, optional `onlyGroup`, exakte IDs statt Inventarnamen. Beispiel für das ganze Dach der Waldhütte:
+
+```json
+[{"op":"replace_blocks","from":[-10,0,-7],"to":[10,11,9],"source":"minecraft:deepslate_tile_stairs","id":"minecraft:oak_stairs"}]
+```
+
+Kosten pro Schritt: Plangröße, nicht umschlossenes Volumen. Nur explizite Familien in `src/core/registry.ts`; kein Schließen auf Kompatibilität aus Namenssuffixen. State-Schlüssel müssen passen, Werte werden unverändert übernommen, nicht auf Vanilla-Gültigkeit geprüft. Keine `states`-Overrides. Fehler bei fehlenden Treffern, inkompatiblen IDs, identischem Ersatz oder Überschreiten des 512-Typen-Limits; kein Teilresultat. Keine Bewegung, kein neuer belegter Ort. Position, Gruppe und ursprüngliche Importmetadaten bleiben erhalten.

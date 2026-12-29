@@ -47,6 +47,23 @@ function orient(b: Block, axis: "x" | "z" | "rotate") {
   }
   return states;
 }
+export function selectedBlocks(
+  plan: Plan,
+  a: Point,
+  b: Point,
+  onlyGroup?: string,
+) {
+  return [...plan.values()].filter(
+    (p) =>
+      (onlyGroup === undefined || p.group === onlyGroup) &&
+      p.x >= a.x &&
+      p.x <= b.x &&
+      p.y >= a.y &&
+      p.y <= b.y &&
+      p.z >= a.z &&
+      p.z <= b.z,
+  );
+}
 export function transform(
   plan: Plan,
   op: string,
@@ -61,16 +78,7 @@ export function transform(
     throw Error("Ecken von klein nach groß eingeben");
   if (op === "mirror_selection" && axis !== "x" && axis !== "z")
     throw Error("X oder Z erwartet");
-  const source = [...plan.values()].filter(
-    (p) =>
-      (onlyGroup === undefined || p.group === onlyGroup) &&
-      p.x >= a.x &&
-      p.x <= b.x &&
-      p.y >= a.y &&
-      p.y <= b.y &&
-      p.z >= a.z &&
-      p.z <= b.z,
-  );
+  const source = selectedBlocks(plan, a, b, onlyGroup);
   if (!source.length) throw Error("Keine Blocks im Bereich");
   const next = new Map(plan);
   if (op === "group_selection") {

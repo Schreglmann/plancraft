@@ -130,3 +130,38 @@ test("named groups persist and scope guide totals, progress and CSV", async ({
   await group.selectOption("");
   await expect(page.locator(".inventory .item").first()).toBeVisible();
 });
+
+test("material swap previews a scoped count and restores all changed cells in one undo", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await btn("Editor").click();
+  await btn("Bereich bearbeiten").click();
+  const action = page.getByLabel("Aktion");
+  await expect(action.locator('option[value="replace_blocks"]')).toHaveCount(
+    1,
+    { timeout: 1500 },
+  );
+  await action.selectOption("replace_blocks");
+  await page.getByLabel("Ausgangsblock").selectOption("minecraft:oak_planks");
+  await page.getByLabel("Zielblock").selectOption("minecraft:stone");
+  await expect(page.getByTestId("replace-count")).toHaveText(
+    "91 Blocks ersetzen",
+  );
+  await page.getByLabel("Bis Y").fill("0");
+  await expect(page.getByTestId("replace-count")).toHaveText(
+    "63 Blocks ersetzen",
+  );
+  await btn("Anwenden").click();
+  await btn("Bauen").click();
+  const check = (name: string) =>
+    page.getByRole("checkbox", { name: name + " eingepackt", exact: true });
+  await expect(check("Stone")).toBeVisible();
+  await expect(check("Oak Planks")).toHaveCount(0);
+  await btn("Editor").click();
+  await btn("Rückgängig").click();
+  await btn("Bauen").click();
+  await expect(check("Oak Planks")).toBeVisible();
+  await expect(check("Stone")).toHaveCount(0);
+});

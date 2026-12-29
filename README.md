@@ -19,6 +19,8 @@ Ziehen dreht, Rechtsziehen verschiebt; Mausrad oder zwei Finger zoomen. Mit „O
 
 ## Editor
 
+**Material ersetzen:** „Bereich bearbeiten“ → „Gesamter Plan“ oder kleinere Ecken und ggf. Gruppe festlegen → Aktion „Material ersetzen“. Ausgangsblock und Ziel wählen, Trefferzahl prüfen, anwenden. Alle Treffer lassen sich mit einem Schritt rückgängig machen. Gewechselt werden nur unterstützte IDs derselben Familie (einfache Blöcke ohne States, Stairs, Slabs, Logs oder Leaves). Positionen, Gruppen und States bleiben erhalten. Die Ersatzblöcke übernehmen keine Bau- oder Einkaufsmarken des alten Typs. Keine Änderung der Welt.
+
 „Editor“ einschalten. Pfeil: Block antippen für lokale XYZ und States, Pipette übernimmt den Block inkl. States. Über den Würfel die Palette durchsuchen. Plus platziert auf einer freien Nachbarposition der angetippten Fläche. Ein leerer Rasterpunkt nutzt bei Gesamt die unterste, sonst die aktuelle Ebene. Radierer entfernt eine Platzierung. Ziehen bewegt die Kamera. Undo/Redo über Buttons oder ⌘/Strg+Z bzw. +Shift+Z. Keine automatische Survival-Physik, Partnerhälften oder State-Berechnung.
 
 Ein Entwurf wird im aktuellen Browser und Origin in IndexedDB gespeichert. Vor Schließen „Gespeichert“ abwarten. Bei Konflikt bleibt der andere Tab geschützt, eigene ungespeicherte Änderungen gehen beim Neuladen verloren. Kein Cloud-Backup. Undo-Historie nur während der Sitzung.

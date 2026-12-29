@@ -1,5 +1,6 @@
+import { replacements, compatibleKeys } from "./registry";
 import { groupName } from "./groups";
-import { transform } from "./selection";
+import { transform, selectedBlocks } from "./selection";
 import { key, type Point, type Plan } from "./plan";
 function xyz(t: unknown): Point {
   if (
@@ -39,6 +40,25 @@ export function applyOps(input: Plan, ops: unknown) {
         o.onlyGroup === undefined ? undefined : groupName(o.onlyGroup),
         op === "group_selection" && o.name !== null ? groupName(o.name) : null,
       );
+      continue;
+    }
+    if (op === "replace_blocks") {
+      if ((budget -= plan.size) < 0) throw Error("Zu viele Transformationen");
+      if (!replacements(o.source).includes(id) || o.states !== undefined)
+        throw Error("Kein kompatibler Materialtausch");
+      const group =
+        o.onlyGroup === undefined ? undefined : groupName(o.onlyGroup);
+      const found = selectedBlocks(plan, xyz(o.from), xyz(o.to), group).filter(
+        (b) => b.id === o.source,
+      );
+      if (!found.length) throw Error("Keine passenden Blocks im Bereich");
+      for (const b of found) {
+        if (!compatibleKeys(id, b.states))
+          throw Error("Nicht unterstützte Block States");
+        plan.set(key(b), { ...b, id });
+      }
+      if (new Set([...plan.values()].map((b) => b.id)).size > 512)
+        throw Error("Maximal 512 Blocktypen");
       continue;
     }
     if (op === "remove_block") {

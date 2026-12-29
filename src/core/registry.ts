@@ -59,3 +59,48 @@ export const label = (id: string) =>
     .join(" ") || id;
 export const color = (id: string) =>
   Object.hasOwn(palette, short(id)) ? palette[short(id)] : "#d072e8";
+
+// Only swap IDs whose state keys have the same meaning. No conversion by suffix.
+const families = [
+  {
+    names: [
+      "stone",
+      "stone_bricks",
+      "bricks",
+      "andesite",
+      "cobblestone",
+      "white_terracotta",
+      "oak_planks",
+      "spruce_planks",
+      "dark_oak_planks",
+      "glass",
+      "yellow_stained_glass",
+    ],
+    keys: [],
+  },
+  {
+    names: ["oak_stairs", "dark_oak_stairs", "deepslate_tile_stairs"],
+    keys: ["facing", "half", "shape", "waterlogged"],
+  },
+  { names: ["dark_oak_slab", "spruce_slab"], keys: ["type", "waterlogged"] },
+  { names: ["spruce_log", "oak_log"], keys: ["axis"] },
+  {
+    names: ["spruce_leaves", "oak_leaves"],
+    keys: ["distance", "persistent", "waterlogged"],
+  },
+].map(({ names, keys }) => ({
+  ids: names.map((n) => "minecraft:" + n),
+  keys: new Set<string>(keys),
+}));
+export function replacements(source: unknown) {
+  const family = families.find(
+    (f) => typeof source === "string" && f.ids.includes(source),
+  );
+  return family?.ids.filter((id) => id !== source) ?? [];
+}
+export function compatibleKeys(id: string, states: Record<string, string>) {
+  const family = families.find((f) => f.ids.includes(id));
+  return (
+    family !== undefined && Object.keys(states).every((k) => family.keys.has(k))
+  );
+}

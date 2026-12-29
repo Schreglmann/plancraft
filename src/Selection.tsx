@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { label, replacements } from "./core/registry";
+import { selectedBlocks } from "./core/selection";
 import { groupNames } from "./core/groups";
 import { X } from "lucide-react";
 import { bounds, type Plan, type Point } from "./core/plan";
@@ -53,16 +55,24 @@ export function Selection({
     );
   }
   const [x, y, z, a, b, c] = values.map(Number);
-  const count = [...plan.values()].filter(
-    (p) =>
-      (!filter || p.group === filter) &&
-      p.x >= x &&
-      p.x <= a &&
-      p.y >= y &&
-      p.y <= b &&
-      p.z >= z &&
-      p.z <= c,
-  ).length;
+  const [source, pickSource] = useState(""),
+    [target, pickTarget] = useState("");
+  const swapping = op === "replace_blocks";
+  const selected = selectedBlocks(
+    plan,
+    { x, y, z },
+    { x: a, y: b, z: c },
+    filter || undefined,
+  );
+  const count = selected.length;
+  const types = swapping
+    ? [...new Set([...plan.values()].map((block) => block.id))]
+        .filter((id) => replacements(id).length)
+        .sort()
+    : [];
+  const matches = swapping
+    ? selected.filter((block) => block.id === source).length
+    : 0;
   function run() {
     try {
       if ([...values, ...(moving ? delta : [])].some((s) => !s.trim()))
@@ -77,6 +87,7 @@ export function Selection({
                 : mirror
                   ? "mirror_selection"
                   : op,
+            ...(swapping ? { source, id: target } : {}),
             onlyGroup: filter || undefined,
             name: op === "ungroup" ? null : name.trim(),
             axis: mirror ? op.slice(-1) : undefined,
@@ -154,7 +165,56 @@ export function Selection({
         <option value="mirror_z">Spiegeln · Z umkehren</option>
         <option value="move_selection">Verschieben</option>
         <option value="copy_selection">Kopieren</option>
+        <option value="replace_blocks">Material ersetzen</option>
       </select>
+      {swapping && (
+        <>
+          <label>
+            Ausgangsblock
+            <select
+              value={source}
+              onChange={(e) => {
+                pickSource(e.target.value);
+                pickTarget("");
+                warn("");
+              }}
+            >
+              <option value="">
+                {types.length ? "Block wählen" : "Keine unterstützten Blocks"}
+              </option>
+              {types.map((id) => (
+                <option key={id} value={id}>
+                  {label(id)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Zielblock
+            <select
+              value={target}
+              disabled={!source}
+              onChange={(e) => {
+                pickTarget(e.target.value);
+                warn("");
+              }}
+            >
+              <option value="">Ersatz wählen</option>
+              {replacements(source).map((id) => (
+                <option key={id} value={id}>
+                  {label(id)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p>
+            <b data-testid="replace-count">{matches} Blocks ersetzen</b>
+            <br />
+            Nur kompatible Typen. Position, Gruppe und States bleiben erhalten.
+            Fortschritt und Einkauf gelten für den ursprünglichen Block.
+          </p>
+        </>
+      )}
       {op === "group_selection" && (
         <label>
           Gruppenname
@@ -177,7 +237,11 @@ export function Selection({
       )}
       {moving && row(["Versatz X", "Versatz Y", "Versatz Z"], delta, shift)}
       {error && <p role="alert">{error}</p>}
-      <button className="primary" onClick={run}>
+      <button
+        className="primary"
+        disabled={swapping && (!target || !matches)}
+        onClick={run}
+      >
         Anwenden
       </button>
     </dialog>
