@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Versions } from "./Versions";
 import { Sync } from "./Sync";
 import type { Link } from "./storage";
 import { useOffline } from "./offline";
@@ -98,7 +99,7 @@ export function Projects({
   remote?: Link;
   link: (v: Link) => void;
   localStatus: string;
-  current: Portable;
+  current: Portable & Pick<Draft, "id">;
   close: () => void;
   show: (d: Draft) => void;
 }) {
@@ -113,7 +114,8 @@ export function Projects({
     [file, setFile] = useState<File>(),
     [bp, setBp] = useState<Portable>(),
     [name, setName] = useState(""),
-    [saving, setSaving] = useState(false);
+    [saving, setSaving] = useState(false),
+    [versionsOpened, setVersionsOpened] = useState(false);
   const locked = saving || localStatus === "Speichert …";
   useEffect(() => {
     dialog.current!.showModal();
@@ -262,6 +264,17 @@ export function Projects({
               show={show}
             />
           )}
+        <details
+          className="sponge versions"
+          onToggle={(e) => {
+            if (e.currentTarget.open) setVersionsOpened(true);
+          }}
+        >
+          <summary>Lokale Projektversionen</summary>
+          {versionsOpened && (
+            <Versions project={current} busy={setSaving} open={open} />
+          )}
+        </details>
         <details className="sponge">
           <summary>Sponge v3 exportieren</summary>
           <small>

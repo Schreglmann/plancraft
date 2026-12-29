@@ -1240,3 +1240,33 @@ dialog .entry canvas {
     flex: auto;
   }
 }
+
+.versions .version-list {
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+.version-list li {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.version-list small {
+  display: block;
+  margin: 3px 0 6px;
+}
+.version-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.version-actions input {
+  flex: 1 1 13rem;
+  min-width: 0;
+}
+.version-actions button {
+  min-height: 44px;
+  height: auto;
+  padding: 6px 10px;
+}

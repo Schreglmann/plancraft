@@ -61,6 +61,8 @@ Materialnamen antippen: alle sichtbaren passenden Platzierungen im Plan hervorhe
 
 „JSON exportieren“ sichert den aktiven Plan inklusive Fortschritt, „Duplizieren“ erzeugt einen unabhängigen lokalen Entwurf. Eine `.plancraft.json` wie andere Dateien im Projektdialog öffnen und als **neues** Projekt übernehmen. [Dateiformat](docs/PROJECT.md).
 
+**Lokale Projektversionen:** Unter „Projekte“ einen benannten Sicherungspunkt speichern. „Als Kopie öffnen“ stellt den eingefrorenen Plan samt Ursprung, Zonen und Bau-/Einkaufsfortschritt als neues Projekt wieder her; das Original bleibt unverändert. Bis zu fünf Sicherungspunkte bzw. 16 MiB JSON je Projekt. Kamera, geladene Karte und Sync-Verknüpfung werden nicht übernommen. Sicherungspunkte leben nur im Browser; für externe Backups zusätzlich JSON exportieren.
+
 [Agent-CLI mit ausführbarem Raum-Beispiel](docs/AGENT.md) · `npm run -s agent -- validate_project projekt.plancraft.json`
 
 ## BlueMap (lokaler Server)
