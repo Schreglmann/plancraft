@@ -3,6 +3,27 @@ import { type Block, type Plan, key } from "../core/plan";
 import { short, color } from "../core/registry";
 import { isLog } from "./logFaces";
 import type { LocalTextures } from "./textures";
+// These vanilla models use their full-block counterpart on all faces.
+const partialSurfaces = new Map<string, string>(
+  [
+    ["brick", "bricks"],
+    ["cobblestone", "cobblestone"],
+    ["dark_oak", "dark_oak_planks"],
+    ["oak", "oak_planks"],
+    ["spruce", "spruce_planks"],
+    ["stone", "stone"],
+    ["stone_brick", "stone_bricks"],
+  ].flatMap(([variant, base]) =>
+    ["slab", "stairs"].map(
+      (part) => [`minecraft:${variant}_${part}`, `minecraft:${base}`] as const,
+    ),
+  ),
+);
+
+export function surfaceMaterialId(id: string) {
+  return partialSurfaces.get(id) ?? id;
+}
+
 // Original, deterministic pixel patterns by default. Local overrides are passed explicitly.
 function procedural(id: string) {
   const n = short(id),

@@ -12,7 +12,7 @@ import { stamp, matches } from "../core/materials";
 import { exposed } from "./surface";
 import type { LocalTextures } from "./textures";
 import { logAxis, logGeometry, type LogAxis } from "./logFaces";
-import { blockTexture, material, layers } from "./models";
+import { blockTexture, material, layers, surfaceMaterialId } from "./models";
 export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   let scale = 1,
     current: View = "free";
@@ -464,12 +464,14 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
         }
       }
       for (const { id, axis, items } of groups.values()) {
-        if (!mats.has(id)) mats.set(id, material(id, textures));
+        const surfaceId = surfaceMaterialId(id);
+        if (!mats.has(surfaceId))
+          mats.set(surfaceId, material(surfaceId, textures));
         if (axis && !logGeometries.has(axis))
           logGeometries.set(axis, logGeometry(axis));
         const mesh = new T.InstancedMesh(
           axis ? logGeometries.get(axis)! : geometry,
-          mats.get(id),
+          mats.get(surfaceId),
           items.length,
         );
         items.forEach(({ m, b }, i) => {

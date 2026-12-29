@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { parts } from "./models";
+import { parts, surfaceMaterialId } from "./models";
 import { color } from "../core/registry";
 import type { Plan } from "../core/plan";
 const model = (
@@ -133,4 +133,21 @@ it("supplies a water overlay for waterlogged cells only in 3D", async () => {
     "minecraft:water",
   ]);
   expect(layers(b, new Map(), true).map((l) => l.id)).toEqual([b.id]);
+});
+
+it("selects shared material sources for vanilla stair and slab families only", () => {
+  expect(surfaceMaterialId("minecraft:oak_stairs")).toBe(
+    "minecraft:oak_planks",
+  );
+  expect(surfaceMaterialId("minecraft:brick_slab")).toBe("minecraft:bricks");
+  expect(surfaceMaterialId("minecraft:stone_brick_stairs")).toBe(
+    "minecraft:stone_bricks",
+  );
+  expect(surfaceMaterialId("mod:oak_stairs")).toBe("mod:oak_stairs");
+  expect(surfaceMaterialId("minecraft:smooth_stone_slab")).toBe(
+    "minecraft:smooth_stone_slab",
+  );
+  expect(surfaceMaterialId("minecraft:oak_trapdoor")).toBe(
+    "minecraft:oak_trapdoor",
+  );
 });

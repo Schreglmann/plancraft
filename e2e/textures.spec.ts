@@ -221,3 +221,90 @@ test("previews and atomically applies supported textures from a local resource p
   await expect(scene).toHaveAttribute("data-local-textures", "2");
   expect((await snap()).equals(after)).toBe(true);
 });
+
+test("updates slab and stair surfaces through their source textures without changing placements", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 900, height: 700 });
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const blocks = [
+    { id: "minecraft:oak_slab", x: -1, y: 0, z: 0, states: { type: "top" } },
+    {
+      id: "minecraft:brick_stairs",
+      x: 1,
+      y: 0,
+      z: 0,
+      states: { facing: "south", half: "bottom", shape: "outer_left" },
+    },
+  ];
+  await button("Projekte").click();
+  await page.locator("input[type=file]").setInputFiles({
+    name: "Stufen.plancraft.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        format: "plancraft",
+        version: 1,
+        name: "Stufen",
+        built: [],
+        blocks,
+      }),
+    ),
+  });
+  await button("Als neues Projekt importieren").click();
+  const scene = page.locator("canvas[aria-label='3D-Bauplan']");
+  const camera = page.getByLabel("Kamerawinkel");
+  await expect(scene).toHaveAttribute("data-ready", "true");
+  await camera.selectOption("south");
+  const snap = () => scene.screenshot({ animations: "disabled" });
+  const before = await snap();
+  const dialog = page.getByRole("dialog", { name: "Lokale Blocktexturen" });
+  async function upload(id: string, color: string) {
+    await camera.selectOption("textures");
+    await dialog.getByLabel("Block").selectOption(id);
+    await dialog.getByLabel("PNG-Datei").setInputFiles({
+      name: "own.png",
+      mimeType: "image/png",
+      buffer: await png(page, 16, color),
+    });
+    await expect(dialog.getByRole("status")).toHaveText("Lokale PNG aktiv");
+    await dialog
+      .getByRole("button", { name: "Schließen", exact: true })
+      .click();
+  }
+  await upload("minecraft:oak_planks", "#09d253");
+  const withSlab = await snap();
+  expect(withSlab.equals(before)).toBe(false);
+  await upload("minecraft:bricks", "#eb7325");
+  const withBoth = await snap();
+  expect(withBoth.equals(withSlab)).toBe(false);
+  await page.screenshot({
+    path: "artifacts/Plancraft-Teilblocktexturen.png",
+    animations: "disabled",
+  });
+  await page.reload();
+  await expect(scene).toHaveAttribute("data-local-textures", "2");
+  await camera.selectOption("south");
+  expect((await snap()).equals(withBoth)).toBe(true);
+  await camera.selectOption("textures");
+  await dialog.getByLabel("Block").selectOption("minecraft:bricks");
+  await dialog
+    .getByRole("button", { name: "Standardtextur wiederherstellen" })
+    .click();
+  await expect(dialog.getByRole("status")).toHaveText("Standardtextur aktiv");
+  await dialog.getByRole("button", { name: "Schließen", exact: true }).click();
+  expect((await snap()).equals(withSlab)).toBe(true);
+  await button("Projekte").click();
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    button("JSON exportieren").click(),
+  ]);
+  const exported = JSON.parse(
+    await (
+      await import("node:fs/promises")
+    ).readFile(await file.path(), "utf8"),
+  );
+  expect(exported.blocks).toEqual(blocks);
+});
