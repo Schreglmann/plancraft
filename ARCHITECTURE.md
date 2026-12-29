@@ -87,3 +87,7 @@ CP=$(python3 -c 'from pathlib import Path; print(":".join(str(p) for d in ("vers
 java -cp "$CP" /abs/plancraft/scripts/GenerateWallItems.java > wallItems.ts
 diff -u /abs/plancraft/src/core/wallItems.ts wallItems.ts
 ```
+
+## Browserlokale Texturen
+
+Acht Vollblockmaterialien erlauben ein optionales statisches PNG aus der Dateien-Auswahl. `render/textures.ts` prüft Dateigröße und PNG-IHDR vor der Dekodierung; ein begrenztes Canvas hält nur ein Standbild. IndexedDB `plancraft-textures-v1/blocks` speichert geprüfte Bytes als `ArrayBuffer` (keine File-Objekte, Dateinamen oder Projektverweise). Fehlerhafte gespeicherte Bilder werden in der Anzeige durch Standardmuster ersetzt. Ein Materialwechsel ersetzt und entsorgt nur die entsprechende Three.js-Textur, nicht Blockinstanzen, Pickingindex, Kamera oder Geometrie. Daten bleiben im selben Browser und Origin; keine Asset-Imports durch Server, Projektdateien oder Sync.

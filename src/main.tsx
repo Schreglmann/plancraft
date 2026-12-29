@@ -69,6 +69,8 @@ import { CameraPositions } from "./CameraPositions";
 import { readBookmarks, type Bookmark } from "./render/bookmarks";
 import type { View } from "./render/framing";
 import { scene } from "./render/scene";
+import { TextureSettings } from "./TextureSettings";
+import { loadTextures, type LocalTextures } from "./render/textures";
 import { Inventory } from "./Inventory";
 import { stamp, toggle } from "./core/materials";
 import { Projects } from "./Projects";
@@ -174,6 +176,8 @@ function App({ initial }: { initial: Draft }) {
     readBookmarks(initial.bookmarks),
   );
   const [positions, setPositions] = useState(false);
+  const [textureSettings, setTextureSettings] = useState(false);
+  const [textures, setTextures] = useState<LocalTextures>();
   const status = useSave(
     initial,
     plan,
@@ -348,6 +352,22 @@ function App({ initial }: { initial: Draft }) {
     return () => s.dispose();
   }, []);
   useEffect(() => {
+    let active = true;
+    loadTextures()
+      .then((items) => {
+        if (active) setTextures(items);
+      })
+      .catch(() => {
+        if (active) setTextures(new Map());
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (textures) api.current?.setTextures(textures);
+  }, [textures]);
+  useEffect(() => {
     api.current?.clip(axis, cut ? limit : undefined);
     api.current?.show(
       plan,
@@ -363,7 +383,15 @@ function App({ initial }: { initial: Draft }) {
   }, [plan, y, mode, guide, done, flat, hide, focus, ghost, cut, axis, limit]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (library || worldOpen || spaces || range || positions) return;
+      if (
+        library ||
+        worldOpen ||
+        spaces ||
+        range ||
+        positions ||
+        textureSettings
+      )
+        return;
       if (e.key === "Escape") {
         setPoints([]);
         setMulti(new Set());
@@ -412,6 +440,18 @@ function App({ initial }: { initial: Draft }) {
   };
   return (
     <>
+      {textureSettings && textures && (
+        <TextureSettings
+          textures={textures}
+          close={() => setTextureSettings(false)}
+          update={(id, image) => {
+            const next = new Map(textures);
+            if (image) next.set(id, image);
+            else next.delete(id);
+            setTextures(next);
+          }}
+        />
+      )}
       {positions && (
         <CameraPositions
           slots={bookmarks}
@@ -841,7 +881,9 @@ function App({ initial }: { initial: Draft }) {
                 onChange={(e) =>
                   e.target.value === "bookmarks"
                     ? setPositions(true)
-                    : view(e.target.value as View)
+                    : e.target.value === "textures"
+                      ? setTextureSettings(true)
+                      : view(e.target.value as View)
                 }
               >
                 {Object.entries(views).map(([id, [, name]]) => (
@@ -850,6 +892,9 @@ function App({ initial }: { initial: Draft }) {
                   </option>
                 ))}
                 <option value="bookmarks">Kamerapositionen …</option>
+                <option value="textures" disabled={!textures}>
+                  Lokale Blocktexturen …
+                </option>
               </select>
             </label>
             <Tool name="Draufsicht" active={top} action={() => view("top")}>

@@ -118,3 +118,7 @@ Im Produktionsbuild auf HTTPS oder localhost: **Projekte → Geräteabgleich**. 
 [Compose-Vorlage für private Testumgebung](docs/SYNC.md#compose-für-einen-privaten-testhost): Port nur auf Loopback, persistentes Volume, Schlüsseldatei verpflichtend. Noch kein verifizierter Docker-Start.
 
 **Lastprobe:** `npm run test:offline -- dense.spec` importiert im Produktionsbuild 50.000 synthetische Stone-Platzierungen. Der Test beobachtet die tatsächlichen WebGL-Instanzen, wechselt die sichtbaren Schichten und prüft das Auswählen auf einer Rastergrenze. Das ist kein FPS-Benchmark und keine Aussage über iOS-Speichergrenzen.
+
+## Lokale Blocktexturen
+
+In der 3D-Ansicht im Kamera-Menü **Lokale Blocktexturen …** wählen. Für Bricks, Cobblestone, Dark Oak/Oak/Spruce Planks, Stone, Stone Bricks und White Terracotta kann je eine quadratische PNG mit 16, 32, 64, 128 oder 256 Pixeln Kantenlänge (max. 1 MiB) geladen werden. Nur Bilder verwenden, für die du Nutzungsrechte hast. Das Bild belegt alle Seiten des Blocks; „Standardtextur wiederherstellen“ löscht nur diese lokale Kopie. Ohne Datei bleiben Plancrafts eigene Texturen aktiv. Es werden weder Original-Assets mitgeliefert noch Bilder übertragen, synchronisiert oder in Projektdateien exportiert. Keine Resource-Pack-, Vanilla-Model- oder Animationsunterstützung in diesem Schritt.

@@ -1334,3 +1334,38 @@ dialog .entry canvas {
   height: 100%;
   pointer-events: none;
 }
+.texture-dialog label {
+  display: grid;
+  gap: 6px;
+  margin-block: 12px;
+}
+.texture-dialog input,
+.texture-dialog select {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  font: inherit;
+  color: inherit;
+  background: #0e151a;
+  border: 1px solid #375046;
+  border-radius: 8px;
+  padding: 8px;
+}
+.texture-dialog input[type="file"] {
+  width: 100%;
+  padding: 0 8px 0 0;
+}
+.texture-dialog input::file-selector-button,
+.texture-dialog > button {
+  min-height: 44px;
+  padding: 0 10px;
+  color: #e5f4ed;
+  background: #23392f;
+  border: 1px solid #375046;
+  border-radius: 8px;
+  font: inherit;
+  cursor: pointer;
+}
+.texture-dialog [role="status"] {
+  color: var(--green);
+}

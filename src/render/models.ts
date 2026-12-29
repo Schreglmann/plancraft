@@ -1,8 +1,8 @@
 import * as T from "three";
 import { type Block, type Plan, key } from "../core/plan";
 import { short, color } from "../core/registry";
-// Original, deterministic pixel patterns. No game assets.
-export function material(id: string) {
+// Original, deterministic pixel patterns by default. Local overrides are passed explicitly.
+function procedural(id: string) {
   const n = short(id),
     c = document.createElement("canvas");
   c.width = c.height = 16;
@@ -31,9 +31,17 @@ export function material(id: string) {
     g.fillRect(7, 0, 1, 16);
     g.fillRect(0, 7, 16, 1);
   }
-  const map = new T.CanvasTexture(c);
+  return c;
+}
+export function blockTexture(id: string, image?: HTMLCanvasElement) {
+  const map = new T.CanvasTexture(image ?? procedural(id));
   map.colorSpace = T.SRGBColorSpace;
   map.magFilter = T.NearestFilter;
+  return map;
+}
+export function material(id: string, image?: HTMLCanvasElement) {
+  const n = short(id),
+    map = blockTexture(id, image);
   const glass = n.includes("glass"),
     water = n === "water";
   return new T.MeshLambertMaterial({

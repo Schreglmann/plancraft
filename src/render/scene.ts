@@ -10,7 +10,8 @@ import { directions, frame, type View } from "./framing";
 import { key, type Block, type Plan } from "../core/plan";
 import { stamp, matches } from "../core/materials";
 import { exposed } from "./surface";
-import { material, layers } from "./models";
+import type { LocalTextures } from "./textures";
+import { blockTexture, material, layers } from "./models";
 export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   let scale = 1,
     current: View = "free";
@@ -41,6 +42,7 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   const geometry = new T.BoxGeometry(),
     mats = new Map<string, T.MeshLambertMaterial>();
   let raster: Plan | undefined;
+  let textures: LocalTextures = new Map();
   const meshes = new Map<T.InstancedMesh, Block[]>();
   const draw = () => {
     // OrbitControls nudges the poles. Keep an exact, north-up raster even for tall plans.
@@ -220,6 +222,16 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
     overlays.length = 0;
   }
   return {
+    setTextures(next: LocalTextures) {
+      for (const [id, mat] of mats) {
+        if (next.get(id) === textures.get(id)) continue;
+        mat.map?.dispose();
+        mat.map = blockTexture(id, next.get(id));
+      }
+      textures = next;
+      el.dataset.localTextures = String(next.size);
+      draw();
+    },
     showProposal(visible: boolean) {
       proposal.visible = visible;
       draw();
@@ -437,7 +449,7 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
         }
       }
       for (const [id, items] of groups) {
-        if (!mats.has(id)) mats.set(id, material(id));
+        if (!mats.has(id)) mats.set(id, material(id, textures.get(id)));
         const mesh = new T.InstancedMesh(geometry, mats.get(id), items.length);
         items.forEach(({ m, b }, i) => {
           mesh.setMatrixAt(i, m);
