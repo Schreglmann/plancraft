@@ -88,3 +88,5 @@ Der App-Cache ist kein Backup. Browser dürfen Speicher räumen. Lokale Daten si
 Im Produktionsbuild auf HTTPS oder localhost: **Projekte → Geräteabgleich**. Mit dem Schlüssel der eigenen Installation verbinden. Anlegen und Aktualisieren senden ausschließlich auf Knopfdruck; der Abruf legt eine neue lokale Kopie an. Bei Konflikten bleibt der eigene Entwurf unverändert. Kein automatischer Hintergrundabgleich.
 
 [Compose-Vorlage für private Testumgebung](docs/SYNC.md#compose-für-einen-privaten-testhost): Port nur auf Loopback, persistentes Volume, Schlüsseldatei verpflichtend. Noch kein verifizierter Docker-Start.
+
+**Lastprobe:** `npm run test:offline -- dense.spec` importiert im Produktionsbuild 50.000 synthetische Stone-Platzierungen. Der Test beobachtet die tatsächlichen WebGL-Instanzen, wechselt die sichtbaren Schichten und prüft das Auswählen auf einer Rastergrenze. Das ist kein FPS-Benchmark und keine Aussage über iOS-Speichergrenzen.

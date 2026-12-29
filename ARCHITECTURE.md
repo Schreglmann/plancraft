@@ -45,3 +45,5 @@ Gruppen sind ein optionales Planungsattribut der Platzierung, kein Minecraft-Sta
 Der Sync-Client hält den Bibliotheksschlüssel nur im Projektdialog. Die lokale `remote`-Verknüpfung (ID, Revision) liegt ausschließlich im Draft und wird mit dem vorhandenen IndexedDB-Versionsschutz geschrieben. Sie wird beim Duplizieren und beim JSON-Export nicht übernommen. Ein Abruf bindet die neue Kopie an den ETag des geladenen Inhalts; Listenstände aktualisieren nie die Basisrevision.
 
 Deployment: `npm run build:server` bündelt den Server als Node-ES-Modul mit Vite SSR, getrennt vom Browser-Build. Das Runtime-Image braucht ausschließlich Node, package.json, dist und server-dist/start.js. Secrets werden erst beim Start eingebunden.
+
+Ab 1.024 sichtbaren Platzierungen lässt `render/surface` in 3D vollständig eingeschlossene Zellen aus. Nur sechs bekannte, deckende Vollwürfel schließen eine Zelle ein. Grundlage ist der tatsächlich sichtbare Ausschnitt nach Filtern; keine Änderung an Plan, Material- oder Fortschrittsdaten. Im 2D-Raster erfolgt die Auswahl per Ebenenschnitt und Lookup in der sichtbaren Zellmenge statt über die verkleinerte Zeichengeometrie.

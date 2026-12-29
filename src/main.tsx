@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useMemo, useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Box,
@@ -115,8 +115,8 @@ function App({ initial }: { initial: Draft }) {
   }
   const [history, setHistory] = useState(() => start(initial.plan)),
     { plan } = history,
-    blocks = [...plan.values()],
-    { min, max } = bounds(blocks);
+    blocks = useMemo(() => [...plan.values()], [plan]),
+    { min, max } = useMemo(() => bounds(blocks), [blocks]);
   const [done, setDone] = useState(initial.done),
     [guide, setGuide] = useState(false),
     [hide, setHide] = useState(false),
@@ -133,7 +133,10 @@ function App({ initial }: { initial: Draft }) {
   const [remote, setRemote] = useState(initial.remote);
   const status = useSave(initial, plan, done, origin, site, zones, remote);
   const built = (b: Block) => done.has(stamp(b)),
-    completed = blocks.filter(built).length;
+    completed = useMemo(
+      () => (done.size ? blocks.filter(built).length : 0),
+      [blocks, done],
+    );
   const [level, setY] = useState(max.y),
     y = Math.max(min.y, Math.min(max.y, level));
   const [range, setRange] = useState(false);
@@ -153,20 +156,29 @@ function App({ initial }: { initial: Draft }) {
     [full, setFull] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null),
     api = useRef<ReturnType<typeof scene> | null>(null);
-  const layer = blocks.filter((b) => b.y === y),
+  const layer = useMemo(() => blocks.filter((b) => b.y === y), [blocks, y]),
     complete = layer.length > 0 && layer.every(built);
   const [cut, setCut] = useState(false),
     [axis, setAxis] = useState<"x" | "y" | "z">("y"),
     [limit, setLimit] = useState(max.y);
   const kept = (p: { x: number; y: number; z: number }) =>
     !cut || p[axis] <= limit;
-  const shown = visible(blocks, y, mode).filter(
-    (b) => kept(b) && (!guide || !hide || !built(b)),
+  const shown = useMemo(
+    () =>
+      visible(blocks, y, mode).filter(
+        (b) => kept(b) && (!guide || !hide || !built(b)),
+      ),
+    [blocks, y, mode, cut, axis, limit, guide, hide, done],
   );
   const flat = guide && top && mode === "single";
-  const counts = new Map<string, number>();
-  for (const b of shown) counts.set(b.id, (counts.get(b.id) ?? 0) + 1);
-  const selection = shown.find((b) => posKey(b) === selected);
+  const counts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const b of shown) counts.set(b.id, (counts.get(b.id) ?? 0) + 1);
+    return counts;
+  }, [shown]);
+  const selection = selected
+    ? shown.find((b) => posKey(b) === selected)
+    : undefined;
   useEffect(() => {
     api.current?.select(selection);
   }, [selection]);

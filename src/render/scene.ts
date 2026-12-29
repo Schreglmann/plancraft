@@ -4,8 +4,9 @@ import { tileStart } from "../world/tiles";
 import type { Point } from "../core/plan";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { bounds, type Block, type Plan } from "../core/plan";
+import { key, bounds, type Block, type Plan } from "../core/plan";
 import { stamp } from "../core/materials";
+import { exposed } from "./surface";
 import { material, layers } from "./models";
 export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   const { min, max } = bounds([...initial.values()]);
@@ -45,6 +46,7 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   world.add(grid, sun, new T.HemisphereLight(0xf6faff, 0xb6b8cf, 1.98));
   const geometry = new T.BoxGeometry(),
     mats = new Map<string, T.MeshLambertMaterial>();
+  let raster: Plan | undefined;
   const meshes = new Map<T.InstancedMesh, Block[]>();
   const draw = () => {
     renderer.render(world, camera);
@@ -216,6 +218,16 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
         ),
         camera,
       );
+      if (raster) {
+        // Intersect the actual layer, not just the inset drawing of a block.
+        const p = ray.ray.intersectPlane(
+          new T.Plane(new T.Vector3(0, 1, 0), -level),
+          new T.Vector3(),
+        );
+        if (!p) return;
+        const target = { x: Math.round(p.x), y: level, z: Math.round(p.z) };
+        return { target, b: raster.get(key(target)) };
+      }
       const hit = ray.intersectObjects([...meshes.keys()], false)[0];
       if (hit?.face && hit.instanceId !== undefined) {
         const b = meshes.get(hit.object as T.InstancedMesh)![hit.instanceId],
@@ -261,6 +273,7 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
       hide = false,
     ) {
       clear();
+      raster = flat ? new Map(blocks.map((b) => [key(b), b])) : undefined;
       if (ghostLevel !== undefined) {
         for (const [i, dy] of [-1, 1].entries()) {
           const neighbors = [...plan.values()].filter(
@@ -285,7 +298,9 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
         }
       }
       const groups = new Map<string, { b: Block; m: T.Matrix4 }[]>();
-      for (const b of blocks) {
+      const surfaceBlocks =
+        flat || blocks.length < 1024 ? blocks : exposed(blocks);
+      for (const b of surfaceBlocks) {
         for (const { id, boxes } of layers(b, plan, flat)) {
           if (!groups.has(id)) groups.set(id, []);
           for (const [w, h, d, x, y, z] of boxes)
