@@ -11,6 +11,7 @@
 - Voxel-Editor mit Auswahl, Pipette, Blocksuche, Platzieren/Entfernen und Undo/Redo. Lokales Autosave mit Konfliktprüfung.
 - Ungültige Einzelplatzierungen werden vor dem Speichern abgewiesen. Einzelplatzierung, Zeichenwerkzeuge und JSON teilen sich die gleichen Feldgrenzen.
 - Editor-Lineal für Luftlinie und Achsversatz in 3D und im exakten 2D-Layer-Raster.
+- Durchsuchbare Favoriten und zuletzt verwendete Blocktypen in der Palette, projektübergreifend im selben Browser.
 
 ## In Entwicklung · 0.3
 

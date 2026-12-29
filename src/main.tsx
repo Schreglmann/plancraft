@@ -47,6 +47,13 @@ import { BoxSelect } from "lucide-react";
 import { batch, edit, start, undo, redo } from "./core/edit";
 import { key as posKey, type Block } from "./core/plan";
 import { Cube, Palette } from "./Palette";
+import {
+  readPalettePrefs,
+  rememberBrush,
+  toggleFavorite,
+  writePalettePrefs,
+  type PalettePrefs,
+} from "./palettePrefs";
 import { label } from "./core/registry";
 import { CameraPositions } from "./CameraPositions";
 import { readBookmarks, type Bookmark } from "./render/bookmarks";
@@ -176,6 +183,7 @@ function App({ initial }: { initial: Draft }) {
   const [range, setRange] = useState(false);
   const [editor, setEditor] = useState(false),
     [palette, setPalette] = useState(false),
+    [palettePrefs, setPalettePrefs] = useState(readPalettePrefs),
     [tool, setTool] = useState<"select" | "place" | "remove" | "measure">(
       "select",
     ),
@@ -271,8 +279,15 @@ function App({ initial }: { initial: Draft }) {
     }
     setSelected(posKey(target));
     setY(target.y);
+    updatePalette(rememberBrush(palettePrefs, brush.id));
+  }
+  function updatePalette(next: PalettePrefs) {
+    if (next === palettePrefs) return;
+    setPalettePrefs(next);
+    writePalettePrefs(next);
   }
   function choose(value: typeof brush) {
+    updatePalette(rememberBrush(palettePrefs, value.id));
     setBrush({ id: value.id, states: value.states });
     setTool("place");
     setPalette(false);
@@ -958,6 +973,8 @@ function App({ initial }: { initial: Draft }) {
         </section>
         {palette && (
           <Palette
+            prefs={palettePrefs}
+            favorite={(id) => updatePalette(toggleFavorite(palettePrefs, id))}
             close={() => setPalette(false)}
             pick={(id) => choose({ id, states: {} })}
           />

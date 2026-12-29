@@ -483,7 +483,9 @@ h2 small {
 .palette {
   position: absolute;
   right: 0;
-  height: 100%;
+  width: min(302px, 100%);
+  height: calc(100vh - var(--bar));
+  height: calc(100dvh - var(--bar));
 }
 .palette button {
   justify-content: flex-start;
@@ -500,8 +502,35 @@ h2 small {
   font: inherit;
 }
 .palette .item {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   gap: 12px;
+  min-height: 44px;
+  text-align: left;
+}
+.palette-row,
+.palette-filters {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.palette .favorite {
+  flex: none;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+}
+.palette .favorite[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+.palette-filters {
+  margin: 0 20px 10px;
+}
+.palette-filters button {
+  flex: 1;
+  justify-content: center;
+  min-height: 44px;
+  padding-inline: 8px;
 }
 @media (max-width: 1050px) {
   .wide {
