@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { Block } from "./core/plan";
 import { materials, missing, packing, stacks, supply } from "./core/materials";
+import { stackVersion } from "./core/stackSizes";
 import { label } from "./core/registry";
 import { Cube } from "./Palette";
 import { Ingredients } from "./Ingredients";
@@ -146,7 +147,7 @@ export function Inventory({
         className="packing"
         role="status"
         aria-label="Packbedarf"
-        title="27 Slots je Shulker Box. Shulker Boxes passen nicht ineinander."
+        title={`27 Slots je Shulker Box; keine Verschachtelung. Java ${stackVersion}; bei unbekannten Items wird mit 64 geschätzt.`}
       >
         <div>
           Noch zu packen: <b>{packSummary}</b>

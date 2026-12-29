@@ -93,3 +93,28 @@ it("plans shulker capacity by remaining stacks per item and excludes nesting", (
     separate: 0,
   });
 });
+it("uses Java 26.4.1 inventory defaults for banners, empty and filled buckets, and other items", () => {
+  const sample = [
+    ["minecraft:white_banner", 16],
+    ["minecraft:oak_hanging_sign", 16],
+    ["minecraft:written_book", 16],
+    ["minecraft:bucket", 16],
+    ["minecraft:powder_snow_bucket", 1],
+    ["minecraft:axolotl_bucket", 1],
+    ["minecraft:barrel", 64],
+    ["minecraft:decorated_pot", 64],
+    ["example:red_bed", 64],
+    ["example:oak_sign", 64],
+  ] as const;
+  const blocks = sample.map(([id], x) => ({ id, x, y: 1, z: 0, states: {} }));
+  const list = materials(blocks, new Set());
+  expect([...list].map(([id, item]) => [id, item.size])).toEqual(sample);
+  expect(
+    packing(
+      materials(
+        Array.from({ length: 17 }, (_, x) => ({ ...blocks[0], x })),
+        new Set(),
+      ),
+    ).slots,
+  ).toBe(2);
+});

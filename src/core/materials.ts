@@ -1,4 +1,5 @@
 import { key, type Block } from "./plan";
+import { stackSize } from "./stackSizes";
 export const stamp = (b: Block) =>
   JSON.stringify([key(b), b.id, Object.entries(b.states).sort()]);
 export function toggle(done: Set<string>, blocks: Block[]) {
@@ -18,7 +19,7 @@ export function stacks(count: number, size: number) {
   );
 }
 const isShulker = (id: string) =>
-  /^minecraft:(?:[a-z_]+_)?shulker_box$/.test(id);
+  stackSize(id) === 1 && /^minecraft:(?:[a-z_]+_)?shulker_box$/.test(id);
 export type Item = {
   total: number;
   built: number;
@@ -73,13 +74,12 @@ export function materials(
   const items = new Map<string, Item>();
   for (const b of blocks)
     for (const [name, n] of requirements(b)) {
-      const size =
-        isShulker(name) || /(_bed|_bucket)$/.test(name)
-          ? 1
-          : /(_sign|:bucket)$/.test(name)
-            ? 16
-            : 64;
-      const item = items.get(name) ?? { total: 0, built: 0, supplied: 0, size };
+      const item = items.get(name) ?? {
+        total: 0,
+        built: 0,
+        supplied: 0,
+        size: stackSize(name),
+      };
       item.total += n;
       if (done.size && done.has(stamp(b))) item.built += n;
       else if (packed?.size && packed.has(packKey(b, name))) item.supplied += n;

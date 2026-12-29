@@ -61,3 +61,17 @@ Kamerapositionen sind optionaler Teil des lokalen Draft-Snapshots (IndexedDB mit
 Zeichenwerkzeuge und Agent teilen `applyOps`. Die UI berechnet die Vorschau auf einer Plankopie und übernimmt genau diese per `batch`. Damit gelten dieselben Grenzen und Kollisionen für Anzeige und Ausführung. Die UI setzt kein `replace`. Die 3D-Linie interpoliert auf der längsten Achse ohne Volumenschleife. Die rechteckige Kontur verwendet die beiden nicht konstanten Achsen.
 
 `core/round.ts` vergleicht den quadrierten Abstand der Zellmitten mit dem quadrierten Radius in doppelten Einheiten. Auch bei geradem Durchmesser gibt es keine Rundung des Mittelpunkts. Randzellen gehören zur Füllung und haben mindestens einen äußeren Flächennachbarn in der Zeichenebene bzw. im Raum. Der am weitesten entfernte Nachbar liegt in Richtung der größten absoluten Abstandskomponente.
+
+## Vanilla-Stackgrößen
+
+`src/core/stackSizes.ts` enthält ausschließlich Item-IDs mit Standardgrößen 1 und 16; 64 ist Standard und Fallback. Datenquelle: [offizieller Java-26.4.1-Server](https://piston-data.mojang.com/v1/objects/20079a472e74225dc17f924ae69eb7710b372f58/server.jar), DataVersion 5141; Archiv-SHA1 mit Mojangs Manifest abgeglichen. Der lokale Report enthält 1686 Größen (249 × 1, 69 × 16, 1368 × 64). Keine JARs, Ressourcen oder kompletten Reports im Repository. Block-zu-Item-Zuordnung bleibt unabhängig davon und ist noch nicht vollständig.
+
+Reproduktion im separaten, leeren Arbeitsverzeichnis mit Java 25; dabei wird kein Spielserver gestartet:
+
+```sh
+java -DbundlerMainClass=net.minecraft.data.Main -jar /abs/server.jar --reports --output generated
+python3 /abs/plancraft/scripts/generate-stacks.py /abs/server.jar generated/reports \
+  --check /abs/plancraft/src/core/stackSizes.ts
+```
+
+Ohne `--check` gibt das Skript die reproduzierte TypeScript-Datei auf stdout aus. `components.minecraft:max_stack_size` liegt hier unter `reports/minecraft/components/item/`, nicht in einer gemeinsamen `items.json`.

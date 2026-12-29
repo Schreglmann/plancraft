@@ -13,6 +13,7 @@ test("updates packing capacity and downloads only missing items for the material
     "oak_slab",
     "blue_shulker_box",
     ...Array(65).fill("stone"),
+    ...Array(17).fill("white_banner"),
   ];
   const blocks = ids.map((id, x) => ({
     id: "minecraft:" + id,
@@ -48,14 +49,14 @@ test("updates packing capacity and downloads only missing items for the material
   await btn("Details").click();
   await page.getByLabel("Materialgruppe").selectOption("Lager");
   const packing = page.getByRole("status", { name: "Packbedarf" });
-  await expect(packing).toContainText("30 Slots · 2 Shulker Boxes", {
+  await expect(packing).toContainText("32 Slots · 2 Shulker Boxes", {
     timeout: 2000,
   });
   await expect(packing).toContainText("1 Shulker Box separat");
   await page
     .getByRole("checkbox", { name: "Water Bucket eingepackt", exact: true })
     .click();
-  await expect(packing).toContainText("3 Slots · 1 Shulker Box");
+  await expect(packing).toContainText("5 Slots · 1 Shulker Box");
   await page.screenshot({
     path: "artifacts/Packbedarf.png",
     animations: "disabled",
@@ -69,8 +70,9 @@ test("updates packing capacity and downloads only missing items for the material
   expect(text).toContain("Gruppe: Lager");
   expect(text).toContain("65 × Stone (1 × 64 + 1)");
   expect(text).toContain("2 × Oak Slab");
+  expect(text).toContain("17 × White Banner (1 × 16 + 1)");
   expect(text).toContain("1 × Blue Shulker Box");
-  expect(text).toContain("3 Slots · 1 Shulker Box");
+  expect(text).toContain("5 Slots · 1 Shulker Box");
   expect(text).not.toContain("Water Bucket");
   expect(text).not.toContain("Bricks");
 });
