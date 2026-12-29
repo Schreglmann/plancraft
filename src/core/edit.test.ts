@@ -1,6 +1,6 @@
 import { it, expect } from "vitest";
 import { key } from "./plan";
-import { start, edit, undo, redo } from "./edit";
+import { start, edit, undo, redo, removeSelected } from "./edit";
 it("applies sparse diffs including negatives, rejects occupied targets, and drops abandoned redo", () => {
   const at = { x: -3, y: 2, z: 5 },
     b = { ...at, id: "minecraft:oak_log", states: { axis: "x" } };
@@ -74,4 +74,22 @@ it.each([
       brush as Pick<import("./plan").Block, "id" | "states">,
     ),
   ).toThrow(/Ungültiger Block/);
+});
+
+it("removes a disjoint set in one edit and preserves its full block state on undo", () => {
+  const b = {
+    x: 0,
+    y: -3,
+    z: 0,
+    id: "minecraft:oak_log",
+    states: { axis: "x" },
+    group: "Roof",
+  };
+  const blocks = [b, { ...b, x: 10 }, { ...b, x: 20, states: { axis: "z" } }];
+  const h = start(new Map(blocks.map((b) => [key(b), b])));
+  expect(removeSelected(h, new Set(["8,8,8"]))).toBe(h);
+  const changed = removeSelected(h, new Set([key(blocks[0]), key(blocks[2])]));
+  expect([...changed.plan.values()]).toEqual([blocks[1]]);
+  expect(undo(changed).plan).toEqual(h.plan);
+  expect(redo(undo(changed)).plan).toEqual(changed.plan);
 });

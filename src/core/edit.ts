@@ -68,3 +68,17 @@ export function batch(h: History, next: Plan) {
   }
   return changes.length ? apply({ ...h, future: [] }, changes) : h;
 }
+
+export const MAX_EDITOR_SELECTION = 512;
+
+export function removeSelected(
+  h: History,
+  selected: ReadonlySet<string>,
+): History {
+  const changes: Diff[] = [];
+  for (const at of selected) {
+    const before = h.plan.get(at);
+    if (before) changes.push({ at, before, after: null });
+  }
+  return changes.length ? apply({ ...h, future: [] }, changes) : h;
+}

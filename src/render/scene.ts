@@ -3,6 +3,7 @@ import type { Zone } from "../core/space";
 import type { Landscape } from "../world/World";
 import { tileStart } from "../world/tiles";
 import type { Point } from "../core/plan";
+import { MAX_EDITOR_SELECTION } from "../core/edit";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { directions, frame, type View } from "./framing";
@@ -145,6 +146,18 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   outline.visible = false;
   outline.renderOrder = 10;
   world.add(outline);
+  const edges = outline.geometry.getAttribute("position");
+  const manyGeometry = new T.BufferGeometry();
+  const manyPositions = new T.BufferAttribute(
+    new Float32Array(edges.count * 3 * MAX_EDITOR_SELECTION),
+    3,
+  ).setUsage(T.DynamicDrawUsage);
+  manyGeometry.setAttribute("position", manyPositions);
+  const many = new T.LineSegments(manyGeometry, outline.material);
+  many.frustumCulled = false;
+  many.visible = false;
+  many.renderOrder = outline.renderOrder;
+  world.add(many);
   // A fixed two-point overlay, deliberately outside the block picking index.
   const measureGeometry = new T.BufferGeometry();
   const measurePositions = new T.Float32BufferAttribute(new Float32Array(6), 3);
@@ -262,6 +275,23 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
       if (a && b) measurePositions.setXYZ(1, b.x, b.y, b.z);
       measurePositions.needsUpdate = true;
       measureGeometry.setDrawRange(0, a && b ? 2 : p ? 1 : 0);
+      draw();
+    },
+    selectMany(points: readonly Point[]) {
+      const count = Math.min(points.length, MAX_EDITOR_SELECTION);
+      many.visible = count > 0;
+      for (let i = 0; i < count; i++) {
+        const p = points[i];
+        for (let v = 0; v < edges.count; v++)
+          manyPositions.setXYZ(
+            i * edges.count + v,
+            p.x + 1.015 * edges.getX(v),
+            p.y + 1.015 * edges.getY(v),
+            p.z + 1.015 * edges.getZ(v),
+          );
+      }
+      if (count) manyPositions.needsUpdate = true;
+      manyGeometry.setDrawRange(0, count * edges.count);
       draw();
     },
     select(b?: Block) {
@@ -436,6 +466,7 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
       measureGeometry.dispose();
       ends.material.dispose();
       line.material.dispose();
+      manyGeometry.dispose();
       outline.geometry.dispose();
       outline.material.dispose();
       for (const m of mats.values()) {

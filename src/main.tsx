@@ -36,6 +36,8 @@ import {
   Pipette,
   SwatchBook,
   SquarePlus,
+  ListChecks,
+  Trash2,
   Ruler,
 } from "lucide-react";
 import { load, useSave, type Draft } from "./storage";
@@ -44,7 +46,15 @@ import { withinInteger } from "./core/limits";
 import { Measurement } from "./Measurement";
 import { Selection } from "./Selection";
 import { BoxSelect } from "lucide-react";
-import { batch, edit, start, undo, redo } from "./core/edit";
+import {
+  batch,
+  edit,
+  start,
+  undo,
+  redo,
+  MAX_EDITOR_SELECTION,
+  removeSelected,
+} from "./core/edit";
 import { key as posKey, type Block } from "./core/plan";
 import { Cube, Palette } from "./Palette";
 import {
@@ -184,11 +194,12 @@ function App({ initial }: { initial: Draft }) {
   const [editor, setEditor] = useState(false),
     [palette, setPalette] = useState(false),
     [palettePrefs, setPalettePrefs] = useState(readPalettePrefs),
-    [tool, setTool] = useState<"select" | "place" | "remove" | "measure">(
-      "select",
-    ),
+    [tool, setTool] = useState<
+      "select" | "place" | "remove" | "measure" | "multi"
+    >("select"),
     [points, setPoints] = useState<[Point?, Point?]>([]),
     [selected, setSelected] = useState(""),
+    [multi, setMulti] = useState<Set<string>>(() => new Set()),
     [brush, setBrush] = useState<Pick<Block, "id" | "states">>({
       id: "minecraft:oak_planks",
       states: {},
@@ -218,6 +229,16 @@ function App({ initial }: { initial: Draft }) {
   );
   const flat = (guide || editor) && top && mode === "single";
   const measuring = editor && tool === "measure";
+  const selectingMany = editor && tool === "multi";
+  const visibleMulti = useMemo(
+    () =>
+      selectingMany ? shown.filter((block) => multi.has(posKey(block))) : [],
+    [multi, selectingMany, shown],
+  );
+  const hiddenMulti = multi.size - visibleMulti.length;
+  useEffect(() => {
+    api.current?.selectMany(visibleMulti);
+  }, [visibleMulti]);
   const pointVisible = (p?: Point) =>
     !!p &&
     (!cut || p[axis] <= limit) &&
@@ -253,6 +274,20 @@ function App({ initial }: { initial: Draft }) {
         const p = { x, y, z };
         setPoints(([a, end]) => (a && !end ? [a, p] : [p]));
       }
+      return;
+    }
+    if (selectingMany) {
+      if (!b) return;
+      const key = posKey(b);
+      const next = new Set(multi);
+      if (!next.delete(key)) {
+        if (next.size >= MAX_EDITOR_SELECTION) {
+          setNotice(`Maximal ${MAX_EDITOR_SELECTION} Blocks in der Auswahl.`);
+          return;
+        }
+        next.add(key);
+      }
+      setMulti(next);
       return;
     }
     if (!editor || tool === "select") {
@@ -294,6 +329,7 @@ function App({ initial }: { initial: Draft }) {
     setNotice("");
   }
   function travel(back: boolean) {
+    setMulti(new Set());
     setHistory(back ? undo : redo);
     setSelected("");
     setNotice("");
@@ -326,6 +362,7 @@ function App({ initial }: { initial: Draft }) {
       if (library || worldOpen || spaces || range || positions) return;
       if (e.key === "Escape") {
         setPoints([]);
+        setMulti(new Set());
         setPalette(false);
         setSelected("");
         setNotice("");
@@ -563,8 +600,12 @@ function App({ initial }: { initial: Draft }) {
             <div className="tools panel">
               <Tool
                 name="Auswählen"
-                active={tool === "select"}
-                action={() => setTool("select")}
+                active={tool === "select" || selectingMany}
+                action={() => {
+                  setTool("select");
+                  setMulti(new Set());
+                  setNotice("");
+                }}
               >
                 <MousePointer2 />
               </Tool>
@@ -611,6 +652,10 @@ function App({ initial }: { initial: Draft }) {
                 name="Bereich bearbeiten"
                 action={() => {
                   setPalette(false);
+                  if (selectingMany) {
+                    setTool("select");
+                    setMulti(new Set());
+                  }
                   setRange(true);
                 }}
               >
@@ -632,7 +677,42 @@ function App({ initial }: { initial: Draft }) {
               </Tool>
             </div>
           )}
-          {measuring ? (
+          {selectingMany ? (
+            <div className="selection panel">
+              <div role="status" aria-label="Mehrfachauswahl">
+                {multi.size
+                  ? `${multi.size} ${multi.size === 1 ? "Block" : "Blocks"} gewählt`
+                  : "Blocks antippen"}
+                {!!hiddenMulti && (
+                  <small>
+                    {hiddenMulti} ausgeblendet · Layer oder Schnitt öffnen
+                  </small>
+                )}
+                {notice && <small>{notice}</small>}
+              </div>
+              <Tool
+                name="Ausgewählte Blocks entfernen"
+                disabled={!multi.size || !!hiddenMulti}
+                action={() => {
+                  setHistory((h) => removeSelected(h, multi));
+                  setMulti(new Set());
+                  setNotice("");
+                }}
+              >
+                <Trash2 />
+              </Tool>
+              <Tool
+                name="Mehrfachauswahl beenden"
+                action={() => {
+                  setMulti(new Set());
+                  setTool("select");
+                  setNotice("");
+                }}
+              >
+                <X />
+              </Tool>
+            </div>
+          ) : measuring ? (
             <div className="selection panel measurement">
               <div role="status" aria-label="Messung">
                 <Measurement
@@ -683,6 +763,19 @@ function App({ initial }: { initial: Draft }) {
                           action={() => setDone(toggle(done, [selection]))}
                         >
                           <Check />
+                        </Tool>
+                      )}
+                      {editor && tool === "select" && (
+                        <Tool
+                          name="Mehrfachauswahl"
+                          action={() => {
+                            setMulti(new Set([posKey(selection)]));
+                            setSelected("");
+                            setPalette(false);
+                            setTool("multi");
+                          }}
+                        >
+                          <ListChecks />
                         </Tool>
                       )}
                       {editor && (
