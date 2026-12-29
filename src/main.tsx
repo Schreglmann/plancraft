@@ -342,6 +342,7 @@ function App({ initial }: { initial: Draft }) {
       )}
       {range && (
         <Selection
+          brush={brush}
           plan={plan}
           point={selection}
           close={() => setRange(false)}

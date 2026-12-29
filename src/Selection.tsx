@@ -1,17 +1,19 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { label, replacements } from "./core/registry";
 import { selectedBlocks } from "./core/selection";
 import { groupNames } from "./core/groups";
 import { X } from "lucide-react";
-import { bounds, type Plan, type Point } from "./core/plan";
+import { bounds, type Plan, type Point, type Block } from "./core/plan";
 import { applyOps } from "./core/operations";
 export function Selection({
   plan,
+  brush,
   point,
   close,
   apply,
 }: {
   plan: Plan;
+  brush: Pick<Block, "id" | "states">;
   point?: Point;
   close: () => void;
   apply: (v: Plan) => void;
@@ -58,12 +60,34 @@ export function Selection({
   const [source, pickSource] = useState(""),
     [target, pickTarget] = useState("");
   const swapping = op === "replace_blocks";
-  const selected = selectedBlocks(
-    plan,
-    { x, y, z },
-    { x: a, y: b, z: c },
-    filter || undefined,
-  );
+  const drawing = [
+    "draw_line",
+    "draw_rectangle",
+    "fill_region",
+    "create_room",
+  ].includes(op);
+  const preview = useMemo(() => {
+    if (!drawing) return null;
+    if (values.some((s) => !s.trim()))
+      return { error: "Alle Werte erforderlich" };
+    const coords = values.map(Number);
+    try {
+      const next = applyOps(plan, [
+        { op, ...brush, from: coords.slice(0, 3), to: coords.slice(3) },
+      ]);
+      return { next };
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : "Ungültige Form" };
+    }
+  }, [drawing, plan, brush, op, values]);
+  const selected = drawing
+    ? []
+    : selectedBlocks(
+        plan,
+        { x, y, z },
+        { x: a, y: b, z: c },
+        filter || undefined,
+      );
   const count = selected.length;
   const types = swapping
     ? [...new Set([...plan.values()].map((block) => block.id))]
@@ -77,6 +101,12 @@ export function Selection({
     try {
       if ([...values, ...(moving ? delta : [])].some((s) => !s.trim()))
         throw Error("Alle Werte erforderlich");
+      if (preview) {
+        if (!preview.next) return;
+        apply(preview.next);
+        close();
+        return;
+      }
       const mirror = op.startsWith("mirror_");
       apply(
         applyOps(plan, [
@@ -111,7 +141,7 @@ export function Selection({
         </button>
       </div>
       <div className="row">
-        <b>{count} Blocks</b>
+        <b>{drawing ? "Zeichnen" : `${count} Blocks`}</b>
         <button
           onClick={() => {
             set(all);
@@ -123,11 +153,14 @@ export function Selection({
         </button>
       </div>
       <p>
-        Lokale Ecken inklusive, auch für ausgeblendete Layer. Markierungen
-        bleiben am Bauort. Zonen und Quelldaten werden nicht mitbewegt.
+        {drawing
+          ? op === "draw_line"
+            ? "Lokaler Start- und Endpunkt, beliebige Richtung."
+            : "Lokale Ecken von klein nach groß, inklusive."
+          : "Lokale Ecken inklusive, auch für ausgeblendete Layer. Markierungen bleiben am Bauort. Zonen und Quelldaten werden nicht mitbewegt."}
       </p>
       {row(["Von X", "Von Y", "Von Z", "Bis X", "Bis Y", "Bis Z"], values, set)}
-      {names.length > 0 && (
+      {!drawing && names.length > 0 && (
         <label>
           Nur Gruppe
           <select
@@ -166,7 +199,33 @@ export function Selection({
         <option value="move_selection">Verschieben</option>
         <option value="copy_selection">Kopieren</option>
         <option value="replace_blocks">Material ersetzen</option>
+        <optgroup label="Mit aktuellem Block zeichnen">
+          <option value="draw_line">Linie</option>
+          <option value="draw_rectangle">Rechteck · Rahmen</option>
+          <option value="fill_region">Fläche / Volumen füllen</option>
+          <option value="create_room">Hohlquader</option>
+        </optgroup>
       </select>
+      {preview && (
+        <article data-testid="drawing">
+          <b>
+            {preview.next ? `${preview.next.size - plan.size} × ` : ""}
+            {label(brush.id)}
+          </b>
+          {Object.keys(brush.states).length > 0 && (
+            <p>
+              {Object.entries(brush.states)
+                .map(([k, v]) => `${k}=${v}`)
+                .join(", ")}
+            </p>
+          )}
+          <p>
+            Nur freie Planpositionen, auch auf ausgeblendeten Layern. Kein
+            Aushub.
+          </p>
+          {preview.error && <div role="alert">{preview.error}</div>}
+        </article>
+      )}
       {swapping && (
         <>
           <label>
@@ -239,7 +298,7 @@ export function Selection({
       {error && <p role="alert">{error}</p>}
       <button
         className="primary"
-        disabled={swapping && (!target || !matches)}
+        disabled={!!preview?.error || (swapping && (!target || !matches))}
         onClick={run}
       >
         Anwenden

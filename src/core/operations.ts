@@ -66,9 +66,14 @@ export function applyOps(input: Plan, ops: unknown) {
       continue;
     }
     if (
-      !["place_block", "create_room", "create_tunnel", "fill_region"].includes(
-        op,
-      )
+      ![
+        "place_block",
+        "create_room",
+        "create_tunnel",
+        "fill_region",
+        "draw_line",
+        "draw_rectangle",
+      ].includes(op)
     )
       throw Error("Unbekannte Operation");
     if (
@@ -82,11 +87,37 @@ export function applyOps(input: Plan, ops: unknown) {
       throw Error("Ungültiger Block");
     const a = xyz(op === "place_block" ? o.at : o.from),
       b = op === "place_block" ? a : xyz(o.to);
+    const put = (x: number, y: number, z: number) => {
+      const k = key({ x, y, z });
+      if (plan.has(k) && o.replace !== true)
+        throw Error(`Position belegt: ${k}`);
+      plan.set(k, { x, y, z, id, states });
+      if (plan.size > 50000) throw Error("Maximal 50000 Platzierungen");
+    };
+    if (op === "draw_line") {
+      const steps = Math.max(
+        Math.abs(b.x - a.x),
+        Math.abs(b.y - a.y),
+        Math.abs(b.z - a.z),
+      );
+      if ((budget -= steps + 1) < 0) throw Error("Volumen zu groß");
+      // Interpolate on the dominant axis; exact half steps always round toward +∞.
+      const at = (start: number, end: number, i: number) =>
+        start + Math.floor(((end - start) * i + steps / 2) / (steps || 1));
+      for (let i = 0; i <= steps; i++)
+        put(at(a.x, b.x, i), at(a.y, b.y, i), at(a.z, b.z, i));
+      continue;
+    }
     const dx = b.x - a.x + 1,
       dy = b.y - a.y + 1,
       dz = b.z - a.z + 1;
     if (Math.min(dx, dy, dz) < 1 || (budget -= dx * dy * dz) < 0)
       throw Error("Reihenfolge oder Volumen ungültig");
+    if (
+      op === "draw_rectangle" &&
+      [dx, dy, dz].filter((n) => n === 1).length !== 1
+    )
+      throw Error("Rechteck: Eine Ebene wählen (genau eine Achse gleich)");
     if (op === "create_room" && Math.min(dx, dy, dz) < 3)
       throw Error("Raum zu klein");
     if (
@@ -107,12 +138,17 @@ export function applyOps(input: Plan, ops: unknown) {
             !(o.axis === "x" ? wallZ : wallX)
           )
             continue;
-          const k = key({ x, y, z });
-          if (plan.has(k) && o.replace !== true)
-            throw Error(`Position belegt: ${k}`);
-          plan.set(k, { x, y, z, id, states });
-          if (plan.size > 50000) throw Error("Maximal 50000 Platzierungen");
+          if (
+            op === "draw_rectangle" &&
+            !(dx > 1 && wallX) &&
+            !(dy > 1 && cap) &&
+            !(dz > 1 && wallZ)
+          )
+            continue;
+          put(x, y, z);
         }
   }
+  if (new Set([...plan.values()].map((b) => b.id)).size > 512)
+    throw Error("Maximal 512 Blocktypen");
   return plan;
 }

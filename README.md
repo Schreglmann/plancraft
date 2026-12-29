@@ -27,6 +27,13 @@ Nach Verschieben oder Kopieren außerhalb des Bildes **Einpassen** wählen. Das 
 
 ## Editor
 
+**Zeichnen:** In „Editor“ den Block in der Palette oder per Pipette wählen. „Bereich bearbeiten“ öffnen und die Aktion unter „Mit aktuellem Block zeichnen“ wählen. Lokale XYZ-Werte einschließlich beider Enden eingeben. Die Vorschau zählt neue Platzierungen, nicht Inventory-Items. „Anwenden“ übernimmt die ganze Form als einen rückgängig machbaren Schritt. Bei einer einzigen belegten Zielzelle bleibt der Plan unverändert. Gruppenfilter gelten nicht für neue Blocks.
+
+- **Linie:** Auch diagonal und abwärts. Ein Block je Schritt entlang der längsten Achse, nicht zwingend über Flächen verbunden.
+- **Rechteck:** Zwei Achsen aufsteigend, eine konstant. Nur der Rand, z. B. `(0,0,0)` bis `(4,0,2)` für einen Bodenrahmen.
+- **Fläche / Volumen:** Füllt den ganzen Bereich. Eine konstante Achse ergibt eine Fläche.
+- **Hohlquader:** Nur die Außenhaut, mindestens drei Blocks je Achse. Vorhandene Innenblöcke bleiben stehen. Für einen Keller unter der Waldhütte beispielsweise Stone Bricks von `(-7,-6,-5)` bis `(7,-1,5)` wählen und danach „Einpassen“.
+
 **Material ersetzen:** „Bereich bearbeiten“ → „Gesamter Plan“ oder kleinere Ecken und ggf. Gruppe festlegen → Aktion „Material ersetzen“. Ausgangsblock und Ziel wählen, Trefferzahl prüfen, anwenden. Alle Treffer lassen sich mit einem Schritt rückgängig machen. Gewechselt werden nur unterstützte IDs derselben Familie (einfache Blöcke ohne States, Stairs, Slabs, Logs oder Leaves). Positionen, Gruppen und States bleiben erhalten. Die Ersatzblöcke übernehmen keine Bau- oder Einkaufsmarken des alten Typs. Keine Änderung der Welt.
 
 „Editor“ einschalten. Pfeil: Block antippen für lokale XYZ und States, Pipette übernimmt den Block inkl. States. Über den Würfel die Palette durchsuchen. Plus platziert auf einer freien Nachbarposition der angetippten Fläche. Ein leerer Rasterpunkt nutzt bei Gesamt die unterste, sonst die aktuelle Ebene. Radierer entfernt eine Platzierung. Ziehen bewegt die Kamera. Undo/Redo über Buttons oder ⌘/Strg+Z bzw. +Shift+Z. Keine automatische Survival-Physik, Partnerhälften oder State-Berechnung.

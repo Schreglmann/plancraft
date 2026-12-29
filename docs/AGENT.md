@@ -48,3 +48,14 @@ Zusätzliche Operationen ohne `id` mit `from` und `to` (lokale XYZ-Min/Max-Ecken
 ```
 
 Kosten pro Schritt: Plangröße, nicht umschlossenes Volumen. Nur explizite Familien in `src/core/registry.ts`; kein Schließen auf Kompatibilität aus Namenssuffixen. State-Schlüssel müssen passen, Werte werden unverändert übernommen, nicht auf Vanilla-Gültigkeit geprüft. Keine `states`-Overrides. Fehler bei fehlenden Treffern, inkompatiblen IDs, identischem Ersatz oder Überschreiten des 512-Typen-Limits; kein Teilresultat. Keine Bewegung, kein neuer belegter Ort. Position, Gruppe und ursprüngliche Importmetadaten bleiben erhalten.
+
+### Formen
+
+`draw_line` verbindet beliebig gerichtete Endpunkte inklusive. Schritte entlang der längsten Achse; halbe Zwischenwerte werden Richtung +∞ gerundet. Die Zellmenge ist bei umgekehrten Endpunkten identisch. `draw_rectangle` zeichnet nur den Rand in XY, XZ oder YZ (eine Koordinate gleich, zwei aufsteigend). Für gefüllte Rechtecke `fill_region`, für Hohlquader `create_room` verwenden. Budget: Linienlänge in Zellen bzw. Volumen der umschließenden Box. Beispiel:
+
+```json
+[
+  {"op":"draw_rectangle","id":"minecraft:stone_bricks","from":[-7,0,-5],"to":[7,0,5]},
+  {"op":"draw_line","id":"minecraft:oak_log","states":{"axis":"x"},"from":[7,1,0],"to":[-7,1,0]}
+]
+```

@@ -62,3 +62,4 @@
 - Kameramenü mit exakter Isometrie und vier orthografischen Seiten. Einpassen verwendet nach Änderungen die aktuellen Plangrenzen statt der Startposition.
 - Perspektivkamera mit Rotation, Abstandszoom und Blockauswahl; Wechsel zum orthografischen Bauraster.
 - Mitdrehende Nordnadel und drei lokale Kamerapositionen je Projekt mit bestätigtem Ersetzen. Das Laden behält den aktuellen Bau-Layer bei.
+- Editor: Linien, Rechteckrahmen, Flächen, Volumen und Hohlquader mit Pinsel-States, Vorschau der Platzierungszahl und gemeinsamem Undo. CLI: `draw_line`, `draw_rectangle`.
