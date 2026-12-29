@@ -31,7 +31,15 @@ Restore: Server stoppen, Sicherung in ein **neues leeres** Datenverzeichnis kopi
 3. Nach Änderungen **Serverstand aktualisieren**. Auf dem anderen Gerät die Liste laden und die aktuelle Kopie öffnen. Veraltete Kopien überschreiben den neueren Stand nicht. Nach einem Konflikt wird die Liste aktualisiert; eigener Stand und Basisrevision bleiben erhalten. „Separat anlegen“ sendet als neues Projekt und verknüpft den lokalen Entwurf neu. Kein automatischer Merge.
 4. Nach Netzabbruch erst die Liste kontrollieren. Der Server kann bereits gespeichert haben. Kein Schlüssel im Chat oder in URLs. Nur vertrauenswürdige eigene HTTPS-Origins verwenden. Same-Origin-Cookies eines vorgeschalteten Proxys werden mitgesendet, Weiterleitungen abgewiesen. Die statische Vorschau hat keine API.
 
-## Compose für einen privaten Testhost
+## Vorgebautes Image für Unraid
+
+Der [Workflow Docker image](https://github.com/Schreglmann/plancraft/actions/workflows/container.yml) baut für `linux/amd64` auf `main`. Er prüft App, Service Worker, Sync-Anmeldung und die SQLite-Daten nach Neuerstellung des Containers. Erst dann überträgt er das getestete Image zu GHCR unter `ghcr.io/schreglmann/plancraft:main` und `:sha-<vollständiger Commit-SHA>` und prüft beide Registry-Digests. Der feste Digest im Workflow-Ergebnis eignet sich für reproduzierbare Installationen und Rollback.
+
+1. Am Unraid-Host einmalig `docker login ghcr.io -u DEIN_GITHUB_NAME` ausführen. Beim Passwort-Prompt einen [klassischen GitHub-PAT mit `read:packages`](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-to-the-container-registry) verwenden. Der Account braucht Lesezugriff auf das private Paket. Nicht im Compose-File oder in der Shell-History ablegen. Der PAT dient nur zum Pull und ist nicht der Plancraft-Sync-Schlüssel.
+2. `compose.unraid.yaml` im Stack als `compose.yaml` ablegen. Keine Projektquellen und kein Dockerfile nötig. `PLANCRAFT_KEY_FILE` wie unten setzen, dann „Pull“ und „Up“ ausführen (CLI: `docker compose pull && docker compose up -d`). Gleichen Compose-Projektnamen und gleichen Sync-Key wie bei einem bereits vorhandenen Plancraft-Stack verwenden, damit die vorhandene Datenbank erreichbar bleibt.
+3. Standard ist `127.0.0.1:8080` am Unraid-Host; für andere Geräte den privaten HTTPS-Zugang wie oben einrichten. Kein öffentliches Port-Mapping. `PLANCRAFT_IMAGE` kann auf `ghcr.io/schreglmann/plancraft@sha256:…` gesetzt werden. Vor Image-Updates eine konsistente SQLite-Sicherung erstellen.
+
+## Compose aus dem Quellcode für einen privaten Testhost
 
 Noch nicht im Docker-Daemon erprobt. Keine automatische Installation, Veröffentlichung oder Änderung an Unraid. Vor einem realen Einsatz zunächst in einer getrennten Testumgebung mit leerem Volume und Testdaten prüfen.
 

@@ -1,0 +1,86 @@
+name: Docker image
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: plancraft-ghcr-main
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'Schreglmann/plancraft' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      IMAGE: ghcr.io/schreglmann/plancraft
+      PLANCRAFT_IMAGE: plancraft-ci:local
+      PLANCRAFT_HOST_PORT: 18080
+      COMPOSE_PROJECT_NAME: plancraft-ci
+      COMPOSE_FILE: compose.unraid.yaml
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Build Linux amd64 image for Unraid
+        run: |
+          docker build --platform linux/amd64 --tag "$PLANCRAFT_IMAGE" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" .
+      - name: Test container, protected API and persistent volume
+        shell: bash
+        run: |
+          umask 077
+          key_file=$(mktemp "$RUNNER_TEMP/plancraft-ci.XXXXXX")
+          export PLANCRAFT_KEY_FILE="$key_file"
+          cleanup() {
+            local status=$?
+            if [ "$status" -ne 0 ]; then
+              docker compose ps --all || true
+              docker compose logs --no-color || true
+            fi
+            docker compose down --volumes || true
+            rm -f -- "$key_file"
+          }
+          trap cleanup EXIT
+          openssl rand -hex 32 > "$key_file"
+          # Disposable CI-only key: permit container UID 1000 to read the bind-mounted file.
+          chmod 0444 "$key_file"
+          docker compose up -d --wait --wait-timeout 60 --pull never
+          url=http://127.0.0.1:18080
+          html=$(curl --fail --silent --show-error "$url/")
+          [[ "$html" == *'<title>Plancraft</title>'* ]]
+          curl --fail --silent --show-error "$url/sw.js" --output /dev/null
+          test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$url/api/projects")" = 401
+          auth="Authorization: Bearer $(tr -d '\n' < "$key_file")"
+          document='{"format":"plancraft","version":1,"name":"CI smoke","built":[],"blocks":[{"id":"minecraft:stone","x":0,"y":0,"z":0,"states":{}}]}'
+          project=$(curl --fail --silent --show-error -H "$auth" -H 'Content-Type: application/json' --data "$document" "$url/api/projects")
+          id=$(jq -er '.id | select(test("^[a-f0-9-]{36}$"))' <<< "$project")
+          docker compose down
+          docker compose up -d --wait --wait-timeout 60 --pull never
+          curl --fail --silent --show-error -H "$auth" "$url/api/projects/$id" \
+            | jq -e '.name == "CI smoke" and (.blocks | length) == 1' > /dev/null
+      - name: Publish tested image and verify registry tags
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          unset GHCR_TOKEN
+          trap 'docker logout ghcr.io' EXIT
+          revision="$IMAGE:sha-$GITHUB_SHA"
+          channel="$IMAGE:main"
+          docker tag "$PLANCRAFT_IMAGE" "$revision"
+          docker push "$revision"
+          digest=$(docker buildx imagetools inspect "$revision" --format '{{.Manifest.Digest}}')
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          docker tag "$PLANCRAFT_IMAGE" "$channel"
+          docker push "$channel"
+          test "$(docker buildx imagetools inspect "$channel" --format '{{.Manifest.Digest}}')" = "$digest"
+          printf 'Image: `%s`\n\nDigest: `%s@%s`\n' "$channel" "$IMAGE" "$digest" >> "$GITHUB_STEP_SUMMARY"
