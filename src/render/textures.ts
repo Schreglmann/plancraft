@@ -1,4 +1,4 @@
-import { createStore, del, getMany, set } from "idb-keyval";
+import { createStore, del, getMany, set, setMany } from "idb-keyval";
 import { logIds, type LogId } from "./logFaces";
 
 export const textureBlocks = [
@@ -14,7 +14,7 @@ export const textureBlocks = [
 ] as const;
 export type TextureBlock = (typeof textureBlocks)[number];
 export type TextureSlot = TextureBlock | `${LogId}|end`;
-const slots: TextureSlot[] = [
+export const textureSlots: readonly TextureSlot[] = [
   ...textureBlocks,
   ...logIds.map((id) => `${id}|end` as const),
 ];
@@ -22,11 +22,12 @@ export type LocalTextures = ReadonlyMap<string, HTMLCanvasElement>;
 const store = createStore("plancraft-textures-v1", "blocks");
 const signature = [137, 80, 78, 71, 13, 10, 26, 10];
 const dimensions = [16, 32, 64, 128, 256];
+export const textureByteLimit = 1024 * 1024;
 const sizeError =
   "Quadratische PNG-Datei mit 16, 32, 64, 128 oder 256 Pixeln und höchstens 1 MiB wählen.";
 
-async function decodeTexture(bytes: ArrayBuffer) {
-  if (bytes.byteLength < 33 || bytes.byteLength > 1024 * 1024)
+export async function decodeTexture(bytes: ArrayBuffer) {
+  if (bytes.byteLength < 33 || bytes.byteLength > textureByteLimit)
     throw Error(sizeError);
   const header = new DataView(bytes, 0, 33);
   const side = header.getUint32(16);
@@ -58,7 +59,10 @@ async function decodeTexture(bytes: ArrayBuffer) {
 }
 
 export async function loadTextures() {
-  const files = await getMany<ArrayBuffer | undefined>(slots, store);
+  const files = await getMany<ArrayBuffer | undefined>(
+    [...textureSlots],
+    store,
+  );
   const decoded = await Promise.all(
     files.map((file) =>
       file instanceof ArrayBuffer
@@ -67,21 +71,36 @@ export async function loadTextures() {
     ),
   );
   const textures = new Map<string, HTMLCanvasElement>();
-  slots.forEach((id, i) => {
+  textureSlots.forEach((id, i) => {
     if (decoded[i]) textures.set(id, decoded[i]);
   });
   return textures;
 }
 
 export async function storeTexture(id: TextureSlot, file?: Blob) {
-  if (!slots.includes(id)) throw Error("Block wird nicht unterstützt.");
+  if (!textureSlots.includes(id)) throw Error("Block wird nicht unterstützt.");
   if (!file) {
     await del(id, store);
     return undefined;
   }
-  if (file.size < 33 || file.size > 1024 * 1024) throw Error(sizeError);
+  if (file.size < 33 || file.size > textureByteLimit) throw Error(sizeError);
   const bytes = await file.arrayBuffer();
   const canvas = await decodeTexture(bytes);
   await set(id, bytes, store);
   return canvas;
+}
+
+export type TextureBatch = ReadonlyMap<
+  TextureSlot,
+  { bytes: ArrayBuffer; image: HTMLCanvasElement }
+>;
+
+export async function storeTextureBatch(
+  batch: TextureBatch,
+): Promise<LocalTextures> {
+  await setMany(
+    Array.from(batch, ([slot, { bytes }]) => [slot, bytes]),
+    store,
+  );
+  return new Map(Array.from(batch, ([slot, { image }]) => [slot, image]));
 }

@@ -4,19 +4,23 @@ import { label } from "./core/registry";
 import { isLog } from "./render/logFaces";
 import {
   storeTexture,
+  storeTextureBatch,
   textureBlocks,
   type LocalTextures,
   type TextureBlock,
+  type TextureBatch,
   type TextureSlot,
 } from "./render/textures";
 
 export function TextureSettings({
   textures,
   update,
+  apply,
   close,
 }: {
   textures: LocalTextures;
   update: (id: TextureSlot, image?: HTMLCanvasElement) => void;
+  apply: (batch: LocalTextures) => void;
   close: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -26,12 +30,16 @@ export function TextureSettings({
     isLog(block) && face === "end" ? (`${block}|end` as const) : block;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [batch, setBatch] = useState<TextureBatch>();
+  const [packStatus, setPackStatus] = useState("");
   useEffect(() => {
     dialog.current!.showModal();
   }, []);
   async function save(file?: File) {
     setBusy(true);
     setError("");
+    setBatch(undefined);
+    setPackStatus("");
     try {
       update(slot, await storeTexture(slot, file));
     } catch (e) {
@@ -44,7 +52,42 @@ export function TextureSettings({
       setBusy(false);
     }
   }
+  async function loadPack(file: File) {
+    setBusy(true);
+    setError("");
+    setBatch(undefined);
+    setPackStatus("");
+    try {
+      const { previewTexturePack } = await import("./render/resourcePack");
+      setBatch(await previewTexturePack(file));
+    } catch (e) {
+      setError(
+        e instanceof Error && /Resource Pack|PNG/.test(e.message)
+          ? e.message
+          : "ZIP konnte nicht gelesen werden.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function savePack() {
+    if (!batch) return;
+    setBusy(true);
+    setError("");
+    try {
+      apply(await storeTextureBatch(batch));
+      setBatch(undefined);
+      setPackStatus(`${batch.size} lokal übernommen.`);
+    } catch {
+      setError("Resource Pack konnte nicht gespeichert werden.");
+    } finally {
+      setBusy(false);
+    }
+  }
   const custom = textures.has(slot);
+  const replaced = batch
+    ? [...batch.keys()].filter((id) => textures.has(id)).length
+    : 0;
   return (
     <dialog
       ref={dialog}
@@ -62,9 +105,9 @@ export function TextureSettings({
         </button>
       </div>
       <p>
-        Wähle eine PNG, die du verwenden darfst. Sie bleibt in diesem Browser,
-        wird nicht synchronisiert und gilt für alle Projekte. Bei Stämmen lassen
-        sich Rinde und Schnittflächen getrennt wählen.
+        Wähle eine PNG oder ein Resource Pack, das du verwenden darfst. Die
+        Texturen bleiben in diesem Browser und gelten für alle Projekte. Bei
+        Stämmen lassen sich Rinde und Schnittflächen getrennt wählen.
       </p>
       <label>
         Block
@@ -121,12 +164,43 @@ export function TextureSettings({
             ? "Lokale PNG aktiv"
             : "Standardtextur aktiv"}
       </p>
-      {error && <p role="alert">{error}</p>}
       {custom && (
         <button disabled={busy} onClick={() => void save()}>
           Standardtextur wiederherstellen
         </button>
       )}
+      <label>
+        Resource Pack (ZIP)
+        <input
+          type="file"
+          accept=".zip,application/zip"
+          disabled={busy}
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) void loadPack(file);
+          }}
+        />
+      </label>
+      {batch && (
+        <>
+          <p aria-live="polite">
+            {batch.size === 1
+              ? "1 passende Textur"
+              : `${batch.size} passende Texturen`}
+            .
+            {replaced > 0 &&
+              (replaced === 1
+                ? " 1 vorhandene Textur wird ersetzt."
+                : ` ${replaced} vorhandene Texturen werden ersetzt.`)}
+          </p>
+          <button disabled={busy} onClick={() => void savePack()}>
+            Texturen übernehmen
+          </button>
+        </>
+      )}
+      {packStatus && <p aria-live="polite">{packStatus}</p>}
+      {error && <p role="alert">{error}</p>}
     </dialog>
   );
 }

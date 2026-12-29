@@ -1,3 +1,4 @@
+import { Uint8ArrayReader, Uint8ArrayWriter, ZipWriter } from "@zip.js/zip.js";
 import { expect, test, type Page } from "@playwright/test";
 
 const png = async (page: Page, side: number, color = "#d600e4") =>
@@ -142,4 +143,81 @@ test("maps the two local log textures to the faces selected by the block axis", 
   await expect(page.getByTestId("selection")).toContainText(
     /Oak Planks · 1 \/ 0 \/ 0/,
   );
+});
+
+test("previews and atomically applies supported textures from a local resource pack", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const scene = page.locator("canvas[aria-label='3D-Bauplan']");
+  const camera = page.getByLabel("Kamerawinkel");
+  const dialog = page.getByRole("dialog", { name: "Lokale Blocktexturen" });
+  const zip = dialog.getByLabel("Resource Pack (ZIP)", { exact: true });
+  const apply = dialog.getByRole("button", { name: "Texturen übernehmen" });
+  const snap = () => scene.screenshot({ animations: "disabled" });
+  const open = () => camera.selectOption("textures");
+  const close = () =>
+    dialog.getByRole("button", { name: "Schließen", exact: true }).click();
+  const pine = await png(page, 16, "#12aced");
+  const end = await png(page, 16, "#eb7325");
+  const pack = async (entries: [string, Buffer][]) => {
+    const writer = new ZipWriter(new Uint8ArrayWriter(), {
+      useWebWorkers: false,
+    });
+    for (const [name, content] of entries)
+      await writer.add(name, new Uint8ArrayReader(new Uint8Array(content)), {
+        level: name.endsWith("_top.png") ? 0 : 6,
+      });
+    return {
+      name: "own-pack.zip",
+      mimeType: "application/zip",
+      buffer: Buffer.from(await writer.close()),
+    };
+  };
+  const assets = "assets/minecraft/textures/block/";
+  await expect(scene).toHaveAttribute("data-ready", "true");
+  const before = await snap();
+  await open();
+  await zip.setInputFiles(
+    await pack([
+      [assets + "spruce_planks.png", pine],
+      [assets + "oak_log_top.png", end],
+      [assets + "stone.png.mcmeta", Buffer.from("ignored")],
+      ["another/" + assets + "bricks.png", Buffer.from("ignored")],
+    ]),
+  );
+  await expect(
+    dialog.getByText("2 passende Texturen", { exact: false }),
+  ).toBeVisible();
+  await expect(scene).toHaveAttribute("data-local-textures", "0");
+  await page.screenshot({
+    path: "artifacts/Plancraft-Resource-Pack.png",
+    animations: "disabled",
+  });
+  await apply.click();
+  await expect(scene).toHaveAttribute("data-local-textures", "2");
+  await close();
+  const after = await snap();
+  expect(after.equals(before)).toBe(false);
+  await open();
+  await zip.setInputFiles(await pack([[assets + "spruce_planks.png", end]]));
+  await expect(
+    dialog.getByText("1 vorhandene Textur wird ersetzt", { exact: false }),
+  ).toBeVisible();
+  await close();
+  expect((await snap()).equals(after)).toBe(true);
+  await open();
+  await zip.setInputFiles(
+    await pack([
+      [assets + "spruce_planks.png", end],
+      [assets + "stone.png", Buffer.from("not a PNG")],
+    ]),
+  );
+  await expect(dialog.getByRole("alert")).toContainText("PNG");
+  await expect(apply).toHaveCount(0);
+  await close();
+  await page.reload();
+  await expect(scene).toHaveAttribute("data-local-textures", "2");
+  expect((await snap()).equals(after)).toBe(true);
 });

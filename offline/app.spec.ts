@@ -1,4 +1,5 @@
 import { test as it, expect } from "@playwright/test";
+import { Uint8ArrayReader, Uint8ArrayWriter, ZipWriter } from "@zip.js/zip.js";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { app } from "../src/server/app";
@@ -19,21 +20,19 @@ it("serves only built assets and guards projects without exposing the database o
     await expect(
       page.getByRole("status", { name: "Offline-Start" }),
     ).toHaveText("Offline-Start bereit");
-    await page
-      .locator("input[type=file]")
-      .setInputFiles({
-        name: "lokal.json",
-        mimeType: "application/json",
-        buffer: Buffer.from(
-          JSON.stringify({
-            version: 1,
-            format: "plancraft",
-            name: "Probe",
-            built: [],
-            blocks: [{ x: 1, y: 0, z: 0, id: "minecraft:stone", states: {} }],
-          }),
-        ),
-      });
+    await page.locator("input[type=file]").setInputFiles({
+      name: "lokal.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(
+        JSON.stringify({
+          version: 1,
+          format: "plancraft",
+          name: "Probe",
+          built: [],
+          blocks: [{ x: 1, y: 0, z: 0, id: "minecraft:stone", states: {} }],
+        }),
+      ),
+    });
     await expect(page.locator("article")).toContainText("1 Blocks");
     const html = await fetch(url + "/");
     expect(html.status).toBe(200);
@@ -57,6 +56,51 @@ it("serves only built assets and guards projects without exposing the database o
         })
       ).json(),
     ).toEqual([]);
+  } finally {
+    await close();
+  }
+});
+
+it("opens the resource-pack importer for the first time offline under the production CSP", async ({
+  page,
+  context,
+}) => {
+  const { server, close } = app(":memory:", randomBytes(32).toString("hex"));
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const address = server.address();
+  if (!address || typeof address === "string") throw Error("port");
+  try {
+    await page.goto(`http://127.0.0.1:${address.port}/`);
+    await page.getByRole("button", { name: "Projekte", exact: true }).click();
+    await expect(
+      page.getByRole("status", { name: "Offline-Start" }),
+    ).toHaveText("Offline-Start bereit");
+    await context.setOffline(true);
+    await page.reload();
+    const scene = page.locator("canvas[aria-label='3D-Bauplan']");
+    await expect(scene).toHaveAttribute("data-ready", "true");
+    const colorPng = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 16;
+      const context = canvas.getContext("2d")!;
+      context.fillStyle = "#d1509a";
+      context.fillRect(0, 0, 16, 16);
+      return canvas.toDataURL("image/png").split(",")[1];
+    });
+    const zip = new ZipWriter(new Uint8ArrayWriter(), { useWebWorkers: false });
+    await zip.add(
+      "assets/minecraft/textures/block/stone.png",
+      new Uint8ArrayReader(new Uint8Array(Buffer.from(colorPng, "base64"))),
+    );
+    await page.getByLabel("Kamerawinkel").selectOption("textures");
+    await page.getByLabel("Resource Pack (ZIP)").setInputFiles({
+      name: "own.zip",
+      mimeType: "application/zip",
+      buffer: Buffer.from(await zip.close()),
+    });
+    await page.getByRole("button", { name: "Texturen übernehmen" }).click();
+    await expect(scene).toHaveAttribute("data-local-textures", "1");
   } finally {
     await close();
   }

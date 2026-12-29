@@ -444,6 +444,9 @@ function App({ initial }: { initial: Draft }) {
         <TextureSettings
           textures={textures}
           close={() => setTextureSettings(false)}
+          apply={(batch) =>
+            setTextures((previous) => new Map([...(previous ?? []), ...batch]))
+          }
           update={(id, image) => {
             const next = new Map(textures);
             if (image) next.set(id, image);
