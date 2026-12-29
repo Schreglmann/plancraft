@@ -17,8 +17,19 @@
   color-scheme: dark;
   font-variant-numeric: tabular-nums;
 }
+html,
 body {
   overflow: hidden;
+  overscroll-behavior: none;
+}
+#root {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  overflow: clip;
 }
 header,
 main,
@@ -36,8 +47,10 @@ button {
   align-items: center;
 }
 header {
-  height: var(--bar);
+  flex: none;
+  height: calc(var(--bar) + env(safe-area-inset-top));
   padding: 0 20px;
+  padding-top: env(safe-area-inset-top);
   gap: 8px;
   background: #14181e;
   border-bottom: 1px solid var(--line);
@@ -65,8 +78,9 @@ strong {
 }
 main {
   align-items: stretch;
-  height: calc(100vh - var(--bar));
-  height: calc(100dvh - var(--bar));
+  flex: 1;
+  position: relative;
+  min-height: 0;
 }
 section {
   flex: 1;
@@ -335,7 +349,7 @@ h2 small {
     --bar: 56px;
   }
   header {
-    padding: 0 10px;
+    padding-inline: 10px;
     gap: 2px;
   }
   .crumb {
@@ -484,8 +498,7 @@ h2 small {
   position: absolute;
   right: 0;
   width: min(302px, 100%);
-  height: calc(100vh - var(--bar));
-  height: calc(100dvh - var(--bar));
+  height: 100%;
 }
 .palette button {
   justify-content: flex-start;
@@ -596,7 +609,7 @@ h2 small {
 .failure {
   position: absolute;
   z-index: 5;
-  top: var(--bar);
+  top: calc(var(--bar) + env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
   white-space: nowrap;

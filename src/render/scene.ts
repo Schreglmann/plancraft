@@ -25,6 +25,7 @@ import {
   type Box,
 } from "./models";
 import { partialBoxGeometry } from "./partialUv";
+import { touchTwist } from "./touchTwist";
 import type { LocalModels } from "./localModels";
 export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   let scale = 1,
@@ -40,6 +41,9 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
     lens = new T.PerspectiveCamera(40, 1, 0.05, 500);
   let camera: T.OrthographicCamera | T.PerspectiveCamera = ortho;
   const controls = new OrbitControls<typeof ortho | typeof lens>(camera, el);
+  const stopTwist = touchTwist(el, (angle) => {
+    if (controls.enabled && controls.enableRotate) controls.rotateLeft(angle);
+  });
   const lensDistance = () => 40 * scale;
   controls.maxPolarAngle = Math.PI / 2;
   controls.minZoom = 0.28;
@@ -560,6 +564,7 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
     },
     dispose() {
       ro.disconnect();
+      stopTwist();
       controls.dispose();
       clear();
       geometry.dispose();
