@@ -28,7 +28,13 @@ test("loads the overview only on demand, reuses it and selects coordinates witho
   await page.route("**/api/terrain/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
     requests.push(path);
-    if (path === "/api/terrain/overview/world/-1/1")
+    if (
+      [
+        "/api/terrain/overview/world/-1/1",
+        "/api/terrain/overview/2/world/-1/0",
+        "/api/terrain/overview/3/world/-1/0",
+      ].includes(path)
+    )
       await route.fulfill({ contentType: "image/png", body: png });
     else {
       await waitForTerrain;
@@ -87,9 +93,33 @@ test("loads the overview only on demand, reuses it and selects coordinates witho
   await btn("Kartenvorschau laden").tap();
   await expect(map).toBeVisible();
   expect(requests).toHaveLength(2);
+  const scale = page.getByLabel("Kartenausschnitt");
+  await expect(scale).toHaveValue("1", { timeout: 1500 });
+  await scale.selectOption("2");
+  await expect(page.getByText("2500 × 2500 · N ↑")).toBeVisible();
+  await scale.selectOption("3");
+  await expect(page.getByText("12500 × 12500 · N ↑")).toBeVisible();
+  await expect(field("X")).toHaveValue("-1");
+  await expect(field("Z")).toHaveValue("500");
+  await scale.selectOption("2");
+  await expect(map).toBeVisible();
+  expect(requests.slice(2)).toEqual([
+    "/api/terrain/overview/2/world/-1/0",
+    "/api/terrain/overview/3/world/-1/0",
+  ]);
+  await map.dispatchEvent("click", {
+    clientX: (await map.boundingBox())!.x + width * 0.75,
+    clientY: (await map.boundingBox())!.y + height * 0.25,
+  });
+  expect(Math.abs(Number(await field("X").inputValue()) + 625)).toBeLessThan(
+    12,
+  );
+  expect(Math.abs(Number(await field("Z").inputValue()) - 625)).toBeLessThan(
+    12,
+  );
 });
 
-test("overview proxy only accepts explicit same-origin requests for known LOD-1 tiles", async ({
+test("overview proxy only accepts explicit same-origin requests for known tiles", async ({
   request,
 }) => {
   const path = "/api/terrain/overview/world/0/0";
@@ -101,7 +131,13 @@ test("overview proxy only accepts explicit same-origin requests for known LOD-1 
       })
     ).status(),
   ).toBe(403);
-  for (const bad of ["foreign/0/0", "world/60001/0", "world/0/0?url=other"]) {
+  for (const bad of [
+    "foreign/0/0",
+    "world/60001/0",
+    "world/0/0?url=other",
+    "4/world/0/0",
+    "3/world/2401/0",
+  ]) {
     expect(
       (
         await request.get(`/api/terrain/overview/${bad}`, {
@@ -112,7 +148,7 @@ test("overview proxy only accepts explicit same-origin requests for known LOD-1 
   }
 });
 
-test("opt-in: load real BlueMap LOD-1 color pixels through Plancraft", async ({
+test("opt-in: load real BlueMap color pixels at every LOD through Plancraft", async ({
   page,
 }) => {
   test.skip(
@@ -124,17 +160,27 @@ test("opt-in: load real BlueMap LOD-1 color pixels through Plancraft", async ({
   await btn("BlueMap").tap();
   await page.getByRole("spinbutton", { name: "X", exact: true }).fill("0");
   await page.getByRole("spinbutton", { name: "Z", exact: true }).fill("0");
-  const request = page.waitForResponse("**/api/terrain/overview/world/0/0");
-  await btn("Kartenvorschau laden").tap();
-  expect((await request).status()).toBe(200);
+  const scale = page.getByLabel("Kartenausschnitt");
   const map = page.getByTestId("overview-canvas");
-  await expect(map).toBeVisible({ timeout: 17000 });
-  expect(
-    await map.evaluate((e: HTMLCanvasElement) => {
-      const pixels = e
-        .getContext("2d")!
-        .getImageData(0, 0, e.width, e.height).data;
-      return pixels.some((channel, i) => i % 4 === 3 && channel !== 0);
-    }),
-  ).toBe(true);
+  for (const [level, prefix] of [
+    ["1", ""],
+    ["2", "2/"],
+    ["3", "3/"],
+  ]) {
+    const request = page.waitForResponse(
+      `**/api/terrain/overview/${prefix}world/0/0`,
+    );
+    if (level === "1") await btn("Kartenvorschau laden").tap();
+    else await scale.selectOption(level);
+    expect((await request).status()).toBe(200);
+    await expect(map).toBeVisible({ timeout: 17000 });
+    expect(
+      await map.evaluate((e: HTMLCanvasElement) => {
+        const pixels = e
+          .getContext("2d")!
+          .getImageData(0, 0, e.width, e.height).data;
+        return pixels.some((channel, i) => i % 4 === 3 && channel !== 0);
+      }),
+    ).toBe(true);
+  }
 });

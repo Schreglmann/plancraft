@@ -1,6 +1,11 @@
 import { createStore, get, promisifyRequest } from "idb-keyval";
 import { inflate, type Tile, tilePath, maxPacked } from "./tiles";
-import { maxOverview, overviewPath, validateOverview } from "./overview";
+import {
+  maxOverview,
+  overviewPath,
+  validateOverview,
+  type OverviewTile,
+} from "./overview";
 type Entry = { map: string; key: string; bytes: number; time: number };
 export type Result = { tile: Tile; positions: Float32Array; time: number };
 const db = createStore("plancraft-terrain-v1", "tiles");
@@ -24,7 +29,7 @@ function change(action: (rows: Entry[], store: IDBObjectStore) => Entry[]) {
     return promisifyRequest(store.transaction);
   });
 }
-export type Overview = { tile: Tile; data: ArrayBuffer; time: number };
+export type Overview = { tile: OverviewTile; data: ArrayBuffer; time: number };
 export class TileCache {
   private previews = new Map<string, Promise<Overview>>();
   private pending = new Map<string, Promise<Result>>();
@@ -63,7 +68,7 @@ export class TileCache {
     await this.remember(tile, key, data, time, !!cached);
     return { tile, positions, time };
   }
-  readOverview(tile: Tile, refresh = false) {
+  readOverview(tile: OverviewTile, refresh = false) {
     const key = overviewPath(tile);
     const existing = this.previews.get(key);
     if (existing) return existing;
@@ -74,7 +79,7 @@ export class TileCache {
     return task;
   }
   private async loadOverview(
-    tile: Tile,
+    tile: OverviewTile,
     key: string,
     refresh: boolean,
   ): Promise<Overview> {
@@ -85,7 +90,7 @@ export class TileCache {
     if (cached) ({ data, time } = cached);
     else {
       const response = await fetch(
-        `/api/terrain/overview/${tile.map}/${tile.x}/${tile.z}`,
+        `/api/terrain/overview/${tile.lod > 1 ? `${tile.lod}/` : ""}${tile.map}/${tile.x}/${tile.z}`,
         {
           headers: { "X-Plancraft": "terrain" },
           cache: "no-store",

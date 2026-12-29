@@ -7,13 +7,17 @@ import {
   RefreshCw,
 } from "lucide-react";
 import type { Overview, TileCache } from "./cache";
+import { worldLimit } from "./tiles";
 import {
+  overviewLod,
   overviewPath,
   overviewPoint,
+  overviewPixels,
   overviewSpan,
+  type OverviewLod,
+  type OverviewTile,
   overviewTile,
 } from "./overview";
-import type { Tile } from "./tiles";
 
 const directions = [
   ["Nord", 0, -1, ArrowUp],
@@ -53,7 +57,8 @@ export function MapOverview({
   onRead: () => void;
   locked: boolean;
 }) {
-  const [tile, setTile] = useState<Tile>();
+  const [level, setLevel] = useState<OverviewLod>(1);
+  const [tile, setTile] = useState<OverviewTile>();
   const [preview, setPreview] = useState<
     Overview & { image: HTMLImageElement }
   >();
@@ -68,15 +73,15 @@ export function MapOverview({
         preview.image,
         0,
         0,
-        overviewSpan,
-        overviewSpan,
+        overviewPixels,
+        overviewPixels,
         0,
         0,
-        overviewSpan,
-        overviewSpan,
+        overviewPixels,
+        overviewPixels,
       );
   }, [busy, preview]);
-  async function load(next: () => Tile, refresh = false) {
+  async function load(next: () => OverviewTile, refresh = false) {
     setError("");
     setBusy(true);
     try {
@@ -93,23 +98,50 @@ export function MapOverview({
       setBusy(false);
     }
   }
-  const dx = tile ? Number(x) - tile.x * overviewSpan : -1;
-  const dz = tile ? Number(z) - tile.z * overviewSpan : -1;
+  const span = overviewSpan(tile?.lod ?? level);
+  const factor = overviewPixels / span;
+  const dx = tile ? Number(x) - tile.x * span : -1;
+  const dz = tile ? Number(z) - tile.z * span : -1;
   const r = Math.max(0, Math.min(32, Number(radius) || 0));
   const marker =
-    !!x.trim() &&
-    !!z.trim() &&
-    dx >= 0 &&
-    dx < overviewSpan &&
-    dz >= 0 &&
-    dz < overviewSpan;
+    !!x.trim() && !!z.trim() && dx >= 0 && dx < span && dz >= 0 && dz < span;
+  function changeLevel(next: OverviewLod) {
+    setLevel(next);
+    if (!tile) return;
+    // Keep an in-frame selection in view; otherwise zoom around the open tile.
+    const center = (i: number) => Math.min(worldLimit, (i + 0.5) * span);
+    const selected =
+      marker &&
+      [Number(x), Number(z)].every(Number.isSafeInteger) &&
+      Math.max(Math.abs(Number(x)), Math.abs(Number(z))) <= worldLimit;
+    void load(() =>
+      overviewTile(
+        map,
+        selected ? Number(x) : center(tile.x),
+        selected ? Number(z) : center(tile.z),
+        next,
+      ),
+    );
+  }
   return (
     <div className="map-overview">
       <div className="overview-actions">
+        <select
+          aria-label="Kartenausschnitt"
+          value={level}
+          disabled={busy || locked}
+          onChange={(event) =>
+            changeLevel(overviewLod(Number(event.target.value)))
+          }
+        >
+          <option value="1">Nah</option>
+          <option value="2">Umgebung</option>
+          <option value="3">Übersicht</option>
+        </select>
         <button
           disabled={busy || !x.trim() || !z.trim()}
           onClick={() =>
-            void load(() => overviewTile(map, Number(x), Number(z)))
+            void load(() => overviewTile(map, Number(x), Number(z), level))
           }
         >
           Kartenvorschau laden
@@ -146,7 +178,9 @@ export function MapOverview({
               <Icon />
             </button>
           ))}
-          <small>500 × 500 · N ↑</small>
+          <small>
+            {span} × {span} · N ↑
+          </small>
         </div>
       )}
       {busy && <small role="status">Kartenvorschau wird geladen …</small>}
@@ -156,8 +190,8 @@ export function MapOverview({
           <div className="overview-image">
             <canvas
               ref={canvas}
-              width={overviewSpan}
-              height={overviewSpan}
+              width={overviewPixels}
+              height={overviewPixels}
               data-testid="overview-canvas"
               aria-label="BlueMap-Draufsicht; X/Z alternativ direkt eingeben"
               onClick={(event) => {
@@ -179,21 +213,21 @@ export function MapOverview({
             />
             {marker && (
               <svg
-                viewBox={`0 0 ${overviewSpan} ${overviewSpan}`}
+                viewBox={`0 0 ${overviewPixels} ${overviewPixels}`}
                 aria-hidden="true"
               >
                 <rect
-                  x={dx - r}
-                  y={dz - r}
-                  width={r * 2 + 1}
-                  height={r * 2 + 1}
+                  x={(dx - r) * factor}
+                  y={(dz - r) * factor}
+                  width={(r * 2 + 1) * factor}
+                  height={(r * 2 + 1) * factor}
                   fill="#88e8b350"
                   stroke="#d7ffec"
                   strokeWidth="2"
                 />
                 <circle
-                  cx={dx + 0.5}
-                  cy={dz + 0.5}
+                  cx={(dx + 0.5) * factor}
+                  cy={(dz + 0.5) * factor}
                   r="4"
                   stroke="#182420"
                   strokeWidth="2"

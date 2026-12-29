@@ -1,7 +1,12 @@
 import { get } from "node:https";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { maxPacked, tilePath } from "./tiles.ts";
-import { maxOverview, overviewPath, validateOverview } from "./overview.ts";
+import {
+  maxOverview,
+  overviewLod,
+  overviewPath,
+  validateOverview,
+} from "./overview.ts";
 export function terrain(req: IncomingMessage, res: ServerResponse) {
   res.setHeader("Cache-Control", "private, no-store");
   res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
@@ -16,20 +21,20 @@ export function terrain(req: IncomingMessage, res: ServerResponse) {
       req.headers["sec-fetch-site"] !== "same-origin")
   )
     return fail(403);
-  const parts = /^\/(overview\/)?([a-z_]+)\/(-?\d{1,7})\/(-?\d{1,7})$/.exec(
-    req.url ?? "",
-  );
+  const parts =
+    /^\/(overview\/(?:([123])\/)?)?([a-z_]+)\/(-?\d{1,7})\/(-?\d{1,7})$/.exec(
+      req.url ?? "",
+    );
   if (!parts) return fail(400);
   const overview = !!parts[1];
   const responseType = overview ? "image/png" : "application/gzip";
   const maxBytes = overview ? maxOverview : maxPacked;
   let path: string;
   try {
-    path = (overview ? overviewPath : tilePath)({
-      map: parts[2],
-      x: Number(parts[3]),
-      z: Number(parts[4]),
-    });
+    const tile = { map: parts[3], x: Number(parts[4]), z: Number(parts[5]) };
+    path = overview
+      ? overviewPath({ ...tile, lod: overviewLod(Number(parts[2] ?? 1)) })
+      : tilePath(tile);
   } catch {
     return fail(400);
   }
