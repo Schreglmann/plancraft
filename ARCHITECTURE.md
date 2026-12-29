@@ -75,3 +75,15 @@ python3 /abs/plancraft/scripts/generate-stacks.py /abs/server.jar generated/repo
 ```
 
 Ohne `--check` gibt das Skript die reproduzierte TypeScript-Datei auf stdout aus. `components.minecraft:max_stack_size` liegt hier unter `reports/minecraft/components/item/`, nicht in einer gemeinsamen `items.json`.
+
+## Wandvarianten in Materiallisten
+
+63 Aliase wurden in Java 26.4.1 mit `Block.asItem()` ermittelt; Blöcke und States verbleiben unverändert im Plan. Materialfokus, Einkaufsmarken und Exporte arbeiten mit der zugeordneten Inventar-ID. Alte lokale Markierungen behalten ihren bisherigen Schlüssel; JSON schreibt die Inventar-ID und akzeptiert bei diesen Alias-Blöcken auch den alten Block-ID-Eintrag, niemals beide für dieselbe Markierung.
+
+Nach dem Report-Befehl oben stehen `versions/` und `libraries/` im Scratch-Arbeitsverzeichnis. Java 25 startet nur den Vanilla-Registry-Bootstrap, keinen Spielserver. Aus diesem Verzeichnis reproduzieren (Linux/macOS):
+
+```sh
+CP=$(python3 -c 'from pathlib import Path; print(":".join(str(p) for d in ("versions", "libraries") for p in sorted(Path(d).rglob("*.jar"))))')
+java -cp "$CP" /abs/plancraft/scripts/GenerateWallItems.java > wallItems.ts
+diff -u /abs/plancraft/src/core/wallItems.ts wallItems.ts
+```

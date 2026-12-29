@@ -1,5 +1,6 @@
 import { key, type Block } from "./plan";
 import { stackSize } from "./stackSizes";
+import { wallItems } from "./wallItems";
 export const stamp = (b: Block) =>
   JSON.stringify([key(b), b.id, Object.entries(b.states).sort()]);
 export function toggle(done: Set<string>, blocks: Block[]) {
@@ -40,7 +41,9 @@ export function requirements({ id, states: s }: Block): [string, number][] {
   )
     return result;
   result.push([
-    id === "minecraft:redstone_wire" ? "minecraft:redstone" : id,
+    id === "minecraft:redstone_wire"
+      ? "minecraft:redstone"
+      : (wallItems.get(id) ?? id),
     id.endsWith("_slab") && s.type === "double" ? 2 : 1,
   ]);
   return result;
@@ -48,7 +51,15 @@ export function requirements({ id, states: s }: Block): [string, number][] {
 export function matches(b: Block, id: string) {
   return b.id === id || requirements(b).some(([item]) => item === id);
 }
-export const packKey = (b: Block, id: string) => id + "|" + stamp(b);
+// Keep the pre-alias local storage key for existing wall placements.
+export const packKey = (b: Block, id: string) =>
+  (wallItems.get(b.id) === id ? b.id : id) + "|" + stamp(b);
+
+export function packedItem(b: Block, serialized: unknown) {
+  const canonical =
+    serialized === b.id ? (wallItems.get(b.id) ?? serialized) : serialized;
+  return requirements(b).find(([id]) => id === canonical)?.[0];
+}
 export function supply(
   blocks: Block[],
   done: Set<string>,

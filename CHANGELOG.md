@@ -45,6 +45,7 @@
 
 ## In Entwicklung · 0.7
 
+- 63 Java-Wandvarianten zählen als ihre echten Inventar-Items, z. B. Wall Banner als Banner. Alte Einkaufsmarkierungen bleiben erhalten.
 - Materiallisten, TXT und Packbedarf nutzen Java-26.4.1-Standardstacks, z. B. 16 für Banners und 1 für gefüllte Buckets. Unbekannte Items bleiben eine 64er-Schätzung.
 - „Nur Gelände“ blendet Plan und Planungsebenen bei gleicher Kamera aus, ohne neue Terrain-Anfragen.
 - Manuelles BlueMap-Aktualisieren nutzt ETag oder Last-Modified pro Kachel, sofern vorhanden; bei HTTP 304 bleiben die Cache-Bytes unverändert. Ohne Validator erfolgt nur der angeforderte GET.

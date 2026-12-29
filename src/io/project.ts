@@ -7,7 +7,7 @@ import {
   withinInteger,
 } from "../core/limits";
 import { key, type Point, type Plan } from "../core/plan";
-import { stamp, packKey, requirements } from "../core/materials";
+import { stamp, packKey, packedItem, requirements } from "../core/materials";
 import type { Blueprint } from "./convert";
 import type { Tag, Compound } from "./nbt";
 import { zones as validateZones, type Zone } from "../core/space";
@@ -221,8 +221,9 @@ export function parseProject(json: string): Portable {
     for (const pair of data.packed) {
       check(Array.isArray(pair) && pair.length === 2);
       const b = ordered[integer(pair[0])];
-      check(b && requirements(b).some(([id]) => id === pair[1]));
-      const k = packKey(b, pair[1]);
+      const id = b && packedItem(b, pair[1]);
+      check(id);
+      const k = packKey(b, id);
       check(!packed.has(k));
       packed.add(k);
     }

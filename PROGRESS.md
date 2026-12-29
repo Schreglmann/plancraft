@@ -82,4 +82,6 @@
 
 **Survival-Stackgrößen:** Java 26.4.1 / DataVersion 5141 aus Mojangs lokal erzeugtem Default-Components-Report. 1686 Größen abgeglichen, nur Abweichungen von 64 gespeichert. E2E mit 17 White Banners beweist zwei Slots und korrekte TXT-Aufteilung. 98 Vitest, je 10 Chromium-/Linux-WebKit-Survivalfälle, fünf Produktionsfälle und beide Builds grün.
 
-**Jetzt:** Survival-Materialplanung: Block-zu-Item-Zuordnung für Java-Wandvarianten ausbauen (z. B. Wall Banner zu Banner), damit Mengen und Packbedarf denselben Inventargegenstand verwenden. Siehe ROADMAP für Lücken gegen REQUIREMENTS. Reale Geräte- und Containerabnahme ausstehend. Offen u. a. Asset-Import, Hosting und Apple-Hardwaretests. Keine privaten Weltkoordinaten, Binärdaten oder Terrain-Screenshots einchecken.
+**Survival-Wandvarianten:** 63 Zuordnungen via Vanilla-Registry (`Block.asItem()`), exakt regeneriert; JSON-Kompatibilität für alte Einkaufsmarken geprüft. Browserprobe fasst 9 White Banners und 8 White Wall Banners zu 17 White Banners zusammen. 100 Vitest, je 10 Chromium-/Linux-WebKit-Survivalfälle, fünf Produktionsfälle und beide Builds grün.
+
+**Jetzt:** Survival-Materialplanung: zweizellige Pflanzen und ergänzende Zustandskosten prüfen, ohne Importe oder bestehende Einkaufsmarkierungen zu beschädigen. Siehe ROADMAP für Lücken gegen REQUIREMENTS. Reale Geräte- und Containerabnahme ausstehend. Offen u. a. Asset-Import, Hosting und Apple-Hardwaretests. Keine privaten Weltkoordinaten, Binärdaten oder Terrain-Screenshots einchecken.

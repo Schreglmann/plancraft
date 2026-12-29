@@ -53,3 +53,36 @@ it("keeps dig and clearance boxes separate on export", () => {
   expect(parseProject(json).zones).toEqual(zones);
   expect(() => parseProject(json.replace('"dig"', '"stone"'))).toThrow();
 });
+it("reads legacy wall-variant packing marks and writes the canonical item ID", () => {
+  const wall = {
+    id: "minecraft:white_wall_banner",
+    x: 1,
+    y: 0,
+    z: 0,
+    states: { facing: "west" },
+  };
+  const draft = {
+    format: "plancraft",
+    version: 1,
+    name: "Wall",
+    blocks: [wall],
+    packed: [[0, wall.id]],
+    built: [],
+  };
+  const decoded = parseProject(JSON.stringify(draft));
+  expect(decoded.packed?.size).toBe(1);
+  const portable = JSON.parse(serialize(decoded));
+  expect(portable.blocks).toEqual([wall]);
+  expect(portable.packed).toEqual([[0, "minecraft:white_banner"]]);
+  expect(() =>
+    parseProject(
+      JSON.stringify({
+        ...draft,
+        packed: [
+          [0, wall.id],
+          [0, "minecraft:white_banner"],
+        ],
+      }),
+    ),
+  ).toThrow();
+});

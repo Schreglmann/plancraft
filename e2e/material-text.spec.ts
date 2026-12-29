@@ -13,14 +13,20 @@ test("updates packing capacity and downloads only missing items for the material
     "oak_slab",
     "blue_shulker_box",
     ...Array(65).fill("stone"),
-    ...Array(17).fill("white_banner"),
+    ...Array(9).fill("white_banner"),
+    ...Array(8).fill("white_wall_banner"),
   ];
   const blocks = ids.map((id, x) => ({
     id: "minecraft:" + id,
     x: x % 10,
     y: 0,
     z: Math.floor(x / 10),
-    states: id === "oak_slab" ? { type: "double" } : {},
+    states:
+      id === "oak_slab"
+        ? { type: "double" }
+        : id === "white_wall_banner"
+          ? { facing: "north" }
+          : {},
     group: "Lager",
   }));
   blocks.push({
@@ -71,6 +77,7 @@ test("updates packing capacity and downloads only missing items for the material
   expect(text).toContain("65 × Stone (1 × 64 + 1)");
   expect(text).toContain("2 × Oak Slab");
   expect(text).toContain("17 × White Banner (1 × 16 + 1)");
+  expect(text).not.toContain("white_wall_banner");
   expect(text).toContain("1 × Blue Shulker Box");
   expect(text).toContain("5 Slots · 1 Shulker Box");
   expect(text).not.toContain("Water Bucket");

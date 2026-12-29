@@ -1,6 +1,8 @@
 import { it, expect } from "vitest";
 import {
   materials,
+  matches,
+  supply,
   stacks,
   stamp,
   toggle,
@@ -117,4 +119,51 @@ it("uses Java 26.4.1 inventory defaults for banners, empty and filled buckets, a
       ),
     ).slots,
   ).toBe(2);
+});
+it("aggregates wall variants under actual inventory items without changing placement or old packing marks", () => {
+  const row = (id: string, x: number, states: Block["states"] = {}): Block => ({
+    id,
+    x,
+    y: 1,
+    z: 0,
+    states,
+  });
+  const wall = row("minecraft:white_wall_banner", 0, { facing: "west" });
+  const standing = row("minecraft:white_banner", 1, { rotation: "4" });
+  const sign = row("minecraft:oak_wall_sign", 2, {
+    facing: "south",
+    waterlogged: "true",
+  });
+  const custom = row("mod:oak_wall_sign", 3);
+  const blocks = [wall, standing, sign, custom];
+  const item = "minecraft:white_banner";
+  const old = new Set([packKey(wall, wall.id)]);
+  const counts = materials(blocks, new Set(), old);
+  expect([...counts.keys()]).toEqual([
+    item,
+    "minecraft:water_bucket",
+    "minecraft:oak_sign",
+    custom.id,
+  ]);
+  expect(counts.get(item)).toMatchObject({ total: 2, size: 16, supplied: 1 });
+  expect(matches(wall, item)).toBe(true);
+  expect(matches(custom, "minecraft:oak_sign")).toBe(false);
+  expect(
+    materials(
+      blocks,
+      new Set(),
+      supply(blocks, new Set(), old, item, false),
+    ).get(item)?.supplied,
+  ).toBe(0);
+  expect(
+    materials(
+      blocks,
+      new Set(),
+      supply(blocks, new Set(), old, item, true),
+    ).get(item)?.supplied,
+  ).toBe(2);
+  expect(wall).toMatchObject({
+    id: "minecraft:white_wall_banner",
+    states: { facing: "west" },
+  });
 });
