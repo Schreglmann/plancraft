@@ -7,6 +7,14 @@ import {
 } from "./localModels";
 import { logIds, type LogId } from "./logFaces";
 
+const trapdoorTextures = [
+  "minecraft:dark_oak_trapdoor",
+  "minecraft:oak_trapdoor",
+  "minecraft:spruce_trapdoor",
+] as const;
+export const isTexturedTrapdoor = (id: string) =>
+  trapdoorTextures.some((block) => block === id);
+
 export const textureBlocks = [
   "minecraft:bricks",
   "minecraft:cobblestone",
@@ -17,6 +25,7 @@ export const textureBlocks = [
   "minecraft:stone_bricks",
   "minecraft:white_terracotta",
   ...logIds,
+  ...trapdoorTextures,
 ] as const;
 export type TextureBlock = (typeof textureBlocks)[number];
 export type TextureSlot = TextureBlock | `${LogId}|end`;

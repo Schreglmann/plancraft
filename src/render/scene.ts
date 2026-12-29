@@ -10,7 +10,7 @@ import { directions, frame, type View } from "./framing";
 import { key, type Block, type Plan } from "../core/plan";
 import { stamp, matches } from "../core/materials";
 import { exposed } from "./surface";
-import type { LocalTextures } from "./textures";
+import { isTexturedTrapdoor, type LocalTextures } from "./textures";
 import { logAxis, logGeometry, type LogAxis } from "./logFaces";
 import {
   blockTexture,
@@ -492,7 +492,7 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
             const [w, h, d, x, y, z] = box;
             const partial =
               !flat &&
-              (surfaceId !== id || custom) &&
+              (surfaceId !== id || custom || isTexturedTrapdoor(id)) &&
               (w < 1 || h < 1 || d < 1);
             const variant = partial ? box.join(",") : undefined;
             const groupKey = axis

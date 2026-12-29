@@ -11,6 +11,24 @@ test("preserves the full box layout when the voxel extent is not cropped", () =>
     );
 });
 
+test("maps all four UV corners independently on both broad faces of a horizontal trapdoor", () => {
+  const geo = partialBoxGeometry([1, 3 / 16, 1, 0, -13 / 32, 0]);
+  const uv = geo.getAttribute("uv");
+  const positions = geo.getAttribute("position");
+  for (const [face, zSign] of [
+    [2, -1],
+    [3, 1],
+  ]) {
+    const corners = new Set<string>();
+    for (let i = face * 4; i < face * 4 + 4; i++) {
+      expect(uv.getX(i)).toBe(0.5 + positions.getX(i));
+      expect(uv.getY(i)).toBe(0.5 + zSign * positions.getZ(i));
+      corners.add(`${uv.getX(i)},${uv.getY(i)}`);
+    }
+    expect(corners).toEqual(new Set(["0,0", "0,1", "1,0", "1,1"]));
+  }
+});
+
 test("crops a north-east stair quadrant on axes appropriate to each face", () => {
   const geo = partialBoxGeometry([0.5, 0.5, 0.5, 0.25, 0.25, -0.25]);
   const uv = geo.getAttribute("uv");

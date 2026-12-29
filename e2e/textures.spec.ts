@@ -525,3 +525,115 @@ test("previews a local block model, keeps its picked ID, and restores the standa
   });
   expect((await snap()).equals(before)).toBe(true);
 });
+
+test("renders cutout windows from a local trapdoor PNG on open and closed panels", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 900, height: 700 });
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Projekte").click();
+  await page.locator("input[type=file]").setInputFiles({
+    name: "Panels.plancraft.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        version: 1,
+        format: "plancraft",
+        name: "Panels",
+        built: [],
+        blocks: [
+          {
+            id: "minecraft:oak_trapdoor",
+            x: -1,
+            y: 0,
+            z: 0,
+            states: { open: "true", facing: "north", half: "bottom" },
+          },
+          {
+            id: "minecraft:oak_trapdoor",
+            x: 1,
+            y: 0,
+            z: 0,
+            states: { open: "false", facing: "north", half: "bottom" },
+          },
+        ],
+      }),
+    ),
+  });
+  await button("Als neues Projekt importieren").click();
+  await expect(
+    page.getByRole("heading", { name: "Projekte", exact: true }),
+  ).toHaveCount(0);
+  const camera = page.getByLabel("Kamerawinkel");
+  const scene = page.locator("canvas[aria-label='3D-Bauplan']");
+  const dialog = page.getByRole("dialog", { name: "Lokale Blocktexturen" });
+  const snap = () => scene.screenshot({ animations: "disabled" });
+  const texture = Buffer.from(
+    await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 16;
+      const ctx = canvas.getContext("2d")!;
+      ctx.fillStyle = "#d15d12";
+      ctx.fillRect(0, 0, 16, 16);
+      ctx.clearRect(3, 3, 10, 10);
+      return canvas.toDataURL("image/png").split(",")[1];
+    }),
+    "base64",
+  );
+  async function apply(image: Buffer) {
+    await camera.selectOption("textures");
+    await dialog.getByLabel("Block").selectOption("minecraft:oak_trapdoor");
+    await dialog
+      .getByLabel("PNG-Datei")
+      .setInputFiles({
+        name: "trapdoor.png",
+        mimeType: "image/png",
+        buffer: image,
+      });
+    await expect(dialog.getByRole("status")).toHaveText("Lokale PNG aktiv");
+    await dialog
+      .getByRole("button", { name: "Schließen", exact: true })
+      .click();
+  }
+  await apply(await png(page, 16, "#d15d12"));
+  await camera.selectOption("south");
+  const solid = await snap();
+  await apply(texture);
+  await camera.selectOption("south");
+  const cutout = await snap();
+  const counts = await page.evaluate(
+    async (images) => {
+      const counts: number[] = [];
+      for (const data of images) {
+        const img = new Image();
+        img.src = "data:image/png;base64," + data;
+        await img.decode();
+        const c = document.createElement("canvas");
+        c.width = img.width;
+        c.height = img.height;
+        const ctx = c.getContext("2d")!;
+        ctx.drawImage(img, 0, 0);
+        const rgba = ctx.getImageData(0, 0, c.width, c.height).data;
+        let count = 0;
+        for (let i = 0; i < rgba.length; i += 4)
+          if (rgba[i] > 115 && rgba[i + 1] < 110 && rgba[i + 2] < 45) count++;
+        counts.push(count);
+      }
+      return counts;
+    },
+    [solid, cutout].map((image) => image.toString("base64")),
+  );
+  expect(counts[1]).toBeGreaterThan(50);
+  expect(counts[1]).toBeLessThan(counts[0] * 0.85);
+  await page.reload();
+  await expect(scene).toHaveAttribute("data-local-textures", "1");
+  await camera.selectOption("south");
+  expect((await snap()).equals(cutout)).toBe(true);
+  await camera.selectOption("iso");
+  await page.screenshot({
+    path: "artifacts/Plancraft-Trapdoors.png",
+    animations: "disabled",
+  });
+});

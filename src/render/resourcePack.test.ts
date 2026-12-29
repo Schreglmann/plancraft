@@ -14,6 +14,20 @@ async function zip(entries: [string, Uint8Array<ArrayBuffer>][], level = 6) {
 }
 const payload = Uint8Array.from({ length: 64 }, (_, i) => i);
 
+test("recognizes the three supported trapdoor textures, not arbitrary variants", async () => {
+  const file = await zip(
+    ["oak", "spruce", "dark_oak", "custom"].map((wood) => [
+      assets + `${wood}_trapdoor.png`,
+      payload,
+    ]),
+  );
+  expect([...(await readPackTextures(new Blob([file]))).keys()]).toEqual([
+    "minecraft:oak_trapdoor",
+    "minecraft:spruce_trapdoor",
+    "minecraft:dark_oak_trapdoor",
+  ]);
+});
+
 test("maps only exact root block paths to texture slots", async () => {
   const pack = await zip([
     [assets + "spruce_log_top.png", payload],

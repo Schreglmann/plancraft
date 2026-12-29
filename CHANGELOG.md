@@ -84,3 +84,4 @@
 - Slab-/Stair-Teilflächen zeigen den passenden Teil der Vollblocktextur, ohne Änderung an Picking, Geometrieform oder flacher Layervorschau.
 - Lokale ZIPs können zwei eigenständige, begrenzte Blockmodelle für Stone und Cobblestone importieren. Nicht unterstützte Varianten werden gemeldet statt interpretiert; Geometrie bleibt aus Projektdateien und Sync ausgeschlossen.
 - Lokale Stone-/Cobblestone-Modelle akzeptieren die Vanilla-Vorlage `cube_all` ohne externe Parent-Datei.
+- Oak, Spruce und Dark Oak Trapdoors unterstützen lokale PNGs/Resource-Pack-Texturen mit ausgeschnittenen Fenstern und zugeschnittenen UVs auf schmalen Flächen.

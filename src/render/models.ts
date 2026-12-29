@@ -2,7 +2,7 @@ import * as T from "three";
 import { type Block, type Plan, key } from "../core/plan";
 import { short, color } from "../core/registry";
 import { isLog } from "./logFaces";
-import type { LocalTextures } from "./textures";
+import { isTexturedTrapdoor, type LocalTextures } from "./textures";
 // These vanilla models use their full-block counterpart on all faces.
 const partialSurfaces = new Map<string, string>(
   [
@@ -74,9 +74,9 @@ export function blockTexture(id: string, textures: LocalTextures) {
   const map = new T.CanvasTexture(image);
   map.colorSpace = T.SRGBColorSpace;
   map.magFilter = T.NearestFilter;
-  if (log) {
+  if (log || isTexturedTrapdoor(id)) {
     map.minFilter = T.NearestFilter;
-    map.generateMipmaps = false; // no cross-face bleed in the two-tile atlas
+    map.generateMipmaps = false; // preserve atlas boundaries and sharp alpha cutouts
   }
   return map;
 }
@@ -87,6 +87,7 @@ export function material(id: string, textures: LocalTextures) {
     water = n === "water";
   return new T.MeshLambertMaterial({
     map,
+    alphaTest: isTexturedTrapdoor(id) ? 0.5 : 0,
     transparent: glass || water,
     depthWrite: !water,
     opacity: water ? 0.48 : glass ? 0.74 : 1,
