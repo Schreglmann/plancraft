@@ -1,3 +1,9 @@
+import {
+  MAX_BLOCK_TYPES,
+  MAX_PLACEMENTS,
+  validBlockSpec,
+  withinInteger,
+} from "./limits";
 import { replacements, compatibleKeys } from "./registry";
 import { roundMask } from "./round";
 import { groupName } from "./groups";
@@ -7,7 +13,7 @@ function xyz(t: unknown): Point {
   if (
     !Array.isArray(t) ||
     t.length !== 3 ||
-    !t.every((n) => Number.isSafeInteger(n) && Math.abs(n) <= 35000000)
+    ![t[0], t[1], t[2]].every((n) => withinInteger(n))
   )
     throw Error("XYZ erwartet");
   return { x: t[0], y: t[1], z: t[2] };
@@ -58,8 +64,8 @@ export function applyOps(input: Plan, ops: unknown) {
           throw Error("Nicht unterstützte Block States");
         plan.set(key(b), { ...b, id });
       }
-      if (new Set([...plan.values()].map((b) => b.id)).size > 512)
-        throw Error("Maximal 512 Blocktypen");
+      if (new Set([...plan.values()].map((b) => b.id)).size > MAX_BLOCK_TYPES)
+        throw Error(`Maximal ${MAX_BLOCK_TYPES} Blocktypen`);
       continue;
     }
     if (op === "remove_block") {
@@ -79,15 +85,7 @@ export function applyOps(input: Plan, ops: unknown) {
       ].includes(op)
     )
       throw Error("Unbekannte Operation");
-    if (
-      typeof id !== "string" ||
-      id.length > 180 ||
-      !states ||
-      typeof states !== "object" ||
-      Array.isArray(states) ||
-      JSON.stringify(states).length > 1024
-    )
-      throw Error("Ungültiger Block");
+    if (!validBlockSpec({ id, states })) throw Error("Ungültiger Block");
     const a = xyz(op === "place_block" ? o.at : o.from),
       b = op === "place_block" ? a : xyz(o.to);
     const put = (x: number, y: number, z: number) => {
@@ -95,7 +93,8 @@ export function applyOps(input: Plan, ops: unknown) {
       if (plan.has(k) && o.replace !== true)
         throw Error(`Position belegt: ${k}`);
       plan.set(k, { x, y, z, id, states });
-      if (plan.size > 50000) throw Error("Maximal 50000 Platzierungen");
+      if (plan.size > MAX_PLACEMENTS)
+        throw Error(`Maximal ${MAX_PLACEMENTS} Platzierungen`);
     };
     if (op === "draw_line") {
       const steps = Math.max(
@@ -156,7 +155,7 @@ export function applyOps(input: Plan, ops: unknown) {
           put(x, y, z);
         }
   }
-  if (new Set([...plan.values()].map((b) => b.id)).size > 512)
-    throw Error("Maximal 512 Blocktypen");
+  if (new Set([...plan.values()].map((b) => b.id)).size > MAX_BLOCK_TYPES)
+    throw Error(`Maximal ${MAX_BLOCK_TYPES} Blocktypen`);
   return plan;
 }

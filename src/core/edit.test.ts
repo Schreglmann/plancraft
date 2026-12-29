@@ -15,3 +15,63 @@ it("applies sparse diffs including negatives, rejects occupied targets, and drop
   expect(branch.plan.get("0,2,5")?.x).toBe(0);
   expect(first.plan.size).toBe(1);
 });
+
+it("refuses a new block type when the project palette is full, without consuming redo", () => {
+  const plan = new Map(
+    Array.from({ length: 512 }, (_, x) => {
+      const pos = { x, y: 0, z: 0 };
+      return [key(pos), { ...pos, id: `test:block_${x}`, states: {} }];
+    }),
+  );
+  const target = { x: 0, y: 1, z: 0 };
+  const h = undo(edit(start(plan), target, { id: "test:block_0", states: {} }));
+  expect(() => edit(h, target, { id: "minecraft:glass", states: {} })).toThrow(
+    /512 Blocktypen/,
+  );
+  expect(h.plan).toEqual(plan);
+  const success = redo(h);
+  expect(success.plan.size).toBe(513);
+  expect(success.plan.get(key(target))?.id).toBe("test:block_0");
+});
+
+it("keeps a full plan editable without letting it exceed 50000 placements", () => {
+  const brush = { id: "minecraft:stone", states: {} };
+  const h = start(
+    new Map(
+      Array.from({ length: 50000 }, (_, x) => {
+        const pos = { x, y: 0, z: 0 };
+        return [key(pos), { ...pos, ...brush }];
+      }),
+    ),
+  );
+  const at = { x: -1, y: 0, z: 0 };
+  expect(() => edit(h, at, brush)).toThrow(/50000 Platzierungen/);
+  const removed = edit(h, { ...at, x: 0 }, null);
+  expect(edit(removed, at, brush).plan.size).toBe(50000);
+  expect(undo(removed).plan).toEqual(h.plan);
+});
+
+it.each([35000001, -35000001, 0.5, Infinity])(
+  "rejects coordinate %s before it reaches project storage",
+  (x) => {
+    const h = start(new Map());
+    const brush = { id: "minecraft:stone", states: {} };
+    expect(() => edit(h, { x, y: 0, z: 0 }, brush)).toThrow(/Koordinatenlimit/);
+    expect(edit(h, { x: 35000000, y: 0, z: 0 }, brush).plan.size).toBe(1);
+  },
+);
+
+it.each([
+  { id: "minecraft:air", states: {} },
+  { id: "invalid id", states: {} },
+  { id: "minecraft:oak_log", states: { axis: "bad value" } },
+  { id: "minecraft:oak_log", states: { axis: "a".repeat(508) } },
+])("rejects a block spec that cannot be stored: %j", (brush) => {
+  expect(() =>
+    edit(
+      start(new Map()),
+      { x: 0, y: 0, z: 0 },
+      brush as Pick<import("./plan").Block, "id" | "states">,
+    ),
+  ).toThrow(/Ungültiger Block/);
+});

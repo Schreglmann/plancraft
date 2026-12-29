@@ -237,7 +237,12 @@ function App({ initial }: { initial: Draft }) {
       setNotice("Dieser Platz ist belegt.");
       return;
     }
-    setHistory(edit(history, target, brush));
+    try {
+      setHistory(edit(history, target, brush));
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Platzieren fehlgeschlagen.");
+      return;
+    }
     setSelected(posKey(target));
     setY(target.y);
   }

@@ -142,3 +142,11 @@ it("rejects invalid diameters, ambiguous fill flags and excessive round volumes 
     /Volumen/,
   );
 });
+
+it("rejects brush states that exceed the project format limit before drawing", () => {
+  const plan = new Map();
+  expect(() =>
+    applyOps(plan, [{ ...circle, states: { axis: "a".repeat(508) } }]),
+  ).toThrow(/Ungültiger Block/);
+  expect(plan.size).toBe(0);
+});

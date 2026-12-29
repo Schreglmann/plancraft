@@ -12,6 +12,8 @@ Vite baut eine lokal betreibbare React/TypeScript-App. Kein externer Dienst zum 
 
 `core/edit.ts` speichert maximal 200 inverse Einzeldiffs bei unveränderlichen Plan-Snapshots. Raycaster ordnet Instanzindizes ihren Ursprungsblöcken zu. `storage.ts` serialisiert Schreibaufträge und prüft die Revision im selben IndexedDB-Update (plancraft-v1 / drafts / cabin). Lesefehler dürfen keinen neuen Default-Entwurf über den alten schreiben. Vorerst vollständige Snapshots, keine Sync-Schnittstelle.
 
+`core/limits.ts` hält die gemeinsamen Block- und Platzierungsgrenzen für manuelle Bearbeitung, Zeichenoperationen und das JSON-Format. Bei abgewiesenen Klicks ändern sich weder Plan noch Undo-/Redo-Verlauf. Das gesamte Exportdokument ist zusätzlich auf 32 MiB begrenzt.
+
 ### Bauhilfe
 
 `done` ist ein Set aus serialisierten Koordinaten, IDs und sortierten State-Paaren; vor 0.3 gespeicherte Entwürfe erhalten ein leeres Set. Nur im Plan vorhandene exakte Treffer zählen. `core/materials.ts` bildet ausgewählte States auf Bedarfszahlen ab. Ghost-Instanzen bleiben aus dem Picking-Index heraus. Die flache Ansicht nutzt die gleiche orthografische Kamera mit gesperrter Drehung und einheitlichen Zellen.

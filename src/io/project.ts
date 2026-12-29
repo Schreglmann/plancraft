@@ -1,4 +1,11 @@
 import { groupName, groupNames } from "../core/groups";
+import {
+  MAX_BLOCK_TYPES,
+  MAX_COORDINATE,
+  MAX_PLACEMENTS,
+  validBlockSpec,
+  withinInteger,
+} from "../core/limits";
 import { key, type Point, type Plan } from "../core/plan";
 import { stamp, packKey, requirements } from "../core/materials";
 import type { Blueprint } from "./convert";
@@ -20,8 +27,8 @@ function check(ok: unknown): asserts ok {
 function record(t: unknown): asserts t is Record<string, unknown> {
   check(t && typeof t === "object" && !Array.isArray(t));
 }
-function integer(x: unknown, max = 35000000): number {
-  check(typeof x === "number" && Number.isSafeInteger(x) && Math.abs(x) <= max);
+function integer(x: unknown, max = MAX_COORDINATE): number {
+  check(withinInteger(x, max));
   return x;
 }
 function point(v: unknown): Point {
@@ -170,7 +177,7 @@ export function parseProject(json: string): Portable {
       name.trim() &&
       name.length <= 512 &&
       Array.isArray(blocks) &&
-      blocks.length <= 50000 &&
+      blocks.length <= MAX_PLACEMENTS &&
       Array.isArray(built) &&
       built.length <= blocks.length,
   );
@@ -186,36 +193,23 @@ export function parseProject(json: string): Portable {
     );
   for (const [i, b] of blocks.entries()) {
     record(b);
+    const { x, y, z, group } = b;
+    check(validBlockSpec(b));
     const { id } = b;
-    check(
-      typeof id === "string" &&
-        id.length <= 180 &&
-        /^[a-z0-9_.-]+:[a-z0-9_./-]+$/.test(id) &&
-        !/^minecraft:(air|cave_air|void_air)$/.test(id),
+    const states: Record<string, string> = Object.assign(
+      Object.create(null),
+      b.states,
     );
-    const states: Record<string, string> = Object.create(null);
-    record(b.states);
-    let length = 0;
-    for (const [k, v] of Object.entries(b.states)) {
-      check(
-        typeof v === "string" &&
-          /^[a-z0-9_]+$/.test(k) &&
-          /^[a-z0-9_.-]+$/.test(v),
-      );
-      length += k.length + v.length + 2;
-      check(length <= 512);
-      states[k] = v;
-    }
     const block = {
-      ...(b.group === undefined ? {} : { group: groupName(b.group) }),
-      x: integer(b.x),
-      y: integer(b.y),
-      z: integer(b.z),
+      ...(group === undefined ? {} : { group: groupName(group) }),
+      x: integer(x),
+      y: integer(y),
+      z: integer(z),
       id,
       states,
     };
     types.add(id);
-    check(types.size <= 512 && !plan.has(key(block)));
+    check(types.size <= MAX_BLOCK_TYPES && !plan.has(key(block)));
     plan.set(key(block), block);
     if (indices.has(i)) done.add(stamp(block));
   }

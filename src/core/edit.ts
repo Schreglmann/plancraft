@@ -1,3 +1,9 @@
+import {
+  MAX_BLOCK_TYPES,
+  MAX_PLACEMENTS,
+  validBlockSpec,
+  withinInteger,
+} from "./limits";
 import { key, type Point, type Block, type Plan } from "./plan";
 type Diff = { at: string; before: Block | null; after: Block | null };
 export type History = { plan: Plan; past: Diff[][]; future: Diff[][] };
@@ -32,6 +38,16 @@ export function edit(
   const at = key(pos),
     before = h.plan.get(at) ?? null;
   if (!!before === !!value) return h;
+  if (value && !validBlockSpec(value)) throw Error("Ungültiger Block");
+  if (value && ![pos.x, pos.y, pos.z].every((n) => withinInteger(n)))
+    throw Error("Außerhalb des Koordinatenlimits");
+  if (value && h.plan.size >= MAX_PLACEMENTS)
+    throw Error(`Maximal ${MAX_PLACEMENTS} Platzierungen`);
+  if (value && h.plan.size >= MAX_BLOCK_TYPES) {
+    const types = new Set([...h.plan.values()].map((b) => b.id));
+    if (!types.has(value.id) && types.size >= MAX_BLOCK_TYPES)
+      throw Error(`Maximal ${MAX_BLOCK_TYPES} Blocktypen`);
+  }
   const { x, y, z } = pos,
     after = value
       ? { id: value.id, states: { ...value.states }, x, y, z }

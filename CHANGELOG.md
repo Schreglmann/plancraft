@@ -9,6 +9,7 @@
 ## In Entwicklung · 0.2
 
 - Voxel-Editor mit Auswahl, Pipette, Blocksuche, Platzieren/Entfernen und Undo/Redo. Lokales Autosave mit Konfliktprüfung.
+- Ungültige Einzelplatzierungen werden vor dem Speichern abgewiesen. Einzelplatzierung, Zeichenwerkzeuge und JSON teilen sich die gleichen Feldgrenzen.
 
 ## In Entwicklung · 0.3
 

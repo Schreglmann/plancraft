@@ -165,3 +165,54 @@ test("material swap previews a scoped count and restores all changed cells in on
   await expect(check("Oak Planks")).toBeVisible();
   await expect(check("Stone")).toHaveCount(0);
 });
+
+test("single placement refuses a 513th block type without breaking project export", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await btn("Projekte").click();
+  const blocks = Array.from({ length: 512 }, (_, i) => ({
+    x: (i % 32) - 16,
+    y: 0,
+    z: Math.floor(i / 32) - 8,
+    id: `test:block_${i}`,
+    states: {},
+  }));
+  await page.locator("input[type=file]").setInputFiles({
+    name: "Palette.plancraft.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        format: "plancraft",
+        version: 1,
+        name: "Volle Palette",
+        built: [],
+        blocks,
+      }),
+    ),
+  });
+  await btn("Als neues Projekt importieren").click();
+  await btn("Editor").click();
+  await btn("Draufsicht").click();
+  await btn("Platzieren").click();
+  await page.locator("canvas").click();
+  await expect(page.getByTestId("selection")).toContainText(
+    "Maximal 512 Blocktypen",
+  );
+  await expect(btn("Rückgängig")).toBeDisabled();
+  await btn("Projekte").click();
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    btn("JSON exportieren").click(),
+  ]);
+  const exported = JSON.parse(
+    await (
+      await import("node:fs/promises")
+    ).readFile(await file.path(), "utf8"),
+  );
+  expect(exported.blocks).toHaveLength(512);
+  expect(errors).toEqual([]);
+});

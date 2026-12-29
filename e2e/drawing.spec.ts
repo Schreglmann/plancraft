@@ -80,6 +80,14 @@ test("switch between a ring, disk, hollow and solid sphere with exact counts", a
   await expect(counts).toContainText("12 × Oak Planks");
   await solid.selectOption("solid");
   await expect(counts).toContainText("21 × Oak Planks");
+  await page.getByLabel("Bis X").fill("1");
+  await page.getByLabel("Bis Z").fill("1");
+  await expect(counts).toContainText("12 × Oak Planks");
+  await solid.selectOption("shell");
+  await expect(counts).toContainText("8 × Oak Planks");
+  await solid.selectOption("solid");
+  await page.getByLabel("Bis X").fill("2");
+  await page.getByLabel("Bis Z").fill("2");
   await action.selectOption("draw_sphere");
   await expect(btn("Anwenden")).toBeDisabled();
   await page.getByLabel("Bis Y").fill("16");
