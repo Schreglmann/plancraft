@@ -39,6 +39,12 @@ Zusätzliche Operationen ohne `id` mit `from` und `to` (lokale XYZ-Min/Max-Ecken
 
 `{"op":"group_selection","from":[-10,0,-7],"to":[10,0,9],"name":"Fundament"}` weist vorhandene Blocks zu, `name:null` entfernt die Zuordnung. `onlyGroup:"Fundament"` schränkt diese und die vier anderen Auswahloperationen auf Mitglieder im Auswahlquader ein. Drehpunkt bleibt die Ecke des Auswahlquaders. Kopien behalten die Gruppenzuordnung. `get_materials DATEI [Y] --group Fundament` liefert nur diese Gruppe; unbekannte Namen sind Fehler, eine leere Schicht ergibt `{}`.
 
+Für `rotate_selection`, `mirror_selection`, `move_selection`, `copy_selection`, `group_selection` und `replace_blocks` kann `cells:[[x,y,z],…]` den Auswahlquader vollständig ersetzen. 1 bis 512 eindeutige, bereits belegte lokale Zellen; nicht mit `from`, `to` oder `onlyGroup` kombinieren. Der Rahmen dieser Zellen definiert nur Rotation und Spiegelung; Zellen zwischen den markierten Punkten bleiben aus der Auswahl ausgeschlossen.
+
+```json
+[{"op":"copy_selection","cells":[[-3,0,0],[3,0,0]],"delta":[0,2,0]}]
+```
+
 `get_materials` meldet pro Item `total`, `built`, `supplied` (eingepackt und noch nicht verbaut) und `size` (Stackgröße). Fehlmenge = `total - built - supplied`. `apply` erhält passende Einkaufsmarken.
 
 **Materialtausch** (`apply`): inklusive lokaler Grenzen, optional `onlyGroup`, exakte IDs statt Inventarnamen. Beispiel für das ganze Dach der Waldhütte:

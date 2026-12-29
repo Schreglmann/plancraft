@@ -9,12 +9,14 @@ export function Selection({
   plan,
   brush,
   point,
+  cells,
   close,
   apply,
 }: {
   plan: Plan;
   brush: Pick<Block, "id" | "states">;
   point?: Point;
+  cells?: Block[];
   close: () => void;
   apply: (v: Plan) => void;
 }) {
@@ -87,15 +89,16 @@ export function Selection({
   }, [drawing, plan, brush, op, values, round, solid]);
   const selected = drawing
     ? []
-    : selectedBlocks(
+    : (cells ??
+      selectedBlocks(
         plan,
         { x, y, z },
         { x: a, y: b, z: c },
         filter || undefined,
-      );
+      ));
   const count = selected.length;
   const types = swapping
-    ? [...new Set([...plan.values()].map((block) => block.id))]
+    ? [...new Set((cells ?? [...plan.values()]).map((block) => block.id))]
         .filter((id) => replacements(id).length)
         .sort()
     : [];
@@ -104,7 +107,11 @@ export function Selection({
     : 0;
   function run() {
     try {
-      if ([...values, ...(moving ? delta : [])].some((s) => !s.trim()))
+      if (
+        [...(cells ? [] : values), ...(moving ? delta : [])].some(
+          (s) => !s.trim(),
+        )
+      )
         throw Error("Alle Werte erforderlich");
       if (preview) {
         if (!preview.next) return;
@@ -123,11 +130,15 @@ export function Selection({
                   ? "mirror_selection"
                   : op,
             ...(swapping ? { source, id: target } : {}),
-            onlyGroup: filter || undefined,
+            ...(cells
+              ? { cells: cells.map(({ x, y, z }) => [x, y, z]) }
+              : {
+                  from: [x, y, z],
+                  to: [a, b, c],
+                  onlyGroup: filter || undefined,
+                }),
             name: op === "ungroup" ? null : name.trim(),
             axis: mirror ? op.slice(-1) : undefined,
-            from: [x, y, z],
-            to: [a, b, c],
             delta: delta.map(Number),
           },
         ]),
@@ -140,32 +151,41 @@ export function Selection({
   return (
     <dialog ref={dlg} onCancel={close} className="world spaces">
       <div className="row">
-        <h1>Bereich bearbeiten</h1>
+        <h1>{cells ? "Auswahl bearbeiten" : "Bereich bearbeiten"}</h1>
         <button aria-label="Bereich schließen" onClick={close}>
           <X />
         </button>
       </div>
       <div className="row">
         <b>{drawing ? "Zeichnen" : `${count} Blocks`}</b>
-        <button
-          onClick={() => {
-            set(all);
-            selectGroup("");
-            warn("");
-          }}
-        >
-          Gesamter Plan
-        </button>
+        {!cells && (
+          <button
+            onClick={() => {
+              set(all);
+              selectGroup("");
+              warn("");
+            }}
+          >
+            Gesamter Plan
+          </button>
+        )}
       </div>
       <p>
-        {drawing
-          ? op === "draw_line"
-            ? "Lokaler Start- und Endpunkt, beliebige Richtung."
-            : "Lokale Ecken von klein nach groß, inklusive."
-          : "Lokale Ecken inklusive, auch für ausgeblendete Layer. Markierungen bleiben am Bauort. Zonen und Quelldaten werden nicht mitbewegt."}
+        {cells
+          ? "Nur markierte Einzelzellen. Drehen und Spiegeln beziehen sich auf die Ecken dieser Auswahl."
+          : drawing
+            ? op === "draw_line"
+              ? "Lokaler Start- und Endpunkt, beliebige Richtung."
+              : "Lokale Ecken von klein nach groß, inklusive."
+            : "Lokale Ecken inklusive, auch für ausgeblendete Layer. Markierungen bleiben am Bauort. Zonen und Quelldaten werden nicht mitbewegt."}
       </p>
-      {row(["Von X", "Von Y", "Von Z", "Bis X", "Bis Y", "Bis Z"], values, set)}
-      {!drawing && names.length > 0 && (
+      {!cells &&
+        row(
+          ["Von X", "Von Y", "Von Z", "Bis X", "Bis Y", "Bis Z"],
+          values,
+          set,
+        )}
+      {!cells && !drawing && names.length > 0 && (
         <label>
           Nur Gruppe
           <select
@@ -204,14 +224,16 @@ export function Selection({
         <option value="move_selection">Verschieben</option>
         <option value="copy_selection">Kopieren</option>
         <option value="replace_blocks">Material ersetzen</option>
-        <optgroup label="Mit aktuellem Block zeichnen">
-          <option value="draw_line">Linie</option>
-          <option value="draw_rectangle">Rechteck · Rahmen</option>
-          <option value="fill_region">Fläche / Volumen füllen</option>
-          <option value="create_room">Hohlquader</option>
-          <option value="draw_circle">Kreis</option>
-          <option value="draw_sphere">Kugel</option>
-        </optgroup>
+        {!cells && (
+          <optgroup label="Mit aktuellem Block zeichnen">
+            <option value="draw_line">Linie</option>
+            <option value="draw_rectangle">Rechteck · Rahmen</option>
+            <option value="fill_region">Fläche / Volumen füllen</option>
+            <option value="create_room">Hohlquader</option>
+            <option value="draw_circle">Kreis</option>
+            <option value="draw_sphere">Kugel</option>
+          </optgroup>
+        )}
       </select>
       {round && (
         <label>

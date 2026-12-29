@@ -13,7 +13,7 @@
 - Editor-Lineal für Luftlinie und Achsversatz in 3D und im exakten 2D-Layer-Raster.
 - Durchsuchbare Favoriten und zuletzt verwendete Blocktypen in der Palette, projektübergreifend im selben Browser.
 - Benannte lokale Projektversionen samt Baufortschritt; frühere Stände als unabhängige Kopie öffnen.
-- Nicht zusammenhängende Einzelblöcke markieren und mit einem Undo-Schritt gesammelt entfernen.
+- Nicht zusammenhängende Einzelblöcke markieren und mit einem Undo-Schritt gesammelt entfernen. Die gleiche Auswahl lässt sich gezielt kopieren, verschieben, drehen, spiegeln, gruppieren oder im Material ändern.
 
 ## In Entwicklung · 0.3
 

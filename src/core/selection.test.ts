@@ -66,3 +66,55 @@ it("copies and moves with collision and coordinate guards, leaving the input unc
   expect(() => applyOps(base, [{ ...op, delta: [-35000000, 0, 0] }])).toThrow();
   expect(base.size).toBe(2);
 });
+
+it("copies or groups only explicitly listed cells and leaves the gap untouched", () => {
+  const middle = { op: "place_block", id: "minecraft:stone", at: [0, 3, 4] };
+  const initial = applyOps(base, [
+    middle,
+    { op: "place_block", id: "minecraft:stone", at: [0, 4, 4] },
+  ]);
+  const cells = [
+    [0, 2, 4],
+    [0, 4, 4],
+  ];
+  const copied = applyOps(initial, [
+    { op: "copy_selection", cells, delta: [0, 4, 0] },
+  ]);
+  expect(copied.size).toBe(6);
+  expect(copied.has("0,7,4")).toBe(false);
+  const grouped = applyOps(copied, [
+    { op: "group_selection", cells, name: "Rahmen" },
+  ]);
+  expect(grouped.get("0,2,4")?.group).toBe("Rahmen");
+  expect(grouped.get("0,3,4")?.group).toBeUndefined();
+  expect(grouped.get("0,6,4")?.group).toBeUndefined();
+});
+
+it.each([
+  [{ cells: [] }, /Einzelzellen erwartet/],
+  [
+    {
+      cells: [
+        [-1, 2, 4],
+        [-1, 2, 4],
+      ],
+    },
+    /doppelt/,
+  ],
+  [{ cells: [[0, 3, 4]] }, /unbesetzt/],
+  [{ cells: [[-1, 2, 4]], onlyGroup: "Rahmen" }, /Entweder/],
+  [{ cells: [[-1, 2, 4]], from: [-1, 2, 4], to: [0, 2, 4] }, /Entweder/],
+  [
+    { cells: Array.from({ length: 513 }, () => [-1, 2, 4]) },
+    /512 Einzelzellen/,
+  ],
+  [{ cells: [[-1, 2, 4]], delta: [1, 0, 0] }, /belegt/],
+])(
+  "rejects invalid or colliding exact selections without touching the plan",
+  (input, message) => {
+    expect(() =>
+      applyOps(base, [{ op: "copy_selection", delta: [0, 1, 0], ...input }]),
+    ).toThrow(message);
+    expect([...base.keys()]).toEqual(["-1,2,4", "0,2,4"]);
+  },
+);

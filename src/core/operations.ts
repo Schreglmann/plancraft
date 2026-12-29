@@ -8,7 +8,8 @@ import { replacements, compatibleKeys } from "./registry";
 import { roundMask } from "./round";
 import { groupName } from "./groups";
 import { transform, selectedBlocks } from "./selection";
-import { key, type Point, type Plan } from "./plan";
+import { MAX_EDITOR_SELECTION } from "./edit";
+import { bounds, key, type Block, type Point, type Plan } from "./plan";
 function xyz(t: unknown): Point {
   if (
     !Array.isArray(t) ||
@@ -17,6 +18,34 @@ function xyz(t: unknown): Point {
   )
     throw Error("XYZ erwartet");
   return { x: t[0], y: t[1], z: t[2] };
+}
+function selectionScope(
+  plan: Plan,
+  o: { from?: unknown; to?: unknown; cells?: unknown; onlyGroup?: unknown },
+) {
+  if (o.cells === undefined)
+    return { min: xyz(o.from), max: xyz(o.to), exact: undefined };
+  if ([o.from, o.to, o.onlyGroup].some((value) => value !== undefined))
+    throw Error(
+      "Entweder Einzelzellen oder Bereich mit optionaler Gruppe wählen",
+    );
+  if (
+    !Array.isArray(o.cells) ||
+    !o.cells.length ||
+    o.cells.length > MAX_EDITOR_SELECTION
+  )
+    throw Error(`Zwischen 1 und ${MAX_EDITOR_SELECTION} Einzelzellen erwartet`);
+  const coords = new Set<string>(),
+    exact: Block[] = [];
+  for (const cell of o.cells) {
+    const k = key(xyz(cell));
+    if (coords.has(k)) throw Error(`Einzelzelle doppelt: ${k}`);
+    const block = plan.get(k);
+    if (!block) throw Error(`Einzelzelle unbesetzt: ${k}`);
+    coords.add(k);
+    exact.push(block);
+  }
+  return { ...bounds(exact), exact };
 }
 export function applyOps(input: Plan, ops: unknown) {
   if (!Array.isArray(ops) || ops.length > 10000)
@@ -35,17 +64,19 @@ export function applyOps(input: Plan, ops: unknown) {
       ].includes(op)
     ) {
       if ((budget -= plan.size) < 0) throw Error("Zu viele Transformationen");
+      const { min, max, exact } = selectionScope(plan, o);
       plan = transform(
         plan,
         op,
-        xyz(o.from),
-        xyz(o.to),
+        min,
+        max,
         o.axis,
         op === "copy_selection" || op === "move_selection"
           ? xyz(o.delta)
           : undefined,
         o.onlyGroup === undefined ? undefined : groupName(o.onlyGroup),
         op === "group_selection" && o.name !== null ? groupName(o.name) : null,
+        exact,
       );
       continue;
     }
@@ -55,7 +86,8 @@ export function applyOps(input: Plan, ops: unknown) {
         throw Error("Kein kompatibler Materialtausch");
       const group =
         o.onlyGroup === undefined ? undefined : groupName(o.onlyGroup);
-      const found = selectedBlocks(plan, xyz(o.from), xyz(o.to), group).filter(
+      const { min, max, exact } = selectionScope(plan, o);
+      const found = (exact ?? selectedBlocks(plan, min, max, group)).filter(
         (b) => b.id === o.source,
       );
       if (!found.length) throw Error("Keine passenden Blocks im Bereich");
@@ -68,6 +100,8 @@ export function applyOps(input: Plan, ops: unknown) {
         throw Error(`Maximal ${MAX_BLOCK_TYPES} Blocktypen`);
       continue;
     }
+    if (o.cells !== undefined)
+      throw Error("Einzelzellen werden für diese Aktion nicht unterstützt");
     if (op === "remove_block") {
       plan.delete(key(xyz(o.at)));
       continue;

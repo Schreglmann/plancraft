@@ -27,7 +27,7 @@ Nach Verschieben oder Kopieren außerhalb des Bildes **Einpassen** wählen. Das 
 
 ## Editor
 
-**Mehrfachauswahl:** Mit „Auswählen“ den ersten Block antippen und im Infokärtchen „Mehrfachauswahl“ wählen. Weitere Blocks (max. 512) durch Antippen markieren; erneut antippen hebt die einzelne Markierung auf. Der Papierkorb entfernt die Auswahl in einem rückgängig machbaren Schritt. Bei ausgeblendeten Markierungen ist er gesperrt: „Gesamt“ wählen bzw. den Schnitt öffnen. Das Kreuz oder der Auswahlpfeil beendet den Modus.
+**Mehrfachauswahl:** Mit „Auswählen“ den ersten Block antippen und im Infokärtchen „Mehrfachauswahl“ wählen. Weitere Blocks (max. 512) durch Antippen markieren; erneut antippen hebt die einzelne Markierung auf. Der Papierkorb entfernt die Auswahl in einem rückgängig machbaren Schritt. „Auswahl bearbeiten“ weist Gruppen zu oder entfernt sie, kopiert, verschiebt, dreht, spiegelt und ersetzt kompatible Materialien nur in den markierten Zellen. Unmarkierte Blocks dazwischen bleiben unberührt. Bei ausgeblendeten Markierungen sind beide Aktionen gesperrt: „Gesamt“ wählen bzw. den Schnitt öffnen. Das Kreuz oder der Auswahlpfeil beendet den Modus.
 
 **Messen:** Lineal wählen, dann zwei Blockmittelpunkte anklicken oder antippen. Die gelbe Strecke zeigt die Luftlinie; ΔX/ΔY/ΔZ sind vorzeichenbehaftet. „Oben“ + „Einzeln“ misst auf dem exakten Raster des aktiven Layers, auch auf leeren Zellen. Beim Layerwechsel oder Schnitt bleibt die Messung erhalten; ausgeblendete Messpunkte werden im Ergebnis gekennzeichnet. Ein dritter Punkt beginnt eine neue Messung. Kreuz oder Esc setzt sie zurück. Messungen verändern weder Bauwerk noch Verlauf und werden nicht gespeichert.
 

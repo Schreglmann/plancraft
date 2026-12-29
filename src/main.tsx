@@ -429,9 +429,14 @@ function App({ initial }: { initial: Draft }) {
           brush={brush}
           plan={plan}
           point={selection}
+          cells={selectingMany ? visibleMulti : undefined}
           close={() => setRange(false)}
           apply={(result) => {
             setHistory(batch(history, result));
+            if (selectingMany) {
+              setTool("select");
+              setMulti(new Set());
+            }
             setSelected("");
             setNotice("");
             setMode("all");
@@ -650,12 +655,9 @@ function App({ initial }: { initial: Draft }) {
               </Tool>
               <Tool
                 name="Bereich bearbeiten"
+                disabled={selectingMany}
                 action={() => {
                   setPalette(false);
-                  if (selectingMany) {
-                    setTool("select");
-                    setMulti(new Set());
-                  }
                   setRange(true);
                 }}
               >
@@ -690,6 +692,16 @@ function App({ initial }: { initial: Draft }) {
                 )}
                 {notice && <small>{notice}</small>}
               </div>
+              <Tool
+                name="Auswahl bearbeiten"
+                disabled={!multi.size || !!hiddenMulti}
+                action={() => {
+                  setPalette(false);
+                  setRange(true);
+                }}
+              >
+                <BoxSelect />
+              </Tool>
               <Tool
                 name="Ausgewählte Blocks entfernen"
                 disabled={!multi.size || !!hiddenMulti}

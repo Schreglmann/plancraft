@@ -73,12 +73,13 @@ export function transform(
   delta?: Point,
   onlyGroup?: string,
   name?: string | null,
+  exact?: Block[],
 ) {
   if (a.x > b.x || a.y > b.y || a.z > b.z)
     throw Error("Ecken von klein nach groß eingeben");
   if (op === "mirror_selection" && axis !== "x" && axis !== "z")
     throw Error("X oder Z erwartet");
-  const source = selectedBlocks(plan, a, b, onlyGroup);
+  const source = exact ?? selectedBlocks(plan, a, b, onlyGroup);
   if (!source.length) throw Error("Keine Blocks im Bereich");
   const next = new Map(plan);
   if (op === "group_selection") {
