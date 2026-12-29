@@ -167,3 +167,40 @@ it("aggregates wall variants under actual inventory items without changing place
     states: { facing: "west" },
   });
 });
+it("counts supported two-block plants once and keeps cell-specific water and custom blocks separate", () => {
+  const blocks: Block[] = [
+    { id: "minecraft:sunflower", x: 0, y: 1, z: 0, states: { half: "lower" } },
+    { id: "minecraft:sunflower", x: 0, y: 2, z: 0, states: { half: "upper" } },
+    {
+      id: "minecraft:small_dripleaf",
+      x: 1,
+      y: 1,
+      z: 0,
+      states: { half: "lower" },
+    },
+    {
+      id: "minecraft:small_dripleaf",
+      x: 1,
+      y: 2,
+      z: 0,
+      states: { half: "upper", waterlogged: "true" },
+    },
+    { id: "mod:sunflower", x: 2, y: 2, z: 0, states: { half: "upper" } },
+  ];
+  const lower = materials(
+    blocks.filter((b) => b.y === 1),
+    new Set(),
+  );
+  const upper = materials(
+    blocks.filter((b) => b.y === 2),
+    new Set(),
+  );
+  const items = materials(blocks, new Set());
+  expect(items.get("minecraft:sunflower")?.total).toBe(1);
+  expect(items.get("minecraft:small_dripleaf")?.total).toBe(1);
+  expect(lower.get("minecraft:sunflower")?.total).toBe(1);
+  expect(upper.has("minecraft:sunflower")).toBe(false);
+  expect(upper.has("minecraft:small_dripleaf")).toBe(false);
+  expect(upper.get("minecraft:water_bucket")?.total).toBe(1);
+  expect(upper.get("mod:sunflower")?.total).toBe(1);
+});

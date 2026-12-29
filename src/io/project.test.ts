@@ -86,3 +86,29 @@ it("reads legacy wall-variant packing marks and writes the canonical item ID", (
     ),
   ).toThrow();
 });
+it("reads obsolete upper-plant packing marks but drops only the obsolete item on export", () => {
+  const id = "minecraft:small_dripleaf";
+  const blocks = [
+    { id, x: 0, y: 1, z: 0, states: { half: "lower" } },
+    { id, x: 0, y: 2, z: 0, states: { half: "upper", waterlogged: "true" } },
+  ];
+  const json = JSON.stringify({
+    format: "plancraft",
+    version: 1,
+    name: "Plant",
+    blocks,
+    packed: [
+      [0, id],
+      [1, id],
+      [1, "minecraft:water_bucket"],
+    ],
+    built: [1],
+  });
+  const portable = JSON.parse(serialize(parseProject(json)));
+  expect(portable.blocks).toEqual(blocks);
+  expect(portable.packed).toEqual([
+    [0, id],
+    [1, "minecraft:water_bucket"],
+  ]);
+  expect(portable.built).toEqual([1]);
+});

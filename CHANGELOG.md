@@ -45,6 +45,7 @@
 
 ## In Entwicklung · 0.7
 
+- Acht bekannte zweizellige Pflanzen zählen nur im unteren Layer als Item; Waterlogging und vorhandener Baufortschritt bleiben separat.
 - 63 Java-Wandvarianten zählen als ihre echten Inventar-Items, z. B. Wall Banner als Banner. Alte Einkaufsmarkierungen bleiben erhalten.
 - Materiallisten, TXT und Packbedarf nutzen Java-26.4.1-Standardstacks, z. B. 16 für Banners und 1 für gefüllte Buckets. Unbekannte Items bleiben eine 64er-Schätzung.
 - „Nur Gelände“ blendet Plan und Planungsebenen bei gleicher Kamera aus, ohne neue Terrain-Anfragen.

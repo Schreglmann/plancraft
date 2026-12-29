@@ -27,6 +27,21 @@ export type Item = {
   size: number;
   supplied: number;
 };
+// Explicit Java 26.4.1 two-cell plants with a same-ID item. Crops and seagrass need separate rules.
+const doublePlants = new Set([
+  "minecraft:large_fern",
+  "minecraft:lilac",
+  "minecraft:peony",
+  "minecraft:pitcher_plant",
+  "minecraft:rose_bush",
+  "minecraft:small_dripleaf",
+  "minecraft:sunflower",
+  "minecraft:tall_grass",
+]);
+function upperPlant(id: string, states: Block["states"]) {
+  return states.half === "upper" && doublePlants.has(id);
+}
+
 // One placement can require both a block item and a separate water bucket.
 export function requirements({ id, states: s }: Block): [string, number][] {
   if (id === "minecraft:piston_head") return [];
@@ -37,7 +52,8 @@ export function requirements({ id, states: s }: Block): [string, number][] {
     result.push(["minecraft:water_bucket", 1]);
   if (
     (id.endsWith("_door") && s.half === "upper") ||
-    (id.endsWith("_bed") && s.part === "head")
+    (id.endsWith("_bed") && s.part === "head") ||
+    upperPlant(id, s)
   )
     return result;
   result.push([
@@ -56,6 +72,8 @@ export const packKey = (b: Block, id: string) =>
   (wallItems.get(b.id) === id ? b.id : id) + "|" + stamp(b);
 
 export function packedItem(b: Block, serialized: unknown) {
+  // Read the legacy mark to preserve v1 JSON validation; current totals and exports ignore it.
+  if (serialized === b.id && upperPlant(b.id, b.states)) return b.id;
   const canonical =
     serialized === b.id ? (wallItems.get(b.id) ?? serialized) : serialized;
   return requirements(b).find(([id]) => id === canonical)?.[0];

@@ -83,3 +83,54 @@ test("updates packing capacity and downloads only missing items for the material
   expect(text).not.toContain("Water Bucket");
   expect(text).not.toContain("Bricks");
 });
+test("charges a tall plant to its lower layer only and ignores obsolete upper packing marks", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await btn("Projekte").click();
+  const id = "minecraft:sunflower";
+  const blocks = ["lower", "upper"].map((half, y) => ({
+    id,
+    x: 0,
+    y,
+    z: 0,
+    states: { half },
+  }));
+  await page.locator("input[type=file]").setInputFiles({
+    name: "Pflanzenprobe.plancraft.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        format: "plancraft",
+        version: 1,
+        name: "Pflanzenprobe",
+        blocks,
+        packed: [[1, id]],
+        built: [],
+      }),
+    ),
+  });
+  await btn("Als neues Projekt importieren").click();
+  await btn("Bauen").click();
+  const packing = page.getByRole("status", { name: "Packbedarf" });
+  if (!(await packing.isVisible())) await btn("Details").click();
+  const check = page.getByRole("checkbox", {
+    name: "Sunflower eingepackt",
+    exact: true,
+  });
+  await expect(check).not.toBeChecked();
+  await expect(packing).toContainText("1 Slot · 1 Shulker Box");
+  await btn("Nächster Layer").click();
+  await expect(check).toHaveCount(0);
+  await expect(packing).toContainText("0 Slots");
+  await btn("Bauwerk").click();
+  await expect(check).not.toBeChecked();
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    btn("Text exportieren").click(),
+  ]);
+  expect(await readFile(await file.path(), "utf8")).toContain(
+    "1 × Sunflower [minecraft:sunflower]",
+  );
+});
