@@ -4,6 +4,9 @@ import { short } from "../core/registry";
 import { grassId, isLog } from "./logFaces";
 import { defaultPixels, tileSize } from "./defaultPixels";
 import {
+  grassOverlay,
+  grassTop,
+  leafIds,
   isTexturedDoor,
   isTexturedTrapdoor,
   type LocalTextures,
@@ -27,6 +30,8 @@ const partialSurfaces = new Map<string, string>(
 );
 
 export function surfaceMaterialId(id: string) {
+  if (id === "minecraft:oak_fence") return "minecraft:oak_planks";
+  if (id === "minecraft:cobblestone_wall") return "minecraft:cobblestone";
   return partialSurfaces.get(id) ?? id;
 }
 
@@ -51,7 +56,69 @@ function atlas(tiles: HTMLCanvasElement[]) {
 }
 function usesCutout(slot: string) {
   const [id, half] = slot.split("|");
-  return isTexturedTrapdoor(id) || (half !== undefined && isTexturedDoor(id));
+  return (
+    isTexturedTrapdoor(id) ||
+    (half !== undefined && isTexturedDoor(id)) ||
+    leafIds.some((leaf) => leaf === id)
+  );
+}
+
+export function materialTextureSlots(slot: string): readonly string[] {
+  if (slot === grassId) return [slot, grassTop, grassOverlay, "minecraft:dirt"];
+  if (isLog(slot)) return [slot, `${slot}|end`];
+  return [slot];
+}
+
+// Vanilla Oak Leaves is near-gray (channel spread up to four in 26.4.1).
+// Preserve visibly pre-tinted resource packs instead of multiplying them again.
+function tintMask(
+  image: HTMLCanvasElement,
+  [red, green, blue]: [number, number, number],
+) {
+  const { width, height } = image;
+  const pixels = image.getContext("2d")!.getImageData(0, 0, width, height);
+  const rgba = pixels.data;
+  for (let i = 0; i < rgba.length; i += 4)
+    if (
+      rgba[i + 3] &&
+      Math.max(rgba[i], rgba[i + 1], rgba[i + 2]) -
+        Math.min(rgba[i], rgba[i + 1], rgba[i + 2]) >
+        4
+    )
+      return image;
+  for (let i = 0; i < rgba.length; i += 4) {
+    rgba[i] *= red / 255;
+    rgba[i + 1] *= green / 255;
+    rgba[i + 2] *= blue / 255;
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  canvas.getContext("2d")!.putImageData(pixels, 0, 0);
+  return canvas;
+}
+
+function grassTiles(textures: LocalTextures) {
+  const overlay = textures.get(grassOverlay);
+  const top = textures.get(grassTop);
+  const tint: [number, number, number] = [145, 189, 89];
+  let base =
+    textures.get(grassId) ?? builtInTile(overlay ? "minecraft:dirt" : grassId);
+  if (overlay) {
+    const side = Math.max(base.width, overlay.width);
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = side;
+    const ctx = canvas.getContext("2d")!;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(base, 0, 0, side, side);
+    ctx.drawImage(tintMask(overlay, tint), 0, 0, side, side);
+    base = canvas;
+  }
+  return [
+    base,
+    top ? tintMask(top, tint) : builtInTile(grassTop),
+    textures.get("minecraft:dirt") ?? builtInTile("minecraft:dirt"),
+  ];
 }
 
 export function blockTexture(slot: string, textures: LocalTextures) {
@@ -62,8 +129,12 @@ export function blockTexture(slot: string, textures: LocalTextures) {
   const image = hasLogFaces
     ? atlas([tile(slot), tile(`${id}|end`)])
     : hasGrassFaces
-      ? atlas([tile(slot), tile(`${id}|top`), tile("minecraft:dirt")])
-      : tile(slot);
+      ? atlas(grassTiles(textures))
+      : slot === "minecraft:oak_leaves" && textures.has(slot)
+        ? tintMask(textures.get(slot)!, [119, 171, 62])
+        : slot === "minecraft:spruce_leaves" && textures.has(slot)
+          ? tintMask(textures.get(slot)!, [97, 153, 97])
+          : tile(slot);
   const map = new T.CanvasTexture(image);
   map.colorSpace = T.SRGBColorSpace;
   map.magFilter = T.NearestFilter;

@@ -71,6 +71,29 @@ test("maps vanilla door halves to independent slots and ignores other variants",
   ).toEqual([0, 1, 2, 3, 4, 5]);
 });
 
+test("reads client JAR grass and roof textures but never classes or block models", async () => {
+  const file = await zip([
+    [assets + "grass_block_side.png", payload],
+    [assets + "grass_block_top.png", payload],
+    [assets + "grass_block_side_overlay.png", payload],
+    [assets + "deepslate_tiles.png", payload],
+    ["assets/minecraft/models/block/stone.json", new Uint8Array(20_000)],
+    ["net/minecraft/client/Main.class", payload],
+  ]);
+  expect([
+    ...(await readPackTextures(new Blob([file]), "client")).keys(),
+  ]).toEqual([
+    "minecraft:grass_block",
+    "minecraft:grass_block|top",
+    "minecraft:grass_block|overlay",
+    "minecraft:deepslate_tiles",
+  ]);
+  const server = await zip([["META-INF/versions/26.4.1/server.jar", payload]]);
+  await expect(readPackTextures(new Blob([server]), "client")).rejects.toThrow(
+    "nicht die Server-JAR",
+  );
+});
+
 test("rejects a pack that contains no supported paths", async () => {
   const pack = await zip([[assets + "unsupported.png", payload]]);
   await expect(readPackTextures(new Blob([pack]))).rejects.toThrow(

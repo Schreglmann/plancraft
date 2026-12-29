@@ -26,6 +26,7 @@ import {
 import {
   blockTexture,
   material,
+  materialTextureSlots,
   layers,
   surfaceMaterialId,
   type Box,
@@ -270,8 +271,9 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
     setTextures(next: LocalTextures) {
       for (const [id, mat] of mats) {
         if (
-          next.get(id) === textures.get(id) &&
-          next.get(`${id}|end`) === textures.get(`${id}|end`)
+          materialTextureSlots(id).every(
+            (slot) => next.get(slot) === textures.get(slot),
+          )
         )
           continue;
         mat.map?.dispose();

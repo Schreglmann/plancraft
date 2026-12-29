@@ -90,6 +90,8 @@ diff -u /abs/plancraft/src/core/wallItems.ts wallItems.ts
 
 ## Browserlokale Texturen
 
+Client-JARs werden über denselben ZIP-Pfad gelesen, aber mit separaten Grenzen (96 MiB/65.536 Einträge) und ausschließlich für erlaubte PNGs; Java-Code, Modelle und Metadaten werden nicht geladen oder ausgeführt. Gras-Seitenmaske, Oberseite und Erde sind separate Abhängigkeiten des Grasmaterials; jedes Update ersetzt dieselbe Atlas-Map. Graue/nahezu graue Gras- und Laubmasken werden mit festen Farben multipliziert, nicht mit Terrain- oder Biomdaten.
+
 Die eingebauten 16×16-Kacheln entstehen deterministisch aus eigenen Pixelmustern (`render/defaultPixels.ts`); es werden keine externen Bilder geladen. Gras verwendet einen Dreifeld-Atlas für Seite, Oberseite und Erde an der Unterseite. Gemeinsame Würfelgeometrien wählen den Ausschnitt per Flächennormale, ohne Picking oder Blockdaten zu verändern. Lokale Overrides behalten ihren Vorrang je Slot.
 
 Oak, Spruce und Dark Oak Doors verwenden in 3D je zwei feste Textur-Slots. Der State `half` wählt das Instanzmaterial (`upper` explizit, sonst `lower`); der ZIP-Leser ordnet die Pfade mit `_top` und `_bottom` zu. Die Teilboxen nutzen projizierte UVs und binären Alpha-Cutout; Picking verwendet weiterhin die Box. Die Slots gehören nicht zum Projektformat, und flache Layer-Zellen behalten die Standarddarstellung.

@@ -6,6 +6,8 @@ import {
 } from "@zip.js/zip.js/lib/zip-core-native.js";
 import {
   decodeTexture,
+  grassOverlay,
+  grassTop,
   textureByteLimit,
   textureSlots,
   type ModelAsset,
@@ -13,6 +15,7 @@ import {
   type TextureAsset,
   type TextureSlot,
 } from "./textures";
+import { grassId } from "./logFaces";
 import {
   modelIds,
   modelByteLimit,
@@ -24,12 +27,23 @@ import {
 configure({ chunkSize: 16 * 1024 });
 const packByteLimit = 32 * 1024 * 1024;
 const entryLimit = 8192;
+const clientByteLimit = 96 * 1024 * 1024;
+const clientEntryLimit = 65536;
+type ArchiveSource = "pack" | "client";
+const grassNames = new Map<TextureSlot, string>([
+  [grassId, "grass_block_side"],
+  [grassTop, "grass_block_top"],
+  [grassOverlay, "grass_block_side_overlay"],
+]);
 const texturePaths = new Map(
   textureSlots.map((slot) => [
-    `assets/minecraft/textures/block/${slot
-      .slice("minecraft:".length)
-      .replace(/\|(?:end|upper)$/, "_top")
-      .replace(/\|lower$/, "_bottom")}.png`,
+    `assets/minecraft/textures/block/${
+      grassNames.get(slot) ??
+      slot
+        .slice("minecraft:".length)
+        .replace(/\|(?:end|upper)$/, "_top")
+        .replace(/\|lower$/, "_bottom")
+    }.png`,
     slot,
   ]),
 );
@@ -40,9 +54,18 @@ const modelPaths = new Map(
   ]),
 );
 
-async function readEntries(file: Blob, includeModels: boolean) {
-  if (file.size > packByteLimit)
-    throw Error("Resource Pack darf höchstens 32 MiB groß sein.");
+async function readEntries(
+  file: Blob,
+  includeModels: boolean,
+  source: ArchiveSource,
+) {
+  const client = source === "client";
+  if (file.size > (client ? clientByteLimit : packByteLimit))
+    throw Error(
+      client
+        ? "Client-JAR darf höchstens 96 MiB groß sein."
+        : "Resource Pack darf höchstens 32 MiB groß sein.",
+    );
   const zip = new ZipReader(new BlobReader(file), {
     strictness: "strict",
     useWebWorkers: false,
@@ -55,8 +78,12 @@ async function readEntries(file: Blob, includeModels: boolean) {
   try {
     const matches = new Map<string, FileEntry>();
     for await (const entry of zip.getEntriesGenerator()) {
-      if (++count > entryLimit)
-        throw Error("Resource Pack enthält mehr als 8192 Einträge.");
+      if (++count > (client ? clientEntryLimit : entryLimit))
+        throw Error(
+          client
+            ? "Client-JAR enthält mehr als 65536 Einträge."
+            : "Resource Pack enthält mehr als 8192 Einträge.",
+        );
       const path = entry.filename;
       if (
         entry.directory ||
@@ -71,7 +98,9 @@ async function readEntries(file: Blob, includeModels: boolean) {
     }
     if (!matches.size)
       throw Error(
-        "Resource Pack enthält keine passenden Blocktexturen oder Modelle.",
+        client
+          ? "Keine passenden Blocktexturen. Wähle die Minecraft-Java-Client-JAR, nicht die Server-JAR."
+          : "Resource Pack enthält keine passenden Blocktexturen oder Modelle.",
       );
     for (const [path, entry] of matches) {
       const model = modelPaths.get(path);
@@ -122,12 +151,18 @@ async function readEntries(file: Blob, includeModels: boolean) {
   return { textures, models };
 }
 
-export async function readPackTextures(file: Blob) {
-  return (await readEntries(file, false)).textures;
+export async function readPackTextures(
+  file: Blob,
+  source: ArchiveSource = "pack",
+) {
+  return (await readEntries(file, false, source)).textures;
 }
 
-export async function previewTexturePack(file: Blob): Promise<PackBatch> {
-  const entries = await readEntries(file, true);
+export async function previewTexturePack(
+  file: Blob,
+  source: ArchiveSource = "pack",
+): Promise<PackBatch> {
+  const entries = await readEntries(file, source === "pack", source);
   const textures = new Map<TextureSlot, TextureAsset>();
   const models = new Map<ModelId, ModelAsset>();
   for (const [slot, bytes] of entries.textures)

@@ -5,7 +5,14 @@ import {
   type LocalModels,
   type ModelId,
 } from "./localModels";
-import { logIds, type LogId } from "./logFaces";
+import { grassId, logIds, type LogId } from "./logFaces";
+
+export const leafIds = [
+  "minecraft:oak_leaves",
+  "minecraft:spruce_leaves",
+] as const;
+export const grassTop = `${grassId}|top` as const;
+export const grassOverlay = `${grassId}|overlay` as const;
 
 const trapdoorTextures = [
   "minecraft:dark_oak_trapdoor",
@@ -32,23 +39,36 @@ export const doorTextureSlot = (
 ): DoorSlot => `${id}|${half === "upper" ? "upper" : "lower"}`;
 
 const singleSlots = [
+  "minecraft:andesite",
   "minecraft:bricks",
   "minecraft:cobblestone",
   "minecraft:dark_oak_planks",
+  "minecraft:deepslate_tiles",
+  "minecraft:dirt",
+  "minecraft:glass",
+  grassId,
   "minecraft:oak_planks",
   "minecraft:spruce_planks",
   "minecraft:stone",
   "minecraft:stone_bricks",
   "minecraft:white_terracotta",
+  "minecraft:yellow_stained_glass",
+  ...leafIds,
   ...logIds,
   ...trapdoorTextures,
 ] as const;
 export const textureBlocks = [...singleSlots, ...doorIds] as const;
 export type TextureBlock = (typeof textureBlocks)[number];
 export type TextureSlot =
-  (typeof singleSlots)[number] | `${LogId}|end` | DoorSlot;
+  | (typeof singleSlots)[number]
+  | `${LogId}|end`
+  | DoorSlot
+  | typeof grassTop
+  | typeof grassOverlay;
 export const textureSlots: readonly TextureSlot[] = [
   ...singleSlots,
+  grassTop,
+  grassOverlay,
   ...logIds.map((id) => `${id}|end` as const),
   ...doorIds.flatMap((id) =>
     doorHalves.map((half) => doorTextureSlot(id, half)),

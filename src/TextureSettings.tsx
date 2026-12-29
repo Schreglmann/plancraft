@@ -8,6 +8,8 @@ import {
   storePackBatch,
   removeModel,
   textureBlocks,
+  grassOverlay,
+  grassTop,
   doorTextureSlot,
   isTexturedDoor,
   type LocalTextures,
@@ -15,6 +17,7 @@ import {
   type PackBatch,
   type TextureSlot,
 } from "./render/textures";
+import { grassId } from "./render/logFaces";
 
 export function TextureSettings({
   textures,
@@ -35,11 +38,18 @@ export function TextureSettings({
   const [block, setBlock] = useState<TextureBlock>(textureBlocks[0]);
   const [face, setFace] = useState<"side" | "end">("side");
   const [half, setHalf] = useState<"lower" | "upper">("lower");
+  const [grassFace, setGrassFace] = useState<"side" | "top" | "overlay">(
+    "side",
+  );
   const slot = isTexturedDoor(block)
     ? doorTextureSlot(block, half)
     : isLog(block) && face === "end"
       ? (`${block}|end` as const)
-      : block;
+      : block === grassId && grassFace !== "side"
+        ? grassFace === "top"
+          ? grassTop
+          : grassOverlay
+        : block;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [batch, setBatch] = useState<PackBatch>();
@@ -64,19 +74,21 @@ export function TextureSettings({
       setBusy(false);
     }
   }
-  async function loadPack(file: File) {
+  async function loadPack(file: File, source: "pack" | "client" = "pack") {
     setBusy(true);
     setError("");
     setBatch(undefined);
     setPackStatus("");
     try {
       const { previewTexturePack } = await import("./render/resourcePack");
-      setBatch(await previewTexturePack(file));
+      setBatch(await previewTexturePack(file, source));
     } catch (e) {
       setError(
-        e instanceof Error && /Resource Pack|PNG/.test(e.message)
+        e instanceof Error && /Resource Pack|Client-JAR|PNG/.test(e.message)
           ? e.message
-          : "ZIP konnte nicht gelesen werden.",
+          : source === "client"
+            ? "Client-JAR konnte nicht gelesen werden."
+            : "ZIP konnte nicht gelesen werden.",
       );
     } finally {
       setBusy(false);
@@ -89,7 +101,7 @@ export function TextureSettings({
     try {
       apply(await storePackBatch(batch));
       setBatch(undefined);
-      setPackStatus("Resource Pack lokal übernommen.");
+      setPackStatus("Ausgewählte Dateien lokal übernommen.");
     } catch {
       setError("Resource Pack konnte nicht gespeichert werden.");
     } finally {
@@ -151,6 +163,7 @@ export function TextureSettings({
             setBlock(event.target.value as TextureBlock);
             setFace("side");
             setHalf("lower");
+            setGrassFace("side");
           }}
         >
           {textureBlocks.map((id) => (
@@ -189,6 +202,26 @@ export function TextureSettings({
           >
             <option value="lower">Untere Hälfte</option>
             <option value="upper">Obere Hälfte</option>
+          </select>
+        </label>
+      )}
+      {block === grassId && (
+        <label>
+          Grasfläche
+          <select
+            value={grassFace}
+            disabled={busy}
+            onChange={(event) => {
+              setError("");
+              const value = event.target.value;
+              setGrassFace(
+                value === "top" || value === "overlay" ? value : "side",
+              );
+            }}
+          >
+            <option value="side">Seite</option>
+            <option value="top">Oberseite</option>
+            <option value="overlay">Graskante an der Seite</option>
           </select>
         </label>
       )}
@@ -233,6 +266,19 @@ export function TextureSettings({
             const file = event.target.files?.[0];
             event.target.value = "";
             if (file) void loadPack(file);
+          }}
+        />
+      </label>
+      <label>
+        Minecraft Java (Client-JAR)
+        <input
+          type="file"
+          accept=".jar,application/java-archive,application/zip"
+          disabled={busy}
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) void loadPack(file, "client");
           }}
         />
       </label>

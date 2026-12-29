@@ -88,3 +88,4 @@
 - Oak, Spruce und Dark Oak Doors unterstützen getrennte lokale Texturen und transparente Ausschnitte je Türhälfte in 3D.
 - Zweifingerdrehung in freien Kameras; die Kopfzeile bleibt beim Scrollen interner Listen sichtbar.
 - Eigene 16×16-Standardtexturen mit materialtypischen Mustern, separaten Grasblockflächen und Stammquerschnitten. Lokale Overrides bleiben unverändert.
+- Originale Blocktexturen aus der lokalen Minecraft-Java-Client-JAR importieren, ohne Hochladen, inklusive Grasflächen und Laubfärbung.
