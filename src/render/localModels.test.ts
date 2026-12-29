@@ -20,8 +20,30 @@ test("converts bounded same-material elements from voxel coordinates to instance
   ]);
 });
 
+test.each(["block/cube_all", "minecraft:block/cube_all"])(
+  "renders the vanilla shorthand %s without loading a parent file",
+  (parent) => {
+    expect(
+      parseLocalModel(
+        "minecraft:stone",
+        bytes({ parent, textures: model.textures }),
+      ),
+    ).toEqual([[1, 1, 1, 0, 0, 0]]);
+  },
+);
+
 test.each([
   { ...model, parent: "minecraft:block/cube_all" },
+  { parent: "custom:block/cube_all", textures: model.textures },
+  {
+    parent: "minecraft:block/cube_all",
+    textures: { all: "https://example.invalid/stone.png" },
+  },
+  {
+    parent: "minecraft:block/cube_all",
+    textures: { all: "block/cobblestone" },
+  },
+  { parent: "minecraft:block/cube_all", textures: { all: "#other" } },
   { ...model, textures: { all: "https://example.invalid/texture.png" } },
   { ...model, elements: [{ ...model.elements[0], from: [-1, 0, 0] }] },
   { ...model, elements: [{ ...model.elements[0], to: [16, 0, 16] }] },

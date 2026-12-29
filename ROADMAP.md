@@ -19,6 +19,8 @@ Später: MCP, weitere Dateiformate und nach separater Zugriffsprüfung ausschlie
 
 ## Abgleich vor 1.0
 
+Ergänzung zum Auftrag: Blöcke sollen Minecraft Java Edition 26.4.1 möglichst nahekommen. Vorrang haben passende Blockmodelle, sichtbare Block States, UVs und je Fläche passende lokale Texturen. Keine Vanilla-Assets im Repository oder im Docker-Image ausliefern; rechtmäßig vorhandene Assets lokal importieren und verbleibende Näherungen klar kennzeichnen.
+
 Die Versionsnummern oben sind Arbeitsbereiche, keine Freigaben. Prüfergebnisse stehen in [PROGRESS](PROGRESS.md). Priorität nach dem Build Guide:
 
 | Auftrag | Nutzbar | Ausstehender Nachweis oder Ausbau |

@@ -465,7 +465,7 @@ test("previews a local block model, keeps its picked ID, and restores the standa
     new Uint8ArrayReader(
       new TextEncoder().encode(
         JSON.stringify({
-          parent: "minecraft:block/cube_all",
+          parent: "minecraft:block/custom_cube",
           textures: { all: "minecraft:block/cobblestone" },
         }),
       ),

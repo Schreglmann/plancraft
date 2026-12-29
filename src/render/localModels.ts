@@ -26,7 +26,7 @@ function coordinate(value: unknown): value is [number, number, number] {
   );
 }
 
-// Standalone cuboid models only. No parent, indirect asset lookup, or blockstate evaluation.
+// Inline cuboids and one built-in vanilla template. Never resolve a parent file.
 export function parseLocalModel(
   id: ModelId,
   bytes: ArrayBuffer,
@@ -39,13 +39,19 @@ export function parseLocalModel(
     return;
   }
   if (
-    !fields(value, ["textures", "elements"]) ||
-    !fields(value.textures, ["all"])
+    !fields(value, ["textures", "parent"]) &&
+    !fields(value, ["textures", "elements"])
   )
     return;
+  if (!fields(value.textures, ["all"])) return;
   const path = `block/${id.slice("minecraft:".length)}`;
   if (value.textures.all !== path && value.textures.all !== `minecraft:${path}`)
     return;
+  if (Object.hasOwn(value, "parent"))
+    return value.parent === "block/cube_all" ||
+      value.parent === "minecraft:block/cube_all"
+      ? [[1, 1, 1, 0, 0, 0]]
+      : undefined;
   if (
     !Array.isArray(value.elements) ||
     !value.elements.length ||

@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import { test as it, expect } from "@playwright/test";
 import { Uint8ArrayReader, Uint8ArrayWriter, ZipWriter } from "@zip.js/zip.js";
 import { randomBytes } from "node:crypto";
@@ -98,7 +97,12 @@ it("opens the resource-pack importer for the first time offline under the produc
     await zip.add(
       model,
       new Uint8ArrayReader(
-        new Uint8Array(await readFile(`examples/resource-pack/${model}`)),
+        new TextEncoder().encode(
+          JSON.stringify({
+            parent: "minecraft:block/cube_all",
+            textures: { all: "minecraft:block/stone" },
+          }),
+        ),
       ),
     );
     await page.getByLabel("Kamerawinkel").selectOption("textures");
