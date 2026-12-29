@@ -58,3 +58,4 @@
 - Manueller Geräteabgleich im Projektdialog: unabhängige lokale Kopien und Konfliktanzeige mit aktualisierter Serverliste.
 - Node-24-Mehrstufenimage und Compose-Konfiguration mit lokalem Port, Read-only-Root, separater Schlüsseldatei und Datenvolume.
 - Dichte 3D-Modelle überspringen verdeckte Zellen. Die 2D-Auswahl trifft jetzt auch Rasterlinien. Lasttest mit 50.000 Platzierungen.
+- Playwright-Konfiguration: WebKit optional statt Chromium für Entwicklungs- und Produktionstests.

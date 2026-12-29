@@ -13,6 +13,8 @@ npx playwright install chromium --only-shell
 
 `npm run dev` starten, lokale Vite-Adresse im Browser mit WebGL 2 öffnen. `npm test` für Kern, `npm run build` für Typprüfung + Produktion, `npm run e2e` für Chromium (Port 5182 frei halten). Bei schreibgeschütztem Browser-Verzeichnis vor Installation **und** Tests `export PLAYWRIGHT_BROWSERS_PATH=0` setzen. Screenshots unter `artifacts/`.
 
+Für WebKit auf einem Testsystem mit passenden Systembibliotheken zusätzlich `npx playwright install webkit`, danach `PLANCRAFT_WEBKIT=1 npm run e2e` bzw. `PLANCRAFT_WEBKIT=1 npm run test:offline`. Beide Suiten laufen standardmäßig unter Chromium. Optionales `PLANCRAFT_WEBKIT_BIN` nur für einen vertrauenswürdigen, kompatiblen Playwright-WebKit-Build mit bereits vorbereiteter Umgebung. Tests der Engines nacheinander ausführen (gleiche Ports und Screenshotnamen). Linux-WebKit testet **nicht** das Verhalten von Safari, Home-Bildschirm oder iOS auf echten Geräten.
+
 ## Waldhütte
 
 Ziehen dreht, Rechtsziehen verschiebt; Mausrad oder zwei Finger zoomen. Mit „Oben“ von oben schauen, „3D“ setzt die schräge Kamera zurück. Gesamt / Bis Layer / Einzeln und Schieber, Pfeilbuttons oder ↑/↓ steuern die Schnitte ohne Kamerasprung. Beispielursprung (0, 64, 0), keine echten Weltdaten. Details zeigt **Platzierungen**, nicht den Einkauf. Modelle und Texturen sind eigene Annäherungen, keine Vanilla-Assets.
