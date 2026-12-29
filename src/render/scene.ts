@@ -145,6 +145,33 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   outline.visible = false;
   outline.renderOrder = 10;
   world.add(outline);
+  // A fixed two-point overlay, deliberately outside the block picking index.
+  const measureGeometry = new T.BufferGeometry();
+  const measurePositions = new T.Float32BufferAttribute(new Float32Array(6), 3);
+  measureGeometry.setAttribute("position", measurePositions);
+  const line = new T.Line(
+    measureGeometry,
+    new T.LineBasicMaterial({
+      color: 0xffcb70,
+      depthTest: false,
+      depthWrite: false,
+    }),
+  );
+  const ends = new T.Points(
+    measureGeometry,
+    new T.PointsMaterial({
+      color: 0xffcb70,
+      size: 8,
+      sizeAttenuation: false,
+      depthTest: false,
+      depthWrite: false,
+    }),
+  );
+  line.visible = ends.visible = false;
+  line.frustumCulled = ends.frustumCulled = false;
+  line.renderOrder = 11;
+  ends.renderOrder = 12;
+  world.add(line, ends);
   const surface = new T.Group();
   world.add(surface);
   const rock = new T.MeshLambertMaterial({
@@ -225,6 +252,16 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
       rock.opacity = land.opacity;
       rock.depthWrite = land.opacity === 1;
       el.dataset.terrain = String(land.visible ? land.tiles.length : 0);
+      draw();
+    },
+    measure(a?: Point, b?: Point) {
+      const p = a ?? b;
+      ends.visible = !!p;
+      line.visible = !!(a && b);
+      if (p) measurePositions.setXYZ(0, p.x, p.y, p.z);
+      if (a && b) measurePositions.setXYZ(1, b.x, b.y, b.z);
+      measurePositions.needsUpdate = true;
+      measureGeometry.setDrawRange(0, a && b ? 2 : p ? 1 : 0);
       draw();
     },
     select(b?: Block) {
@@ -396,6 +433,9 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
       geometry.dispose();
       grid.dispose();
       ghostMats.forEach((m) => m.dispose());
+      measureGeometry.dispose();
+      ends.material.dispose();
+      line.material.dispose();
       outline.geometry.dispose();
       outline.material.dispose();
       for (const m of mats.values()) {

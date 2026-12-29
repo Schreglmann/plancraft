@@ -27,6 +27,8 @@ Nach Verschieben oder Kopieren außerhalb des Bildes **Einpassen** wählen. Das 
 
 ## Editor
 
+**Messen:** Lineal wählen, dann zwei Blockmittelpunkte anklicken oder antippen. Die gelbe Strecke zeigt die Luftlinie; ΔX/ΔY/ΔZ sind vorzeichenbehaftet. „Oben“ + „Einzeln“ misst auf dem exakten Raster des aktiven Layers, auch auf leeren Zellen. Beim Layerwechsel oder Schnitt bleibt die Messung erhalten; ausgeblendete Messpunkte werden im Ergebnis gekennzeichnet. Ein dritter Punkt beginnt eine neue Messung. Kreuz oder Esc setzt sie zurück. Messungen verändern weder Bauwerk noch Verlauf und werden nicht gespeichert.
+
 **Zeichnen:** In „Editor“ den Block in der Palette oder per Pipette wählen. „Bereich bearbeiten“ öffnen und die Aktion unter „Mit aktuellem Block zeichnen“ wählen. Lokale XYZ-Werte einschließlich beider Enden eingeben. Die Vorschau zählt neue Platzierungen, nicht Inventory-Items. „Anwenden“ übernimmt die ganze Form als einen rückgängig machbaren Schritt. Bei einer einzigen belegten Zielzelle bleibt der Plan unverändert. Gruppenfilter gelten nicht für neue Blocks.
 
 - **Linie:** Auch diagonal und abwärts. Ein Block je Schritt entlang der längsten Achse, nicht zwingend über Flächen verbunden.
@@ -37,7 +39,7 @@ Nach Verschieben oder Kopieren außerhalb des Bildes **Einpassen** wählen. Das 
 
 **Material ersetzen:** „Bereich bearbeiten“ → „Gesamter Plan“ oder kleinere Ecken und ggf. Gruppe festlegen → Aktion „Material ersetzen“. Ausgangsblock und Ziel wählen, Trefferzahl prüfen, anwenden. Alle Treffer lassen sich mit einem Schritt rückgängig machen. Gewechselt werden nur unterstützte IDs derselben Familie (einfache Blöcke ohne States, Stairs, Slabs, Logs oder Leaves). Positionen, Gruppen und States bleiben erhalten. Die Ersatzblöcke übernehmen keine Bau- oder Einkaufsmarken des alten Typs. Keine Änderung der Welt.
 
-„Editor“ einschalten. Pfeil: Block antippen für lokale XYZ und States, Pipette übernimmt den Block inkl. States. Über den Würfel die Palette durchsuchen. Plus platziert auf einer freien Nachbarposition der angetippten Fläche. Ein leerer Rasterpunkt nutzt bei Gesamt die unterste, sonst die aktuelle Ebene. Radierer entfernt eine Platzierung. Ziehen bewegt die Kamera. Undo/Redo über Buttons oder ⌘/Strg+Z bzw. +Shift+Z. Keine automatische Survival-Physik, Partnerhälften oder State-Berechnung.
+„Editor“ einschalten. Pfeil: Block antippen für lokale XYZ und States, Pipette übernimmt den Block inkl. States. Über den Würfel die Palette durchsuchen. Plus platziert auf einer freien Nachbarposition der angetippten Fläche. In „Oben“ + „Einzeln“ gilt stattdessen die exakt getroffene Rasterzelle. Ein leerer Rasterpunkt nutzt bei Gesamt die unterste, sonst die aktuelle Ebene. Radierer entfernt eine Platzierung. Ziehen bewegt die Kamera. Undo/Redo über Buttons oder ⌘/Strg+Z bzw. +Shift+Z. Keine automatische Survival-Physik, Partnerhälften oder State-Berechnung.
 
 Ein Entwurf wird im aktuellen Browser und Origin in IndexedDB gespeichert. Vor Schließen „Gespeichert“ abwarten. Bei Konflikt bleibt der andere Tab geschützt, eigene ungespeicherte Änderungen gehen beim Neuladen verloren. Kein Cloud-Backup. Undo-Historie nur während der Sitzung.
 

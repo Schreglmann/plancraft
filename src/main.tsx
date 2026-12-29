@@ -36,9 +36,12 @@ import {
   Pipette,
   SwatchBook,
   SquarePlus,
+  Ruler,
 } from "lucide-react";
 import { load, useSave, type Draft } from "./storage";
-import { bounds, visible, type Mode } from "./core/plan";
+import { bounds, visible, type Mode, type Point } from "./core/plan";
+import { withinInteger } from "./core/limits";
+import { Measurement } from "./Measurement";
 import { Selection } from "./Selection";
 import { BoxSelect } from "lucide-react";
 import { batch, edit, start, undo, redo } from "./core/edit";
@@ -173,7 +176,10 @@ function App({ initial }: { initial: Draft }) {
   const [range, setRange] = useState(false);
   const [editor, setEditor] = useState(false),
     [palette, setPalette] = useState(false),
-    [tool, setTool] = useState<"select" | "place" | "remove">("select"),
+    [tool, setTool] = useState<"select" | "place" | "remove" | "measure">(
+      "select",
+    ),
+    [points, setPoints] = useState<[Point?, Point?]>([]),
     [selected, setSelected] = useState(""),
     [brush, setBrush] = useState<Pick<Block, "id" | "states">>({
       id: "minecraft:oak_planks",
@@ -202,7 +208,19 @@ function App({ initial }: { initial: Draft }) {
       ),
     [blocks, y, mode, cut, axis, limit, guide, hide, done],
   );
-  const flat = guide && top && mode === "single";
+  const flat = (guide || editor) && top && mode === "single";
+  const measuring = editor && tool === "measure";
+  const pointVisible = (p?: Point) =>
+    !!p &&
+    (!cut || p[axis] <= limit) &&
+    (mode === "all" || (mode === "single" ? p.y === y : p.y <= y));
+  const [a, b] = points;
+  const visibleA = measuring && pointVisible(a);
+  const visibleB = measuring && pointVisible(b);
+  const hasHiddenPoint = (!!a && !visibleA) || (!!b && !visibleB);
+  useEffect(() => {
+    api.current?.measure(visibleA ? a : undefined, visibleB ? b : undefined);
+  }, [a, b, visibleA, visibleB]);
   const counts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const b of shown) counts.set(b.id, (counts.get(b.id) ?? 0) + 1);
@@ -221,6 +239,14 @@ function App({ initial }: { initial: Draft }) {
     setSelected("");
     if (!hit) return;
     const { b, target } = hit;
+    if (measuring) {
+      const { x, y, z } = b ?? target;
+      if (kept({ x, y, z }) && [x, y, z].every((n) => withinInteger(n))) {
+        const p = { x, y, z };
+        setPoints(([a, end]) => (a && !end ? [a, p] : [p]));
+      }
+      return;
+    }
     if (!editor || tool === "select") {
       if (b) setSelected(posKey(b));
       return;
@@ -284,6 +310,7 @@ function App({ initial }: { initial: Draft }) {
     function key(e: KeyboardEvent) {
       if (library || worldOpen || spaces || range || positions) return;
       if (e.key === "Escape") {
+        setPoints([]);
         setPalette(false);
         setSelected("");
         setNotice("");
@@ -541,6 +568,19 @@ function App({ initial }: { initial: Draft }) {
                 <Eraser />
               </Tool>
               <Tool
+                name="Messen"
+                active={measuring}
+                action={() => {
+                  setTool(measuring ? "select" : "measure");
+                  setPoints([]);
+                  setSelected("");
+                  setNotice("");
+                  setPalette(false);
+                }}
+              >
+                <Ruler />
+              </Tool>
+              <Tool
                 name="Blockpalette"
                 active={palette}
                 action={() => {
@@ -577,63 +617,80 @@ function App({ initial }: { initial: Draft }) {
               </Tool>
             </div>
           )}
-          {(notice || selection) && (
-            <div className="selection panel" data-testid="selection">
-              {notice ||
-                (selection && (
-                  <>
-                    <Cube id={selection.id} />
-                    <div>
-                      {selection.group && (
-                        <small>Gruppe: {selection.group}</small>
-                      )}
-                      <b>{label(selection.id)}</b> · {selection.x} /{" "}
-                      {selection.y} / {selection.z}
-                      {guide && (
-                        <small>
-                          Planwelt: {origin.x + selection.x} /{" "}
-                          {origin.y + selection.y} / {origin.z + selection.z}
-                        </small>
-                      )}
-                      <small>
-                        {Object.entries(selection.states)
-                          .map(([k, v]) => `${k}=${v}`)
-                          .join(" · ")}
-                      </small>
-                    </div>
-                    {guide && (
-                      <Tool
-                        name={
-                          built(selection)
-                            ? "Markierung entfernen"
-                            : "Als gebaut markieren"
-                        }
-                        active={built(selection)}
-                        action={() => setDone(toggle(done, [selection]))}
-                      >
-                        <Check />
-                      </Tool>
-                    )}
-                    {editor && (
-                      <Tool
-                        name="Block übernehmen"
-                        action={() => choose(selection)}
-                      >
-                        <Pipette />
-                      </Tool>
-                    )}
-                  </>
-                ))}
-              <Tool
-                name="Auswahl aufheben"
-                action={() => {
-                  setSelected("");
-                  setNotice("");
-                }}
-              >
-                <X />
-              </Tool>
+          {measuring ? (
+            <div className="selection panel measurement">
+              <div role="status" aria-label="Messung">
+                <Measurement
+                  a={points[0]}
+                  b={points[1]}
+                  hasHiddenPoint={hasHiddenPoint}
+                />
+              </div>
+              {points[0] && (
+                <Tool name="Messung zurücksetzen" action={() => setPoints([])}>
+                  <X />
+                </Tool>
+              )}
             </div>
+          ) : (
+            (notice || selection) && (
+              <div className="selection panel" data-testid="selection">
+                {notice ||
+                  (selection && (
+                    <>
+                      <Cube id={selection.id} />
+                      <div>
+                        {selection.group && (
+                          <small>Gruppe: {selection.group}</small>
+                        )}
+                        <b>{label(selection.id)}</b> · {selection.x} /{" "}
+                        {selection.y} / {selection.z}
+                        {guide && (
+                          <small>
+                            Planwelt: {origin.x + selection.x} /{" "}
+                            {origin.y + selection.y} / {origin.z + selection.z}
+                          </small>
+                        )}
+                        <small>
+                          {Object.entries(selection.states)
+                            .map(([k, v]) => `${k}=${v}`)
+                            .join(" · ")}
+                        </small>
+                      </div>
+                      {guide && (
+                        <Tool
+                          name={
+                            built(selection)
+                              ? "Markierung entfernen"
+                              : "Als gebaut markieren"
+                          }
+                          active={built(selection)}
+                          action={() => setDone(toggle(done, [selection]))}
+                        >
+                          <Check />
+                        </Tool>
+                      )}
+                      {editor && (
+                        <Tool
+                          name="Block übernehmen"
+                          action={() => choose(selection)}
+                        >
+                          <Pipette />
+                        </Tool>
+                      )}
+                    </>
+                  ))}
+                <Tool
+                  name="Auswahl aufheben"
+                  action={() => {
+                    setSelected("");
+                    setNotice("");
+                  }}
+                >
+                  <X />
+                </Tool>
+              </div>
+            )
           )}
           <div className="views panel">
             <label className="camera-pick" title={views[angle][1]}>
