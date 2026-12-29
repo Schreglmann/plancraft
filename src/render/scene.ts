@@ -12,7 +12,14 @@ import { stamp, matches } from "../core/materials";
 import { exposed } from "./surface";
 import type { LocalTextures } from "./textures";
 import { logAxis, logGeometry, type LogAxis } from "./logFaces";
-import { blockTexture, material, layers, surfaceMaterialId } from "./models";
+import {
+  blockTexture,
+  material,
+  layers,
+  surfaceMaterialId,
+  type Box,
+} from "./models";
+import { partialBoxGeometry } from "./partialUv";
 export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   let scale = 1,
     current: View = "free";
@@ -43,6 +50,23 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   const geometry = new T.BoxGeometry(),
     mats = new Map<string, T.MeshLambertMaterial>();
   const logGeometries = new Map<LogAxis, T.BoxGeometry>();
+  const partialGeometries = new Map<string, T.BoxGeometry>();
+  function boxGeometry(
+    axis: LogAxis | undefined,
+    variant: string | undefined,
+    box: Box,
+  ) {
+    if (axis) {
+      if (!logGeometries.has(axis)) logGeometries.set(axis, logGeometry(axis));
+      return logGeometries.get(axis)!;
+    }
+    if (variant) {
+      if (!partialGeometries.has(variant))
+        partialGeometries.set(variant, partialBoxGeometry(box));
+      return partialGeometries.get(variant)!;
+    }
+    return geometry;
+  }
   let raster: Plan | undefined;
   let textures: LocalTextures = new Map();
   const meshes = new Map<T.InstancedMesh, Block[]>();
@@ -441,36 +465,51 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
       }
       const groups = new Map<
         string,
-        { id: string; axis?: LogAxis; items: { b: Block; m: T.Matrix4 }[] }
+        {
+          surfaceId: string;
+          geo: T.BoxGeometry;
+          items: { b: Block; m: T.Matrix4 }[];
+        }
       >();
       const surfaceBlocks =
         flat || blocks.length < 1024 ? blocks : exposed(blocks);
       for (const b of surfaceBlocks) {
         for (const { id, boxes } of layers(b, plan, flat)) {
           const axis = logAxis(id, b.states.axis);
-          const groupKey = axis ? `${id}|${axis}` : id;
-          let group = groups.get(groupKey);
-          if (!group) {
-            group = { id, axis, items: [] };
-            groups.set(groupKey, group);
-          }
-          for (const [w, h, d, x, y, z] of boxes)
+          const surfaceId = surfaceMaterialId(id);
+          for (const box of boxes) {
+            const [w, h, d, x, y, z] = box;
+            const partial =
+              !flat && surfaceId !== id && (w < 1 || h < 1 || d < 1);
+            const variant = partial ? box.join(",") : undefined;
+            const groupKey = axis
+              ? `${id}|${axis}`
+              : variant
+                ? `${id}|${variant}`
+                : id;
+            let group = groups.get(groupKey);
+            if (!group) {
+              group = {
+                surfaceId,
+                geo: boxGeometry(axis, variant, box),
+                items: [],
+              };
+              groups.set(groupKey, group);
+            }
             group.items.push({
               b,
               m: new T.Matrix4()
                 .makeScale(w, h, d)
                 .setPosition(b.x + x, b.y + y, b.z + z),
             });
+          }
         }
       }
-      for (const { id, axis, items } of groups.values()) {
-        const surfaceId = surfaceMaterialId(id);
+      for (const { surfaceId, geo, items } of groups.values()) {
         if (!mats.has(surfaceId))
           mats.set(surfaceId, material(surfaceId, textures));
-        if (axis && !logGeometries.has(axis))
-          logGeometries.set(axis, logGeometry(axis));
         const mesh = new T.InstancedMesh(
-          axis ? logGeometries.get(axis)! : geometry,
+          geo,
           mats.get(surfaceId),
           items.length,
         );
@@ -503,6 +542,7 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
       clear();
       geometry.dispose();
       logGeometries.forEach((geo) => geo.dispose());
+      partialGeometries.forEach((geo) => geo.dispose());
       grid.dispose();
       ghostMats.forEach((m) => m.dispose());
       measureGeometry.dispose();

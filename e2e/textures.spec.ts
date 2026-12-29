@@ -308,3 +308,103 @@ test("updates slab and stair surfaces through their source textures without chan
   );
   expect(exported.blocks).toEqual(blocks);
 });
+
+test("samples the correct half of a full-block texture on slab side faces", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 900, height: 700 });
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Projekte").click();
+  await page.locator("input[type=file]").setInputFiles({
+    name: "UV.plancraft.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        version: 1,
+        format: "plancraft",
+        name: "UV",
+        built: [],
+        blocks: [
+          {
+            id: "minecraft:oak_slab",
+            x: -1,
+            y: 0,
+            z: 0,
+            states: { type: "bottom" },
+          },
+          {
+            id: "minecraft:oak_slab",
+            x: 1,
+            y: 0,
+            z: 0,
+            states: { type: "top" },
+          },
+        ],
+      }),
+    ),
+  });
+  await button("Als neues Projekt importieren").click();
+  const image = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 16;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#ff0000";
+    ctx.fillRect(0, 0, 16, 8);
+    ctx.fillStyle = "#00ff00";
+    ctx.fillRect(0, 8, 16, 8);
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  const camera = page.getByLabel("Kamerawinkel");
+  await camera.selectOption("textures");
+  const dialog = page.getByRole("dialog", { name: "Lokale Blocktexturen" });
+  await dialog.getByLabel("Block").selectOption("minecraft:oak_planks");
+  await dialog
+    .getByLabel("PNG-Datei")
+    .setInputFiles({
+      name: "half.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(image, "base64"),
+    });
+  await expect(dialog.getByRole("status")).toHaveText("Lokale PNG aktiv");
+  await dialog.getByRole("button", { name: "Schließen", exact: true }).click();
+  await camera.selectOption("south");
+  const scene = page.locator("canvas[aria-label='3D-Bauplan']");
+  const screenshot = await scene.screenshot({ animations: "disabled" });
+  const halves = await page.evaluate(async (data) => {
+    const img = new Image();
+    img.src = "data:image/png;base64," + data;
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(img, 0, 0);
+    const { width, height } = canvas;
+    const stats = [
+      { red: 0, green: 0 },
+      { red: 0, green: 0 },
+    ];
+    const pixels = ctx.getImageData(0, 0, width, height).data;
+    for (let y = Math.round(height * 0.25); y < height * 0.75; y++) {
+      for (let x = Math.round(width * 0.15); x < width * 0.85; x++) {
+        const i = (y * width + x) * 4;
+        const part = stats[x < width / 2 ? 0 : 1];
+        if (pixels[i] > 100 && pixels[i + 1] < 25 && pixels[i + 2] < 25)
+          part.red++;
+        if (pixels[i + 1] > 100 && pixels[i] < 25 && pixels[i + 2] < 25)
+          part.green++;
+      }
+    }
+    return stats;
+  }, screenshot.toString("base64"));
+  expect(halves[0].green).toBeGreaterThan(50);
+  expect(halves[0].red).toBeLessThan(5);
+  expect(halves[1].red).toBeGreaterThan(50);
+  expect(halves[1].green).toBeLessThan(5);
+  await page.screenshot({
+    path: "artifacts/Plancraft-UV-Test.png",
+    animations: "disabled",
+  });
+});
