@@ -16,7 +16,13 @@ import {
   isTexturedTrapdoor,
   type LocalTextures,
 } from "./textures";
-import { logAxis, logGeometry, type LogAxis } from "./logFaces";
+import {
+  grassGeometry,
+  grassId,
+  logAxis,
+  logGeometry,
+  type LogAxis,
+} from "./logFaces";
 import {
   blockTexture,
   material,
@@ -58,6 +64,7 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   const proposal = new T.Group();
   world.add(proposal);
   const geometry = new T.BoxGeometry(),
+    grass = grassGeometry(),
     mats = new Map<string, T.MeshLambertMaterial>();
   const logGeometries = new Map<LogAxis, T.BoxGeometry>();
   const partialGeometries = new Map<string, T.BoxGeometry>();
@@ -517,7 +524,7 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
             if (!group) {
               group = {
                 surfaceId,
-                geo: boxGeometry(axis, variant, box),
+                geo: id === grassId ? grass : boxGeometry(axis, variant, box),
                 items: [],
               };
               groups.set(groupKey, group);
@@ -568,6 +575,7 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
       controls.dispose();
       clear();
       geometry.dispose();
+      grass.dispose();
       logGeometries.forEach((geo) => geo.dispose());
       partialGeometries.forEach((geo) => geo.dispose());
       grid.dispose();

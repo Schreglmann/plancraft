@@ -17,6 +17,8 @@ Für WebKit auf einem Testsystem mit passenden Systembibliotheken zusätzlich `n
 
 ## Waldhütte
 
+Plancraft liefert eigene 16×16-Pixeltexturen: Bretter mit versetzten Fugen, Stämme mit Rinde und Jahresringen, Stein und Dachziegel, Laub sowie Gras mit erdigen Seiten. Lokal importierte PNGs und Resource Packs haben weiterhin Vorrang. Es werden keine Original-Minecraft-Texturen mitgeliefert.
+
 Mit einem Finger oder der Maus ziehen, um die freie Ansicht zu drehen; Rechtsziehen verschiebt. Zwei Finger parallel ziehen verschiebt, auseinander- oder zusammenziehen zoomt. In „Frei drehen“ und „Perspektive“ kannst du zwei Finger auch gegeneinander verdrehen, um das Bauwerk von einer anderen Seite zu sehen. Links oben das Kameramenü öffnen: „Frei drehen“ (orthografisch), „Perspektive“ (Pyramide), „Isometrisch“ (gleiche Achsenverkürzung), Front aus Süden (+Z), Rückseite aus Norden (−Z), rechts aus Osten (+X) und links aus Westen (−X). Die Buchstaben bezeichnen den Standort der Kamera, nicht das Blickziel. „Oben“ zeigt den Grundriss mit Norden oben. In festen Ansichten verschiebt Ziehen den Ausschnitt. Bei Seitenansichten im Editor auf eine vorhandene Fläche tippen; zum Starten auf leerem Boden in die Draufsicht wechseln.
 
 In der Perspektive ändert Zoom den Abstand zum Ziel. Wie bei „Frei drehen“ kannst du die Kamera mit der Maus oder einem Finger drehen. „2D-Raster“ schaltet zurück zur senkrechten orthografischen Ansicht.

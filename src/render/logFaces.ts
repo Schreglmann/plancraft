@@ -22,13 +22,7 @@ export function logAxis(
 // Atlas: bark on the left, end grain on the right. Rotate the exact
 // axis-aligned geometry, not instance transforms: picking uses face normals.
 export function logGeometry(axis: LogAxis) {
-  const geometry = new BoxGeometry();
-  const normals = geometry.getAttribute("normal");
-  const uvs = geometry.getAttribute("uv");
-  for (let i = 0; i < uvs.count; i++) {
-    const offset = normals.getY(i) ? 0.5 : 0;
-    uvs.setX(i, offset + 0.0005 + uvs.getX(i) * 0.499);
-  }
+  const geometry = faceAtlasGeometry(2, (y) => (y ? 1 : 0));
   if (axis === "x")
     geometry.applyMatrix4(
       new Matrix4().makeBasis(
@@ -45,5 +39,22 @@ export function logGeometry(axis: LogAxis) {
         new Vector3(0, -1, 0),
       ),
     );
+  return geometry;
+}
+
+export const grassId = "minecraft:grass_block";
+export const grassGeometry = () =>
+  faceAtlasGeometry(3, (y) => (y > 0 ? 1 : y < 0 ? 2 : 0));
+
+function faceAtlasGeometry(columns: number, tile: (normalY: number) => number) {
+  const geometry = new BoxGeometry();
+  const normals = geometry.getAttribute("normal");
+  const uvs = geometry.getAttribute("uv");
+  for (let i = 0; i < uvs.count; i++) {
+    uvs.setX(
+      i,
+      (tile(normals.getY(i)) + 0.001 + uvs.getX(i) * 0.998) / columns,
+    );
+  }
   return geometry;
 }

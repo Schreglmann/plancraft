@@ -1,7 +1,8 @@
 import * as T from "three";
 import { type Block, type Plan, key } from "../core/plan";
-import { short, color } from "../core/registry";
-import { isLog } from "./logFaces";
+import { short } from "../core/registry";
+import { grassId, isLog } from "./logFaces";
+import { defaultPixels, tileSize } from "./defaultPixels";
 import {
   isTexturedDoor,
   isTexturedTrapdoor,
@@ -12,6 +13,7 @@ const partialSurfaces = new Map<string, string>(
   [
     ["brick", "bricks"],
     ["cobblestone", "cobblestone"],
+    ["deepslate_tile", "deepslate_tiles"],
     ["dark_oak", "dark_oak_planks"],
     ["oak", "oak_planks"],
     ["spruce", "spruce_planks"],
@@ -28,37 +30,24 @@ export function surfaceMaterialId(id: string) {
   return partialSurfaces.get(id) ?? id;
 }
 
-// Original, deterministic pixel patterns by default. Local overrides are passed explicitly.
-function procedural(id: string) {
-  const n = short(id),
-    c = document.createElement("canvas");
-  c.width = c.height = 16;
-  const g = c.getContext("2d")!;
-  g.fillStyle = color(id);
-  g.fillRect(0, 0, 16, 16);
-  let seed = 42;
-  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const wood = /plank|slab|dark_oak|door/.test(n),
-    brick = /brick|tile/.test(n);
-  for (let y = 0; y < 16; y++)
-    for (let x = 0; x < 16; x++) {
-      const seam =
-        (brick && (y % 5 === 0 || (x + Math.floor(y / 5) * 5) % 11 === 0)) ||
-        (wood && y % 4 === 0);
-      g.fillStyle = seam
-        ? "#140e124d"
-        : `rgba(${rand() > 0.42 ? "0,0,0" : "255,255,255"},${rand() * (n.includes("leaves") ? 0.32 : 0.13)})`;
-      g.fillRect(x, y, wood ? 4 : 1, n.endsWith("log") ? 6 : 1);
-    }
-  if (n.includes("glass") || n === "oak_door") {
-    g.strokeStyle = "#4b3425";
-    g.lineWidth = 2;
-    g.strokeRect(0, 0, 16, 16);
-    g.fillStyle = "#885329";
-    g.fillRect(7, 0, 1, 16);
-    g.fillRect(0, 7, 16, 1);
-  }
-  return c;
+function builtInTile(slot: string) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = tileSize;
+  canvas
+    .getContext("2d")!
+    .putImageData(new ImageData(defaultPixels(slot), tileSize, tileSize), 0, 0);
+  return canvas;
+}
+
+function atlas(tiles: HTMLCanvasElement[]) {
+  const side = Math.max(...tiles.map((tile) => tile.width));
+  const canvas = document.createElement("canvas");
+  canvas.width = side * tiles.length;
+  canvas.height = side;
+  const context = canvas.getContext("2d")!;
+  context.imageSmoothingEnabled = false;
+  tiles.forEach((tile, i) => context.drawImage(tile, side * i, 0, side, side));
+  return canvas;
 }
 function usesCutout(slot: string) {
   const [id, half] = slot.split("|");
@@ -67,24 +56,18 @@ function usesCutout(slot: string) {
 
 export function blockTexture(slot: string, textures: LocalTextures) {
   const id = slot.split("|")[0];
-  let image = textures.get(slot) ?? procedural(id);
-  const log = isLog(id);
-  if (log) {
-    const end = textures.get(`${id}|end`) ?? procedural(id);
-    const side = Math.max(image.width, end.width);
-    const atlas = document.createElement("canvas");
-    atlas.width = side * 2;
-    atlas.height = side;
-    const context = atlas.getContext("2d")!;
-    context.imageSmoothingEnabled = false;
-    context.drawImage(image, 0, 0, side, side);
-    context.drawImage(end, side, 0, side, side);
-    image = atlas;
-  }
+  const tile = (key: string) => textures.get(key) ?? builtInTile(key);
+  const hasLogFaces = isLog(id);
+  const hasGrassFaces = id === grassId;
+  const image = hasLogFaces
+    ? atlas([tile(slot), tile(`${id}|end`)])
+    : hasGrassFaces
+      ? atlas([tile(slot), tile(`${id}|top`), tile("minecraft:dirt")])
+      : tile(slot);
   const map = new T.CanvasTexture(image);
   map.colorSpace = T.SRGBColorSpace;
   map.magFilter = T.NearestFilter;
-  if (log || usesCutout(slot)) {
+  if (hasLogFaces || hasGrassFaces || usesCutout(slot)) {
     map.minFilter = T.NearestFilter;
     map.generateMipmaps = false; // preserve atlas boundaries and sharp alpha cutouts
   }
@@ -106,7 +89,7 @@ export function material(id: string, textures: LocalTextures) {
         ? 0xc43905
         : n === "lantern"
           ? 0xff8c20
-          : glass
+          : n === "yellow_stained_glass"
             ? 0x804212
             : 0,
   });

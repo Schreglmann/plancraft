@@ -90,6 +90,8 @@ diff -u /abs/plancraft/src/core/wallItems.ts wallItems.ts
 
 ## Browserlokale Texturen
 
+Die eingebauten 16×16-Kacheln entstehen deterministisch aus eigenen Pixelmustern (`render/defaultPixels.ts`); es werden keine externen Bilder geladen. Gras verwendet einen Dreifeld-Atlas für Seite, Oberseite und Erde an der Unterseite. Gemeinsame Würfelgeometrien wählen den Ausschnitt per Flächennormale, ohne Picking oder Blockdaten zu verändern. Lokale Overrides behalten ihren Vorrang je Slot.
+
 Oak, Spruce und Dark Oak Doors verwenden in 3D je zwei feste Textur-Slots. Der State `half` wählt das Instanzmaterial (`upper` explizit, sonst `lower`); der ZIP-Leser ordnet die Pfade mit `_top` und `_bottom` zu. Die Teilboxen nutzen projizierte UVs und binären Alpha-Cutout; Picking verwendet weiterhin die Box. Die Slots gehören nicht zum Projektformat, und flache Layer-Zellen behalten die Standarddarstellung.
 
 Acht Vollblockmaterialien erlauben ein optionales statisches PNG aus der Dateien-Auswahl. `render/textures.ts` prüft Dateigröße und PNG-IHDR vor der Dekodierung; ein begrenztes Canvas hält nur ein Standbild. IndexedDB `plancraft-textures-v1/blocks` speichert geprüfte Bytes als `ArrayBuffer` (keine File-Objekte, Dateinamen oder Projektverweise). Fehlerhafte gespeicherte Bilder werden in der Anzeige durch Standardmuster ersetzt. Ein Materialwechsel ersetzt und entsorgt nur die entsprechende Three.js-Textur, nicht Blockinstanzen, Pickingindex, Kamera oder Geometrie. Daten bleiben im selben Browser und Origin; keine Asset-Imports durch Server, Projektdateien oder Sync.
