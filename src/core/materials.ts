@@ -17,6 +17,8 @@ export function stacks(count: number, size: number) {
     (count % size ? ` + ${count % size}` : "")
   );
 }
+const isShulker = (id: string) =>
+  /^minecraft:(?:[a-z_]+_)?shulker_box$/.test(id);
 export type Item = {
   total: number;
   built: number;
@@ -71,11 +73,12 @@ export function materials(
   const items = new Map<string, Item>();
   for (const b of blocks)
     for (const [name, n] of requirements(b)) {
-      const size = /(_bed|_bucket)$/.test(name)
-        ? 1
-        : /(_sign|:bucket)$/.test(name)
-          ? 16
-          : 64;
+      const size =
+        isShulker(name) || /(_bed|_bucket)$/.test(name)
+          ? 1
+          : /(_sign|:bucket)$/.test(name)
+            ? 16
+            : 64;
       const item = items.get(name) ?? { total: 0, built: 0, supplied: 0, size };
       item.total += n;
       if (done.size && done.has(stamp(b))) item.built += n;
@@ -83,4 +86,17 @@ export function materials(
       items.set(name, item);
     }
   return items;
+}
+
+export const missing = (item: Item) => item.total - item.built - item.supplied;
+
+export function packing(items: Iterable<[string, Item]>) {
+  let slots = 0,
+    separate = 0;
+  for (const [id, item] of items) {
+    const count = missing(item);
+    if (isShulker(id)) separate += count;
+    else slots += Math.ceil(count / item.size);
+  }
+  return { slots, boxes: Math.ceil(slots / 27), separate };
 }

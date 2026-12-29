@@ -1,13 +1,21 @@
 import { useState } from "react";
 import { groupNames } from "./core/groups";
-import { Download, X, Square, SquareCheck, SquareMinus } from "lucide-react";
+import {
+  Download,
+  FileText,
+  X,
+  Square,
+  SquareCheck,
+  SquareMinus,
+} from "lucide-react";
 import type { Block } from "./core/plan";
-import { materials, stacks, supply } from "./core/materials";
+import { materials, missing, packing, stacks, supply } from "./core/materials";
 import { label } from "./core/registry";
 import { Cube } from "./Palette";
 export function Inventory({
   blocks,
   layer,
+  layerY,
   done,
   packed,
   setPacked,
@@ -17,6 +25,7 @@ export function Inventory({
 }: {
   blocks: Block[];
   layer: Block[];
+  layerY: number;
   done: Set<string>;
   packed: Set<string>;
   focus: string;
@@ -33,6 +42,41 @@ export function Inventory({
   const items = [...materials(chosen, done, packed)].sort(
     (a, b) => b[1].total - a[1].total,
   );
+  const { slots, boxes, separate } = packing(items);
+  const boxLabel = (n: number) => `${n} Shulker ${n === 1 ? "Box" : "Boxes"}`;
+  const packSummary = `${slots} ${slots === 1 ? "Slot" : "Slots"} · ${boxLabel(boxes)}`;
+  const separateSummary = separate ? `${boxLabel(separate)} separat` : "";
+  function download(body: string, type: string, filename: string) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([body], { type }));
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+  function text() {
+    const lines = items.flatMap(([id, item]) => {
+      const count = missing(item);
+      if (!count) return [];
+      const asStacks =
+        item.size > 1 && count >= item.size
+          ? ` (${stacks(count, item.size)})`
+          : "";
+      return [`${count} × ${label(id)}${asStacks} [${id}]`];
+    });
+    download(
+      [
+        `Fehlmengen · ${all ? "Bauwerk" : `Lokaler Layer Y ${layerY}`}`,
+        ...(group ? [`Gruppe: ${group}`] : []),
+        `Packbedarf (27 Slots je Shulker Box): ${packSummary}`,
+        ...(separateSummary ? [separateSummary] : []),
+        "",
+        ...(lines.length ? lines : ["Keine Fehlmengen."]),
+        "",
+      ].join("\r\n"),
+      "text/plain;charset=utf-8",
+      all ? "projekt-fehlmengen.txt" : "layer-fehlmengen.txt",
+    );
+  }
   function csv() {
     const rows = [
       "id,total,built,remaining,stack_size,packed,missing",
@@ -44,17 +88,15 @@ export function Inventory({
           i.total - i.built,
           i.size,
           i.supplied,
-          i.total - i.built - i.supplied,
+          missing(i),
         ].join(","),
       ),
     ];
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(
-      new Blob([rows.join("\r\n")], { type: "text/csv;charset=utf-8" }),
+    download(
+      rows.join("\r\n"),
+      "text/csv;charset=utf-8",
+      all ? "projekt.csv" : "layer.csv",
     );
-    a.download = all ? "projekt.csv" : "layer.csv";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
   return (
     <aside className="inventory">
@@ -62,6 +104,9 @@ export function Inventory({
         <h2>Materialien</h2>
         <button aria-label="CSV exportieren" onClick={csv}>
           <Download />
+        </button>
+        <button aria-label="Text exportieren" onClick={text}>
+          <FileText />
         </button>
         <button aria-label="Schließen" onClick={close}>
           <X />
@@ -96,6 +141,17 @@ export function Inventory({
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />
+      <div
+        className="packing"
+        role="status"
+        aria-label="Packbedarf"
+        title="27 Slots je Shulker Box. Shulker Boxes passen nicht ineinander."
+      >
+        <div>
+          Noch zu packen: <b>{packSummary}</b>
+        </div>
+        {separateSummary && <small>{separateSummary}</small>}
+      </div>
       <small>
         <span>Eingepackt</span>
         <span>Zu bauen / Gesamt</span>
@@ -108,8 +164,8 @@ export function Inventory({
           )
           .map(([id, i]) => {
             const pending = i.total - i.built,
-              missing = pending - i.supplied;
-            const checked = pending > 0 && missing === 0;
+              lacking = missing(i);
+            const checked = pending > 0 && lacking === 0;
             return (
               <div key={id} className="row item">
                 <button
@@ -146,8 +202,8 @@ export function Inventory({
                         : checked
                           ? "Eingepackt"
                           : i.supplied
-                            ? `${i.supplied} dabei · ${stacks(missing, i.size)} ${missing === 1 ? "fehlt" : "fehlen"}`
-                            : `Fehlt: ${stacks(missing, i.size)}`}
+                            ? `${i.supplied} dabei · ${stacks(lacking, i.size)} ${lacking === 1 ? "fehlt" : "fehlen"}`
+                            : `Fehlt: ${stacks(lacking, i.size)}`}
                     </small>
                   </span>
                   <b>

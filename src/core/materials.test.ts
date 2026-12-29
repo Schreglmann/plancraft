@@ -1,5 +1,12 @@
 import { it, expect } from "vitest";
-import { materials, stacks, stamp, toggle } from "./materials";
+import {
+  materials,
+  stacks,
+  stamp,
+  toggle,
+  packing,
+  packKey,
+} from "./materials";
 import type { Block } from "./plan";
 it("counts inventory parts rather than occupied cells and tracks exact states", () => {
   let x = 0;
@@ -56,4 +63,33 @@ it("does not request a piston head as an inventory item", () => {
     "minecraft:sticky_piston",
     "minecraft:redstone",
   ]);
+});
+
+it("plans shulker capacity by remaining stacks per item and excludes nesting", () => {
+  const blocks: Block[] = [
+    ...Array.from({ length: 28 }, (_, x) => ({
+      id: "minecraft:water",
+      x,
+      y: 0,
+      z: 0,
+      states: {},
+    })),
+    { id: "minecraft:blue_shulker_box", x: 28, y: 0, z: 0, states: {} },
+    { id: "minecraft:oak_slab", x: 29, y: 0, z: 0, states: { type: "double" } },
+  ];
+  const built = new Set([stamp(blocks[0])]);
+  const packed = new Set([packKey(blocks[1], "minecraft:water_bucket")]);
+  const items = materials(blocks, built, packed);
+  expect(items.get("minecraft:blue_shulker_box")?.size).toBe(1);
+  expect(packing(items)).toEqual({ slots: 27, boxes: 1, separate: 1 });
+  expect(packing(materials(blocks, built))).toEqual({
+    slots: 28,
+    boxes: 2,
+    separate: 1,
+  });
+  expect(packing(materials(blocks, toggle(new Set(), blocks)))).toEqual({
+    slots: 0,
+    boxes: 0,
+    separate: 0,
+  });
 });

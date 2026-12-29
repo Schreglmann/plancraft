@@ -1270,3 +1270,15 @@ dialog .entry canvas {
   height: auto;
   padding: 6px 10px;
 }
+
+.inventory .packing {
+  margin: 4px 18px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.inventory .packing b {
+  color: var(--green);
+}

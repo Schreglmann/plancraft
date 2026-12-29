@@ -20,6 +20,7 @@
 - Build Guide mit 2D-Zellen, benachbarten Ghost-Layern, ausgeblendeten oder markierten Platzierungen, lokal gespeichertem Fortschritt und durchsuchbaren Inventory-Summen samt CSV.
 
 - Einkaufsliste pro Layer, Bauwerk und Gruppe, gespeicherte Teilmengen, CSV-Fehlmengen und Materialfokus im Build Guide.
+- Text-Export der Fehlmengen und geschätzter Packbedarf in Slots und Shulker Boxes.
 
 - Getrennte Vorschau für oberen und unteren Nachbarlayer, Platz für die Bauleiste auf kleinen Telefonen.
 

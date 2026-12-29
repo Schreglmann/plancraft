@@ -1092,6 +1092,7 @@ function App({ initial }: { initial: Draft }) {
             setPacked={setPacked}
             blocks={blocks}
             layer={layer}
+            layerY={y}
             done={done}
             close={() => setOpen(false)}
           />
