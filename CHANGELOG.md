@@ -1,5 +1,9 @@
 # Änderungen
 
+## Originaltexturen für den Kuhstall
+
+- 137 statt 128 Texturslots aus der Java-26.4.1-Client-JAR. Stripped Spruce Log nutzt getrennte Mantel- und Stirntexturen; Spruce Fence und Fence Gate teilen Spruce Planks. Hinzu kommen Originaltexturen für Coarse Dirt, Hay Block, Lantern, Barrel, Cauldron, Oxeye Daisy und Poppy. Modelle und Flächenzuordnung bleiben teilweise vereinfacht.
+
 ## BlueMap am Bauplatz
 
 - Positionierte Projekte öffnen den BlueMap-Dialog am gespeicherten Bauplatz. Das Laden des Geländes verschiebt den Plan dort nicht; eine Verschiebung muss ausdrücklich gewählt werden.

@@ -1,5 +1,7 @@
 # Stand · 2026-12-29
 
+**Originaltexturen für den Kuhstall:** 137 Slots aus derselben offiziellen Java-26.4.1-Client-JAR, inklusive Lantern-PNG in 16 × 48. Die 108 Platzierungen des echten Projekts liefen im lokalen Produktionsbuild gemeinsam mit vier Live-BlueMap-Tiles, ohne sichtbaren violetten Ersatz und ohne Änderungen am Projekt. Kein Produktions-Rollout.
+
 **BlueMap am Bauplatz:** Der Kartendialog positionierter Projekte startet an der Weltposition des Plans. Gelände laden und Plan verschieben sind getrennt; der Kartenausschnitt bleibt ein lokaler Cache. Der echte Kuhstall-Entwurf mit vier live geladenen Overworld-Tiles wurde in Chromium in 3D und nach Neuöffnung geprüft, ohne seinen Planursprung zu ändern.
 
 **Automatischer Abgleich ohne Browser-Schlüssel:** Der Produktionsbuild übernimmt Pläne und ausstehende Änderungen über die geschützte Pangolin-Sitzung, die lokale Speicherung bleibt erhalten. Zwei getrennte Browserprofile, Altentwürfe, Wiederverbindung nach Offline-Änderungen und Revisionskonflikte im lokalen Produktionsbuild geprüft. Plancraft selbst kennt keine Berechtigungen oder API-Schlüssel mehr. Im Container wird die gemeinsame Bibliothek erst für einen isolierten, durch Pangolin geschützten Backend-Zugang aktiviert, siehe `docs/SYNC.md`.

@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { expect, test } from "vitest";
 import { readPackTextures } from "./resourcePack";
+import { surfaceMaterialId } from "./models";
 import { serverTextureByteLimit } from "./serverTextureWire";
 import { textureSlots } from "./textures";
 
@@ -18,17 +19,60 @@ async function zip(entries: [string, Uint8Array<ArrayBuffer>][], level = 6) {
 }
 const payload = Uint8Array.from({ length: 64 }, (_, i) => i);
 
+test("maps every Kuhstall material to an exact texture in the official client", async () => {
+  const archive = await readFile(
+    "/opt/data/cache/scratch/plancraft-client-26.4.1.jar",
+  );
+  const textures = await readPackTextures(new Blob([archive]), "client");
+  const expected = [
+    "minecraft:spruce_planks",
+    "minecraft:stripped_spruce_log",
+    "minecraft:cobblestone",
+    "minecraft:coarse_dirt",
+    "minecraft:hay_block",
+    "minecraft:lantern",
+    "minecraft:barrel",
+    "minecraft:cauldron",
+    "minecraft:oxeye_daisy",
+    "minecraft:poppy",
+  ];
+  expect([...textures.keys()]).toEqual(expect.arrayContaining(expected));
+  const blocks = [
+    "minecraft:spruce_stairs",
+    "minecraft:spruce_fence",
+    "minecraft:spruce_planks",
+    "minecraft:stripped_spruce_log",
+    "minecraft:cobblestone",
+    "minecraft:cobblestone_stairs",
+    "minecraft:cobblestone_wall",
+    "minecraft:coarse_dirt",
+    "minecraft:spruce_slab",
+    "minecraft:hay_block",
+    "minecraft:lantern",
+    "minecraft:barrel",
+    "minecraft:water_cauldron",
+    "minecraft:spruce_fence_gate",
+    "minecraft:oxeye_daisy",
+    "minecraft:poppy",
+  ];
+  const available = new Set<string>(textures.keys());
+  for (const id of blocks)
+    expect(available.has(surfaceMaterialId(id)), id).toBe(true);
+});
+
 const officialArchive = process.env.PLANCRAFT_CLIENT_JAR;
 test.skipIf(!officialArchive || !existsSync(officialArchive))(
-  "matches 128 exact supported PNG paths in the pinned official client archive",
+  "matches 137 exact supported PNG paths in the pinned official client archive",
   async () => {
     const archive = await readFile(officialArchive!);
     const textures = await readPackTextures(new Blob([archive]), "client");
-    expect(textures.size).toBe(128);
+    expect(textures.size).toBe(137);
     expect([...textures.keys()].sort()).toEqual([...textureSlots].sort());
     for (const [slot, png] of textures) {
       const header = new DataView(png);
-      expect([header.getUint32(16), header.getUint32(20)], slot).toEqual([16, 16]);
+      expect([header.getUint32(16), header.getUint32(20)], slot).toEqual(
+        slot === "minecraft:lantern" ? [16, 48] : [16, 16],
+      );
     }
     const response = JSON.stringify({
       version: 1,

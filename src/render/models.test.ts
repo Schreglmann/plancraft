@@ -147,7 +147,14 @@ it("selects shared material sources for vanilla stair and slab families only", (
   expect(surfaceMaterialId("minecraft:smooth_stone_slab")).toBe(
     "minecraft:smooth_stone_slab",
   );
-  expect(surfaceMaterialId("minecraft:oak_trapdoor")).toBe(
-    "minecraft:oak_trapdoor",
+  expect(surfaceMaterialId("minecraft:oak_fence")).toBe("minecraft:oak_planks");
+  expect(surfaceMaterialId("minecraft:spruce_fence")).toBe(
+    "minecraft:spruce_planks",
+  );
+  expect(surfaceMaterialId("minecraft:spruce_fence_gate")).toBe(
+    "minecraft:spruce_planks",
+  );
+  expect(surfaceMaterialId("minecraft:water_cauldron")).toBe(
+    "minecraft:cauldron",
   );
 });

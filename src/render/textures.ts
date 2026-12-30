@@ -49,16 +49,19 @@ const broadCubeBlocks = [
   "blue_ice",
   "bone_block",
   "bookshelf",
+  "barrel",
   "bricks",
   "calcite",
   "coal_block",
   "coal_ore",
+  "coarse_dirt",
   "copper_block",
   "cracked_deepslate_bricks",
   "cracked_deepslate_tiles",
   "cracked_nether_bricks",
   "cracked_polished_blackstone_bricks",
   "crimson_nylium",
+  "cauldron",
   "crying_obsidian",
   "cut_copper",
   "cut_red_sandstone",
@@ -84,12 +87,14 @@ const broadCubeBlocks = [
   "gold_ore",
   "granite",
   "gravel",
+  "hay_block",
   "honey_block",
   "honeycomb_block",
   "iron_block",
   "iron_ore",
   "lapis_block",
   "lapis_ore",
+  "lantern",
   "moss_block",
   "mud",
   "mud_bricks",
@@ -101,6 +106,7 @@ const broadCubeBlocks = [
   "nether_quartz_ore",
   "nether_wart_block",
   "obsidian",
+  "oxeye_daisy",
   "packed_ice",
   "packed_mud",
   "pink_terracotta",
@@ -111,6 +117,7 @@ const broadCubeBlocks = [
   "polished_deepslate",
   "polished_diorite",
   "polished_granite",
+  "poppy",
   "prismarine_bricks",
   "purpur_block",
   "purpur_pillar",
@@ -180,7 +187,7 @@ export const textureByteLimit = 1024 * 1024;
 const sizeError =
   "Quadratische PNG-Datei mit 16, 32, 64, 128 oder 256 Pixeln und höchstens 1 MiB wählen.";
 
-export async function decodeTexture(bytes: ArrayBuffer) {
+export async function decodeTexture(bytes: ArrayBuffer, allowTall = false) {
   if (bytes.byteLength < 33 || bytes.byteLength > textureByteLimit)
     throw Error(sizeError);
   const header = new DataView(bytes, 0, 33);
@@ -190,7 +197,10 @@ export async function decodeTexture(bytes: ArrayBuffer) {
     header.getUint32(8) !== 13 ||
     header.getUint32(12) !== 0x49484452 ||
     !dimensions.includes(side) ||
-    header.getUint32(20) !== side
+    !(
+      header.getUint32(20) === side ||
+      (allowTall && side === 16 && header.getUint32(20) === 48)
+    )
   )
     throw Error(sizeError);
   const url = URL.createObjectURL(new Blob([bytes], { type: "image/png" }));
@@ -198,11 +208,13 @@ export async function decodeTexture(bytes: ArrayBuffer) {
     const image = new Image();
     image.src = url;
     await image.decode();
-    if (image.naturalWidth !== side || image.naturalHeight !== side)
+    const height = header.getUint32(20);
+    if (image.naturalWidth !== side || image.naturalHeight !== height)
       throw Error(sizeError);
     // Freeze a single frame and avoid keeping a live decoder for animated inputs.
     const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = side;
+    canvas.width = side;
+    canvas.height = height;
     canvas.getContext("2d")!.drawImage(image, 0, 0);
     return canvas;
   } catch {
@@ -218,9 +230,11 @@ export async function loadTextures() {
     store,
   );
   const decoded = await Promise.all(
-    files.map((file) =>
+    files.map((file, i) =>
       file instanceof ArrayBuffer
-        ? decodeTexture(file).catch(() => undefined)
+        ? decodeTexture(file, textureSlots[i] === "minecraft:lantern").catch(
+            () => undefined,
+          )
         : undefined,
     ),
   );
@@ -239,7 +253,7 @@ export async function storeTexture(id: TextureSlot, file?: Blob) {
   }
   if (file.size < 33 || file.size > textureByteLimit) throw Error(sizeError);
   const bytes = await file.arrayBuffer();
-  const canvas = await decodeTexture(bytes);
+  const canvas = await decodeTexture(bytes, id === "minecraft:lantern");
   await set(id, bytes, store);
   return canvas;
 }

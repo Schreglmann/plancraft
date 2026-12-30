@@ -31,6 +31,9 @@ const partialSurfaces = new Map<string, string>(
 
 export function surfaceMaterialId(id: string) {
   if (id === "minecraft:oak_fence") return "minecraft:oak_planks";
+  if (id === "minecraft:spruce_fence" || id === "minecraft:spruce_fence_gate")
+    return "minecraft:spruce_planks";
+  if (id === "minecraft:water_cauldron") return "minecraft:cauldron";
   if (id === "minecraft:cobblestone_wall") return "minecraft:cobblestone";
   return partialSurfaces.get(id) ?? id;
 }

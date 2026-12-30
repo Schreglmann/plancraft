@@ -35,9 +35,13 @@ const textureNames = new Map<TextureSlot, string>([
   [grassTop, "grass_block_top"],
   [grassOverlay, "grass_block_side_overlay"],
   ["minecraft:ancient_debris", "ancient_debris_side"],
+  ["minecraft:barrel", "barrel_side"],
+  ["minecraft:cauldron", "cauldron_side"],
+  ["minecraft:lantern", "lantern"],
   ["minecraft:basalt", "basalt_side"],
   ["minecraft:bone_block", "bone_block_side"],
   ["minecraft:dried_kelp_block", "dried_kelp_side"],
+  ["minecraft:hay_block", "hay_block_side"],
   ["minecraft:honey_block", "honey_block_side"],
   ["minecraft:mycelium", "mycelium_top"],
   ["minecraft:polished_basalt", "polished_basalt_side"],
@@ -179,7 +183,10 @@ export async function previewTexturePack(
   const textures = new Map<TextureSlot, TextureAsset>();
   const models = new Map<ModelId, ModelAsset>();
   for (const [slot, bytes] of entries.textures)
-    textures.set(slot, { bytes, image: await decodeTexture(bytes) });
+    textures.set(slot, {
+      bytes,
+      image: await decodeTexture(bytes, slot === "minecraft:lantern"),
+    });
   for (const [id, bytes] of entries.models) {
     const boxes = parseLocalModel(id, bytes);
     if (boxes) models.set(id, { bytes, boxes });

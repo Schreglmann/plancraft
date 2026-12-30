@@ -35,7 +35,10 @@ async function decode(text: unknown): Promise<LocalTextures> {
     const bytes = Uint8Array.from(atob(data), (character) =>
       character.charCodeAt(0),
     );
-    images.set(slot, await decodeTexture(bytes.buffer));
+    images.set(
+      slot,
+      await decodeTexture(bytes.buffer, slot === "minecraft:lantern"),
+    );
   }
   return images;
 }

@@ -3,6 +3,7 @@ import { BoxGeometry, Matrix4, Vector3 } from "three";
 export const logIds = [
   "minecraft:oak_log",
   "minecraft:spruce_log",
+  "minecraft:stripped_spruce_log",
   "minecraft:dark_oak_log",
 ] as const;
 export type LogId = (typeof logIds)[number];
