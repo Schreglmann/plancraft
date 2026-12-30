@@ -2,7 +2,7 @@
 
 ## Automatischer Projektabgleich
 
-- Die Web-App synchronisiert Pläne und Baufortschritt hinter einem abgesicherten Pangolin-Zugang automatisch. Der Einrichtungsdialog und die Schlüsseleingabe entfallen; alte Browser-Schlüssel werden entfernt. API-Clients können weiterhin einen serverseitigen Schlüssel verwenden.
+- Die Web-App synchronisiert Pläne und Baufortschritt hinter einem abgesicherten Pangolin-Zugang automatisch. Der Einrichtungsdialog und die Schlüsseleingabe entfallen; alte Browser-Schlüssel werden entfernt. Pangolin schützt Browser und API-Clients; Plancraft prüft keine Benutzer, Rollen oder API-Schlüssel mehr.
 
 ## In Entwicklung · 0.1
 

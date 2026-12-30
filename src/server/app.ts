@@ -12,12 +12,11 @@ const types: Record<string, string> = {
 };
 export function app(
   path: string,
-  secret: string | undefined,
   allowTerrain = false,
   vanillaTextures?: string,
-  trustPangolin = false,
+  enableProjects = true,
 ) {
-  const store = syncStore(path, secret, trustPangolin);
+  const store = syncStore(path);
   const server = createServer(
     { requestTimeout: 30000, headersTimeout: 10000 },
     async (req, res) => {
@@ -40,8 +39,13 @@ export function app(
         res.setHeader("Content-Length", Buffer.byteLength(vanillaTextures));
         return res.end(req.method === "HEAD" ? undefined : vanillaTextures);
       }
-      if (url === "/api/projects" || url.startsWith("/api/projects/"))
+      if (url === "/api/projects" || url.startsWith("/api/projects/")) {
+        if (!enableProjects) {
+          res.statusCode = 404;
+          return res.end();
+        }
         return store.handle(req, res);
+      }
       if (allowTerrain && url.startsWith("/api/terrain/")) {
         req.url = url.slice("/api/terrain".length);
         terrain(req, res);

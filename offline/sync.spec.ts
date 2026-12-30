@@ -1,30 +1,25 @@
 import { test, expect, type Page } from "@playwright/test";
 import { once } from "node:events";
-import { randomBytes } from "node:crypto";
 import { app } from "../src/server/app";
 test("laptop and tablet automatically continue the same project after offline edits", async ({
   browser,
 }) => {
-  const secret = randomBytes(32).toString("hex");
-  const { server, close } = app(":memory:", secret, false, undefined, true);
+  const { server, close } = app(":memory:");
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const addr = server.address();
   if (!addr || typeof addr === "string") throw Error("port");
   const url = "http://127.0.0.1:" + addr.port;
-  const extraHTTPHeaders = { "Remote-User": "fixture-browser" };
-  const laptop = await browser.newPage({ extraHTTPHeaders });
+  const laptop = await browser.newPage();
   const tablet = await browser.newPage({
     viewport: { width: 1024, height: 768 },
     hasTouch: true,
-    extraHTTPHeaders,
   });
   const btn = (p: Page, name: string) =>
     p.getByRole("button", { name, exact: true });
   const menu = (p: Page) => btn(p, "Projekte").click();
   async function remote() {
     const response = await fetch(url + "/api/projects", {
-      headers: { Authorization: `Bearer ${secret}` },
       signal: AbortSignal.timeout(5000),
     });
     expect(response.ok).toBe(true);
@@ -121,9 +116,7 @@ test("laptop and tablet automatically continue the same project after offline ed
     await btn(tablet, "Projekte schließen").click();
     const [{ id, revision }] = await remote();
     const endpoint = `${url}/api/projects/${id}`;
-    const headers = { Authorization: `Bearer ${secret}` };
     const saved = await fetch(endpoint, {
-      headers,
       signal: AbortSignal.timeout(5000),
     });
     expect(saved.ok).toBe(true);
@@ -131,7 +124,6 @@ test("laptop and tablet automatically continue the same project after offline ed
     const competingWrite = await fetch(endpoint, {
       method: "PUT",
       headers: {
-        ...headers,
         "Content-Type": "application/json",
         "If-Match": `"${revision}"`,
       },

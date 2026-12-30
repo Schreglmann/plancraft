@@ -1,5 +1,4 @@
 import { it, expect, afterEach, afterAll } from "vitest";
-import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,7 +7,6 @@ import { createServer } from "node:http";
 import { syncStore } from "./sync";
 import { serialize } from "../io/project";
 import { cabin } from "../core/plan";
-const secret = randomBytes(32).toString("hex");
 const doc = serialize({ plan: cabin(), name: "Haus", done: new Set() });
 const temp = mkdtempSync(join(tmpdir(), "pc-sync-"));
 const file = join(temp, "local.sqlite");
@@ -17,26 +15,8 @@ afterAll(() => rmSync(temp, { recursive: true, force: true }));
 afterEach(() => {
   while (cleanup.length) cleanup.pop()!();
 });
-async function startTrusted() {
-  const store = syncStore(":memory:", undefined, true);
-  const server = createServer(store.handle);
-  server.listen(0, "127.0.0.1");
-  await once(server, "listening");
-  cleanup.push(() => {
-    server.closeAllConnections();
-    server.close();
-    store.close();
-  });
-  const addr = server.address();
-  if (!addr || typeof addr === "string") throw Error("port");
-  const origin = `http://127.0.0.1:${addr.port}`;
-  const url = origin + "/api/projects";
-  const req = (suffix = "", method = "GET", body?: string, headers: Record<string, string> = {}) =>
-    fetch(url + suffix, { method, body, headers: { "Content-Type": "application/json", ...headers } });
-  return { origin, url, req };
-}
 async function start(path = ":memory:") {
-  const store = syncStore(path, secret);
+  const store = syncStore(path);
   const server = createServer(store.handle);
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -58,44 +38,35 @@ async function start(path = ":memory:") {
       method,
       body,
       headers: {
-        Authorization: "Bearer " + secret,
         "Content-Type": "application/json",
         ...headers,
       },
     });
   return { url, store, req };
 }
-it("refuses missing, weak and incorrect credentials, cross-site requests and malformed projects", async () => {
-  expect(() => syncStore(":memory:", "")).toThrow();
-  expect(() => syncStore(":memory:", "short")).toThrow();
+it("allows anonymous server clients while preserving browser cross-origin protections", async () => {
   const { req, url } = await start();
-  expect((await fetch(url)).status).toBe(401);
+  expect((await fetch(url)).status).toBe(200);
   expect(
     (
       await req("", "GET", undefined, {
-        Authorization: "Bearer " + secret.slice(1),
+        Authorization: "Bearer invalid",
+        "Remote-User": "untrusted",
       })
     ).status,
-  ).toBe(401);
+  ).toBe(200);
   expect(
     (await req("", "POST", doc, { "Sec-Fetch-Site": "cross-site" })).status,
   ).toBe(403);
   expect(
+    (await req("", "POST", doc, { Origin: "https://attacker.example" })).status,
+  ).toBe(403);
+  expect((await req("", "POST", doc)).status).toBe(201);
+  expect(
     (await req("", "POST", doc, { "Content-Type": "text/plain" })).status,
   ).toBe(415);
   expect((await req("", "POST", "{}")).status).toBe(400);
-  expect(await (await req()).json()).toEqual([]);
-});
-it("allows Pangolin identity only with opt-in, exact marker, and same-origin browser checks", async () => {
-  const trusted = await startTrusted();
-  expect((await trusted.req()).status).toBe(401);
-  expect((await trusted.req("", "GET", undefined, { "Remote-User": "alice" })).status).toBe(401);
-  expect((await trusted.req("", "GET", undefined, { "X-Plancraft": "projects", "Remote-User": "alice" })).status).toBe(200);
-  expect((await trusted.req("", "GET", undefined, { "X-Plancraft": "Projects", "Remote-User": "alice" })).status).toBe(401);
-  expect((await trusted.req("", "GET", undefined, { "X-Plancraft": "projects", "Remote-User": "alice", "Sec-Fetch-Site": "cross-site" })).status).toBe(403);
-  expect((await trusted.req("", "GET", undefined, { "X-Plancraft": "projects", "Remote-User": "alice", Origin: "https://attacker.example" })).status).toBe(403);
-  expect((await trusted.req("", "POST", doc, { "X-Plancraft": "projects", "Remote-User": "alice" })).status).toBe(403);
-  expect((await trusted.req("", "POST", doc, { "X-Plancraft": "projects", "Remote-User": "alice", Origin: trusted.origin })).status).toBe(201);
+  expect(await (await req()).json()).toHaveLength(1);
 });
 
 it("retries a canonical UUID POST idempotently and rejects a different body without updating", async () => {

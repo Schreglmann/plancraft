@@ -25,7 +25,7 @@ test("server textures load without input, stay offline and remain below local ov
     version: 1,
     textures: [["minecraft:oak_planks", png]],
   });
-  const { server, close } = app(":memory:", "a".repeat(64), false, body);
+  const { server, close } = app(":memory:", false, body);
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const address = server.address();
@@ -86,7 +86,7 @@ test("official server payload draws 128 original textures immediately", async ({
   const archive = process.env.PLANCRAFT_CLIENT_JAR;
   test.skip(!archive, "local official archive not configured");
   const body = await loadVanillaDefaults(archive!);
-  const { server, close } = app(":memory:", "a".repeat(64), false, body);
+  const { server, close } = app(":memory:", false, body);
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const address = server.address();

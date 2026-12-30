@@ -1,13 +1,11 @@
 import { test as it, expect } from "@playwright/test";
 import { Uint8ArrayReader, Uint8ArrayWriter, ZipWriter } from "@zip.js/zip.js";
-import { randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { app } from "../src/server/app";
-it("serves only built assets and guards projects without exposing the database or proxy", async ({
+it("serves the shared project API without a key, without exposing files", async ({
   page,
 }) => {
-  const key = randomBytes(32).toString("hex");
-  const { server, close } = app(":memory:", key);
+  const { server, close } = app(":memory:");
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const addr = server.address();
@@ -51,14 +49,9 @@ it("serves only built assets and guards projects without exposing the database o
       "/assets/..%2findex.html",
     ])
       expect((await fetch(url + path)).status).toBe(404);
-    expect((await fetch(url + "/api/projects")).status).toBe(401);
-    expect(
-      await (
-        await fetch(url + "/api/projects", {
-          headers: { authorization: "Bearer " + key },
-        })
-      ).json(),
-    ).toEqual([]);
+    const response = await fetch(url + "/api/projects");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual([]);
   } finally {
     await close();
   }
@@ -68,7 +61,7 @@ it("opens the resource-pack importer for the first time offline under the produc
   page,
   context,
 }) => {
-  const { server, close } = app(":memory:", randomBytes(32).toString("hex"));
+  const { server, close } = app(":memory:");
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const address = server.address();

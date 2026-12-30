@@ -117,11 +117,11 @@ Der App-Cache ist kein Backup. Browser dürfen Speicher räumen. Lokale Daten si
 
 ## Optionaler Projektserver
 
-`npm start` benötigt den Produktionsbuild sowie explizite Schlüssel- und Datenbankpfade. [Lokaler Start, API, Backup und Restore](docs/SYNC.md).
+`npm start` benötigt den Produktionsbuild sowie einen expliziten Datenbankpfad. [Lokaler Start, API, Backup und Restore](docs/SYNC.md).
 
 Hinter einem entsprechend abgesicherten Pangolin-Zugang synchronisiert der Produktionsbuild eigene Pläne, Baufortschritt und Packmarken automatisch. Vorhandene lokale Entwürfe werden auch ohne Einzelöffnung übernommen. Ohne Server bleibt Plancraft lokal nutzbar. Einrichtung und Grenzen: [Projektserver](docs/SYNC.md).
 
-[Compose-Vorlage für private Testumgebung](docs/SYNC.md#compose-für-einen-privaten-testhost): Port nur auf Loopback, persistentes Volume, Schlüsseldatei verpflichtend. Noch kein verifizierter Docker-Start.
+[Compose-Vorlage für private Testumgebung](docs/SYNC.md#compose-für-einen-privaten-testhost): Port nur auf Loopback, persistentes Volume, keine Schlüsseldatei.
 
 **Lastprobe:** `npm run test:offline -- dense.spec` importiert im Produktionsbuild 50.000 synthetische Stone-Platzierungen. Der Test beobachtet die tatsächlichen WebGL-Instanzen, wechselt die sichtbaren Schichten und prüft das Auswählen auf einer Rastergrenze. Das ist kein FPS-Benchmark und keine Aussage über iOS-Speichergrenzen.
 

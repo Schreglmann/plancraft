@@ -8,7 +8,7 @@ RUN npm run build && npm run build:server
 
 FROM node:24-bookworm-slim AS runtime
 WORKDIR /app
-ENV NODE_ENV=production PLANCRAFT_CONTAINER=1 PLANCRAFT_DB=/data/plancraft.sqlite PLANCRAFT_KEY_FILE=/run/secrets/sync_key
+ENV NODE_ENV=production PLANCRAFT_CONTAINER=1 PLANCRAFT_DB=/data/plancraft.sqlite
 RUN mkdir /data && chown node:node /data && chmod 700 /data
 COPY --from=build /app/package.json ./
 COPY --from=build /app/dist ./dist

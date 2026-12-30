@@ -1,6 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
 import { once } from "node:events";
-import { randomBytes } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,10 +8,9 @@ import { app } from "../src/server/app";
 test("migrates inactive local drafts into the same library on two devices", async ({
   browser,
 }) => {
-  const secret = randomBytes(32).toString("hex");
   const directory = await mkdtemp(join(tmpdir(), "plancraft-sync-"));
   const database = join(directory, "migration.sqlite");
-  const { server, close } = app(database, secret, false, undefined, true);
+  const { server, close } = app(database);
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const addr = server.address();
@@ -50,20 +48,14 @@ test("migrates inactive local drafts into the same library on two devices", asyn
     expect(
       await a.evaluate(() => localStorage.getItem("plancraft.sync.key.v1")),
     ).toBeNull();
-    await a.context().setExtraHTTPHeaders({ "Remote-User": "fixture-browser" });
-    await a.reload();
     await expect
       .poll(async () => {
-        const r = await fetch(url + "/api/projects", {
-          headers: { Authorization: `Bearer ${secret}` },
-        });
+        const r = await fetch(url + "/api/projects");
         return (await r.json()).map((x: { name: string }) => x.name).sort();
       })
       .toEqual(["Draft Alpha", "Draft Beta", "Draft Gamma"]);
-    await b.context().setExtraHTTPHeaders({ "Remote-User": "fixture-browser" });
     await b.reload();
     await button(b, "Projekte").click();
-    await button(a, "Projekte").click();
     await expect
       .poll(() => names(b))
       .toEqual(["Draft Alpha", "Draft Beta", "Draft Gamma", "Waldhütte"]);
