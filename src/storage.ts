@@ -8,6 +8,7 @@ import {
   requestProject,
   syncAvailable,
   LibraryUnavailable,
+  StaleProjectRevision,
 } from "./remoteSync";
 import type { Bookmark } from "./render/bookmarks";
 import type { Site } from "./world/World";
@@ -30,6 +31,16 @@ export type Draft = Portable & {
 const store = createStore("plancraft-v1", "drafts");
 const cabinName = "Waldhütte";
 const syncFlights = new Map<string, Promise<void>>();
+function withDraftLock<T>(
+  id: string,
+  operation: () => Promise<T>,
+  signal?: AbortSignal,
+) {
+  const queued = () => withSyncFlight(id, operation);
+  if (typeof navigator !== "undefined" && navigator.locks)
+    return navigator.locks.request(`plancraft-sync:${id}`, { signal }, queued);
+  return queued();
+}
 function withSyncFlight<T>(
   id: string,
   operation: () => Promise<T>,
@@ -66,54 +77,50 @@ export async function migrateLocalDrafts() {
   }
 }
 async function syncLocalDraft(id: string) {
-  const operation = () =>
-    withSyncFlight(id, async () => {
-      const draft = await get<Draft>(id, store);
-      if (!draft) return;
-      if (id === "cabin" && !draft.remote && !draft.syncId) return;
-      const body =
-        draft.pendingBody ?? (!draft.remote ? portableBody(draft) : undefined);
-      const result = (status: string) => ({ revision: draft.revision, status });
-      const synced = (link: Link) =>
-        result(`Gespeichert · synchronisiert Revision ${link.revision}`);
-      if (!body || body === draft.syncBody)
-        return draft.remote ? synced(draft.remote) : undefined;
-      try {
-        const link = draft.remote
-          ? await pushLinkedProject(fetch, draft.remote, body)
-          : await createRemoteProject(fetch, draft.syncId ?? draft.id, body);
-        await update<Draft>(
-          id,
-          (current) => {
-            if (
-              !current ||
-              current.remote?.id !== draft.remote?.id ||
-              current.remote?.revision !== draft.remote?.revision
-            )
-              return current!;
-            return {
-              ...current,
-              remote: link,
-              syncBody: body,
-              pendingBody:
-                current.pendingBody === body ? undefined : current.pendingBody,
-            };
-          },
-          store,
-        );
-        return synced(link);
-      } catch (e) {
-        if (e instanceof LibraryUnavailable && !draft.remote) return undefined;
-        return result(
-          e instanceof Error && e.message.startsWith("Konflikt")
-            ? e.message
-            : "Lokal gespeichert · noch nicht synchronisiert",
-        );
-      }
-    });
-  if (typeof navigator !== "undefined" && navigator.locks)
-    return navigator.locks.request(`plancraft-sync:${id}`, operation);
-  return operation();
+  return withDraftLock(id, async () => {
+    const draft = await get<Draft>(id, store);
+    if (!draft) return;
+    if (id === "cabin" && !draft.remote && !draft.syncId) return;
+    const body =
+      draft.pendingBody ?? (!draft.remote ? portableBody(draft) : undefined);
+    const result = (status: string) => ({ revision: draft.revision, status });
+    const synced = (link: Link) =>
+      result(`Gespeichert · synchronisiert Revision ${link.revision}`);
+    if (!body || body === draft.syncBody)
+      return draft.remote ? synced(draft.remote) : undefined;
+    try {
+      const link = draft.remote
+        ? await pushPending(draft.remote, body, draft.syncBody)
+        : await createRemoteProject(fetch, draft.syncId ?? draft.id, body);
+      await update<Draft>(
+        id,
+        (current) => {
+          if (
+            !current ||
+            current.remote?.id !== draft.remote?.id ||
+            current.remote?.revision !== draft.remote?.revision
+          )
+            return current!;
+          return {
+            ...current,
+            remote: link,
+            syncBody: body,
+            pendingBody:
+              current.pendingBody === body ? undefined : current.pendingBody,
+          };
+        },
+        store,
+      );
+      return synced(link);
+    } catch (e) {
+      if (e instanceof LibraryUnavailable && !draft.remote) return undefined;
+      return result(
+        e instanceof Error && e.message.startsWith("Konflikt")
+          ? e.message
+          : "Lokal gespeichert · noch nicht synchronisiert",
+      );
+    }
+  });
 }
 export async function projects() {
   const index = (await keys<string>(store)).filter((k) =>
@@ -205,7 +212,14 @@ class Conflict extends Error {}
 function portable(
   d: Pick<
     Draft,
-    "name" | "plan" | "done" | "packed" | "source" | "origin" | "blueMap" | "zones"
+    | "name"
+    | "plan"
+    | "done"
+    | "packed"
+    | "source"
+    | "origin"
+    | "blueMap"
+    | "zones"
   >,
 ): Portable {
   return {
@@ -226,7 +240,7 @@ function portableBody(draft: Draft) {
     return undefined;
   }
 }
-export async function openRemote(entry: Link): Promise<Draft> {
+async function fetchProject(entry: Link, signal?: AbortSignal) {
   if (
     !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(
       entry.id,
@@ -235,7 +249,9 @@ export async function openRemote(entry: Link): Promise<Draft> {
     entry.revision < 1
   )
     throw Error("Ungültiger Servereintrag");
-  const response = await requestProject(fetch, "/api/projects/" + entry.id);
+  const response = await requestProject(fetch, "/api/projects/" + entry.id, {
+    signal,
+  });
   if (
     !response.ok ||
     !response.headers.get("Content-Type")?.startsWith("application/json")
@@ -249,58 +265,158 @@ export async function openRemote(entry: Link): Promise<Draft> {
     revision: Number(etag[1]),
   };
   const project = parseProject(body);
-  const all = await projects();
-  const localId = all.find((p) => p.remote?.id === entry.id)?.id;
-  if (localId) {
-    const existing = await get<Draft>(localId, store);
-    if (!existing) throw Error("Lokaler Entwurf fehlt");
-    const oldLink = existing.remote;
-    if (oldLink?.revision === latest.revision) return load(localId);
-    const localBody = portableBody(existing);
-    const syncedBody = serialize(project);
-    const clean =
-      !!localBody &&
-      (localBody === existing.syncBody || localBody === syncedBody);
-    if (!clean)
-      throw Error(
-        "Konflikt – lokale Änderungen oder unbekannter Altstand bleiben erhalten",
-      );
-    const expected = existing.revision;
+  return { latest, project, syncedBody: serialize(project) };
+}
+type RemoteProject = Awaited<ReturnType<typeof fetchProject>>;
+
+async function pushPending(link: Link, body: string, base?: string) {
+  try {
+    return await pushLinkedProject(fetch, link, body);
+  } catch (e) {
+    if (!(e instanceof StaleProjectRevision)) throw e;
+    const remote = await fetchProject(link);
+    // A previous write may have succeeded even though its response was lost.
+    if (remote.syncedBody === body) return remote.latest;
+    if (remote.syncedBody !== base) throw e;
+    // The revision changed, but the project contents did not.
+    return pushLinkedProject(fetch, remote.latest, body);
+  }
+}
+
+export class ProjectConflict extends Error {
+  constructor(
+    readonly localId: string,
+    readonly localRevision: number,
+    readonly remote: Link,
+  ) {
+    super(
+      "Konflikt – beide Stände wurden geändert oder der gemeinsame Ausgangsstand fehlt",
+    );
+  }
+}
+
+async function acceptRemote(
+  id: string,
+  revision: number,
+  remote: RemoteProject,
+) {
+  await update<Draft>(
+    id,
+    (current) => {
+      if (!current) throw Error("Projekt fehlt");
+      if (current.revision !== revision)
+        throw new ProjectConflict(id, current.revision, remote.latest);
+      return {
+        ...current,
+        ...remote.project,
+        packed: remote.project.packed,
+        blueMap: remote.project.blueMap,
+        id,
+        remote: remote.latest,
+        syncBody: remote.syncedBody,
+        pendingBody: undefined,
+        revision: revision + 1,
+      };
+    },
+    store,
+  );
+  await set("name:" + id, remote.project.name, store);
+  return load(id);
+}
+
+export async function resolveProjectConflict(
+  conflict: ProjectConflict,
+  choice: "server" | "mine",
+): Promise<Draft> {
+  return withDraftLock(conflict.localId, async () => {
+    const remote = await fetchProject(conflict.remote);
+    const existing = await load(conflict.localId, false);
+    if (existing.remote?.id !== remote.latest.id)
+      throw Error("Projektverknüpfung geändert");
+    if (
+      existing.revision !== conflict.localRevision ||
+      remote.latest.revision !== conflict.remote.revision
+    )
+      throw new ProjectConflict(existing.id, existing.revision, remote.latest);
+    if (choice === "server")
+      return acceptRemote(existing.id, existing.revision, remote);
+
+    const body = serialize(portable(existing));
+    let latest = remote.latest;
+    if (body !== remote.syncedBody) {
+      try {
+        latest = await pushLinkedProject(fetch, remote.latest, body);
+      } catch (e) {
+        if (!(e instanceof StaleProjectRevision)) throw e;
+        const fresh = await fetchProject(remote.latest);
+        throw new ProjectConflict(existing.id, existing.revision, fresh.latest);
+      }
+    }
+    // Keep edits saved in another tab while the PUT was in flight queued.
     await update<Draft>(
-      localId,
+      existing.id,
       (current) => {
-        if (!current || current.revision !== expected)
-          throw new Error("Konflikt – lokaler Entwurf wurde geändert");
+        if (!current) throw Error("Projekt fehlt");
         return {
           ...current,
-          ...project,
-          id: localId,
           remote: latest,
-          syncBody: syncedBody,
-          pendingBody: undefined,
-          revision: current.revision + 1,
+          syncBody: body,
+          pendingBody:
+            current.revision === existing.revision
+              ? undefined
+              : current.pendingBody,
         };
       },
       store,
     );
-    await set("name:" + localId, project.name, store);
-    return load(localId);
-  }
-  const draft: Draft = {
-    ...project,
-    id: entry.id,
-    remote: latest,
-    syncBody: serialize(project),
-    revision: 1,
-  };
-  // Use the remote UUID as the local key so concurrent menu opens converge on one record.
-  await update<Draft>(entry.id, (current) => current ?? draft, store);
-  const saved = await get<Draft>(entry.id, store);
-  if (!saved) throw Error("Lokaler Entwurf konnte nicht angelegt werden");
-  if (saved.remote?.id !== entry.id)
-    throw Error("Konflikt – lokale Projekt-ID belegt");
-  await set("name:" + entry.id, saved.name, store);
-  return load(saved.id);
+    return load(existing.id);
+  });
+}
+
+export async function openRemote(
+  entry: Link,
+  signal?: AbortSignal,
+): Promise<Draft> {
+  const all = await projects();
+  const localId = all.find((p) => p.remote?.id === entry.id)?.id;
+  return withDraftLock(
+    localId ?? entry.id,
+    async () => {
+      const remote = await fetchProject(entry, signal);
+      const { latest, project, syncedBody } = remote;
+      if (localId) {
+        const existing = await get<Draft>(localId, store);
+        if (!existing) throw Error("Lokaler Entwurf fehlt");
+        const oldLink = existing.remote;
+        if (oldLink?.revision === latest.revision) return load(localId);
+        const localBody = portableBody(existing);
+        if (syncedBody === existing.syncBody && localBody !== syncedBody)
+          return load(localId); // Mounting the editor retries the queued change.
+        const clean =
+          !!localBody &&
+          (localBody === existing.syncBody || localBody === syncedBody);
+        if (!clean)
+          throw new ProjectConflict(localId, existing.revision, latest);
+        return acceptRemote(localId, existing.revision, remote);
+      }
+      const draft: Draft = {
+        ...project,
+        id: entry.id,
+        remote: latest,
+        syncBody: syncedBody,
+        revision: 1,
+      };
+      // Use the remote UUID as the local key so concurrent menu opens converge on one record.
+      await update<Draft>(entry.id, (current) => current ?? draft, store);
+      const saved = await get<Draft>(entry.id, store);
+      if (!saved) throw Error("Lokaler Entwurf konnte nicht angelegt werden");
+      if (saved.remote?.id !== entry.id)
+        throw Error("Konflikt – lokale Projekt-ID belegt");
+      await set("name:" + entry.id, saved.name, store);
+      return load(saved.id);
+    },
+    signal,
+  );
 }
 export function useSave(
   initial: Draft,

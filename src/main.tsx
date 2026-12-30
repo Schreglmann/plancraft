@@ -40,8 +40,15 @@ import {
   Trash2,
   Ruler,
 } from "lucide-react";
-import { load, useSave, migrateLocalDrafts, type Draft } from "./storage";
-import { forgetLegacySyncKey } from "./remoteSync";
+import {
+  load,
+  useSave,
+  migrateLocalDrafts,
+  openRemote,
+  ProjectConflict,
+  type Draft,
+} from "./storage";
+import { forgetLegacySyncKey, syncAvailable } from "./remoteSync";
 import { bounds, visible, type Mode, type Point } from "./core/plan";
 import { withinInteger } from "./core/limits";
 import { Measurement } from "./Measurement";
@@ -121,7 +128,13 @@ function Tool({
     </button>
   );
 }
-function App({ initial }: { initial: Draft }) {
+function App({
+  initial,
+  conflict,
+}: {
+  initial: Draft;
+  conflict?: ProjectConflict;
+}) {
   useEffect(() => {
     const retry = () => {
       void migrateLocalDrafts();
@@ -135,7 +148,7 @@ function App({ initial }: { initial: Draft }) {
       window.removeEventListener("focus", retry);
     };
   }, []);
-  const [library, setLibrary] = useState(false),
+  const [library, setLibrary] = useState(!!conflict),
     sample = initial.id === "cabin";
   const [origin, place] = useState(
       initial.origin ?? { x: 0, y: sample ? 64 : 0, z: 0 },
@@ -613,6 +626,7 @@ function App({ initial }: { initial: Draft }) {
       {library && (
         <Projects
           localStatus={status}
+          initialConflict={conflict}
           current={{ ...initial, origin, plan, done, zones, packed }}
           close={() => setLibrary(false)}
           show={show}
@@ -1310,11 +1324,20 @@ function App({ initial }: { initial: Draft }) {
 }
 const root = createRoot(document.getElementById("root")!);
 let sequence = 0;
-function show(draft: Draft) {
-  root.render(<App key={++sequence} initial={draft} />);
+function show(draft: Draft, conflict?: ProjectConflict) {
+  root.render(<App key={++sequence} initial={draft} conflict={conflict} />);
 }
 load()
-  .then(show)
+  .then(async (draft) => {
+    if (draft.remote && syncAvailable() && navigator.onLine) {
+      try {
+        return show(await openRemote(draft.remote, AbortSignal.timeout(4000)));
+      } catch (e) {
+        if (e instanceof ProjectConflict) return show(draft, e);
+      }
+    }
+    show(draft);
+  })
   .catch(() =>
     root.render(
       <p role="alert">

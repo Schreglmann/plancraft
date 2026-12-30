@@ -15,6 +15,7 @@ export function syncAvailable() {
   );
 }
 export class LibraryUnavailable extends Error {}
+export class StaleProjectRevision extends Error {}
 
 const validLink = (v: unknown): v is Link => {
   const x = v as Link;
@@ -40,7 +41,7 @@ export async function requestProject(
     cache: "no-store",
     redirect: "error",
     headers: { ...init.headers, "X-Plancraft": "projects" },
-    signal: AbortSignal.timeout(20000),
+    signal: init.signal ?? AbortSignal.timeout(20000),
   });
   if (
     [401, 403, 404, 405].includes(response.status) ||
@@ -63,7 +64,7 @@ export async function pushLinkedProject(
     body,
   });
   if (response.status === 412)
-    throw Error(
+    throw new StaleProjectRevision(
       "Konflikt – Serveränderung bleibt erhalten; lokale Änderungen bleiben gespeichert",
     );
   if (

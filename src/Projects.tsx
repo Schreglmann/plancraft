@@ -14,7 +14,15 @@ import {
   History,
   Cloud,
 } from "lucide-react";
-import { projects, create, load, openRemote, type Draft } from "./storage";
+import {
+  projects,
+  create,
+  load,
+  openRemote,
+  ProjectConflict,
+  resolveProjectConflict,
+  type Draft,
+} from "./storage";
 import Importer from "./io/import.worker?worker&inline";
 import { bounds, type Plan } from "./core/plan";
 import { color } from "./core/registry";
@@ -99,11 +107,13 @@ function Preview({ bp }: { bp: Portable }) {
 }
 export function Projects({
   localStatus,
+  initialConflict,
   current,
   close,
   show,
 }: {
   localStatus: string;
+  initialConflict?: ProjectConflict;
   current: Portable & Pick<Draft, "id">;
   close: () => void;
   show: (d: Draft) => void;
@@ -119,10 +129,8 @@ export function Projects({
       [],
     ),
     [sharedUnavailable, setSharedUnavailable] = useState(false),
-    [localAlternative, setLocalAlternative] = useState<{
-      id: string;
-      reason: string;
-    }>(),
+    [conflict, setConflict] = useState(initialConflict),
+    [conflictNotice, setConflictNotice] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [file, setFile] = useState<File>(),
@@ -246,22 +254,26 @@ export function Projects({
     setBusy(true);
     setFile(f);
   }
-  async function open(action: () => Promise<Draft>, fallbackId?: string) {
+  async function open(action: () => Promise<Draft>, resolving = false) {
     if (locked) return;
     setSaving(true);
-    setLocalAlternative(undefined);
+    setError("");
+    setConflictNotice("");
+    if (!resolving) setConflict(undefined);
     try {
       show(await action());
     } catch (e) {
-      if (fallbackId)
-        setLocalAlternative({
-          id: fallbackId,
-          reason:
-            e instanceof Error && e.message.startsWith("Konflikt")
-              ? "Konflikt: Auf dem Server gibt es einen neueren Stand. Dein lokaler Entwurf wurde nicht überschrieben."
-              : "Serverstand nicht verfügbar. Dein lokaler Entwurf ist weiterhin verfügbar.",
-        });
-      else setError("Projekt konnte nicht gespeichert oder geöffnet werden.");
+      if (e instanceof ProjectConflict) {
+        setConflict(e);
+        if (resolving)
+          setConflictNotice(
+            "Das Projekt wurde erneut geändert. Bitte wähle noch einmal.",
+          );
+      } else if (resolving) {
+        setConflictNotice(
+          "Die Auflösung konnte nicht bestätigt werden. Bitte prüfe die Verbindung und versuche es erneut.",
+        );
+      } else setError("Projekt konnte nicht gespeichert oder geöffnet werden.");
       setSaving(false);
     }
   }
@@ -269,7 +281,7 @@ export function Projects({
     ...list.map((p) => ({
       kind: "local" as const,
       id: p.id,
-      name: p.name,
+      name: shared.find((e) => e.id === p.remote?.id)?.name ?? p.name,
       local: p,
       remote: p.remote
         ? (shared.find((e) => e.id === p.remote?.id) ?? p.remote)
@@ -337,7 +349,7 @@ export function Projects({
                 key={item.id}
                 onClick={() =>
                   item.remote && navigator.onLine
-                    ? open(() => openRemote(item.remote!), item.id)
+                    ? open(() => openRemote(item.remote!))
                     : open(() => load(item.id))
                 }
               >
@@ -355,13 +367,34 @@ export function Projects({
             ),
           )}
         </div>
-        {localAlternative && (
-          <div>
-            <p role="alert">{localAlternative.reason}</p>
-            <button onClick={() => open(() => load(localAlternative.id))}>
-              Lokal gespeicherten Stand öffnen
+        {conflict && (
+          <section aria-label="Projektkonflikt lösen">
+            <p role="alert">
+              Konflikt bei „
+              {orderedCatalog.find((item) => item.id === conflict.localId)
+                ?.name ?? "Projekt"}
+              “: Deine noch nicht übertragenen Änderungen und der Serverstand
+              weichen voneinander ab. {conflictNotice}
+            </p>
+            <p>
+              Wähle, welcher Stand für alle Geräte gelten soll. Der andere Stand
+              wird nicht übernommen.
+            </p>
+            <button
+              onClick={() =>
+                open(() => resolveProjectConflict(conflict, "server"), true)
+              }
+            >
+              Serverstand übernehmen
             </button>
-          </div>
+            <button
+              onClick={() =>
+                open(() => resolveProjectConflict(conflict, "mine"), true)
+              }
+            >
+              Meine Änderungen als Projektstand speichern
+            </button>
+          </section>
         )}
         {sharedUnavailable &&
           (shared.length > 0 || list.some((item) => item.remote)) && (
