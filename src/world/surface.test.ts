@@ -1,0 +1,128 @@
+import { expect, it } from "vitest";
+import { decodeTile } from "./tiles";
+import * as surface from "./surface";
+import { terrainMaterials } from "./decorations";
+
+it("retains the BlueMap per-vertex skylight attribute", () => {
+  const data = new Uint8Array(72);
+  data.set([1, 2, 3]);
+  data.set(new TextEncoder().encode("position"), 8);
+  data[17] = 33;
+  data.set(new TextEncoder().encode("sunlight"), 56);
+  data[65] = 3;
+  data.set([15, 0, 7], 68);
+  expect(decodeTile(data.buffer)).toHaveProperty(
+    "sunlight",
+    Uint8Array.of(15, 0, 7),
+  );
+});
+
+it("renders the sunny ground instead of cave triangles and canopy, keeping unmarked timber", () => {
+  const triangle = (y: number, x = 0) => [x, y, 0, x, y, 1, x + 1, y, 0];
+  const positions = Float32Array.from([
+    ...[70, 32, 75, 74, 73].flatMap((y) => triangle(y)),
+    ...triangle(73, 7),
+  ]);
+  const sunlight = Uint8Array.from([
+    15, 15, 14, 0, 2, 1, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15,
+  ]);
+  const materials = terrainMaterials(
+    ["grass_block_top", "stone", "oak_leaves", "soul_torch", "oak_log"].map(
+      (resource) => ({ resourcePath: `minecraft:block/${resource}` }),
+    ),
+  );
+  const tile = {
+    positions,
+    sunlight,
+    groups: materials.map((_, material) => ({
+      material,
+      start: material * 3,
+      count: material === 4 ? 6 : 3,
+    })),
+  };
+  const batches = surface.surfaceBatches(tile, materials, true, true);
+  expect([...batches.keys()]).toEqual(["grass", "wood"]);
+  expect([...batches.get("grass")!.positions]).toEqual(triangle(70));
+  expect([...batches.get("grass")!.uv]).toEqual([0, 0, 0, 1, 1, 0]);
+  expect([...batches.get("wood")!.positions]).toEqual(triangle(73, 7));
+  expect([
+    ...surface.surfaceBatches(tile, materials, false, false).keys(),
+  ]).toEqual(["grass", "stone", "leaves", "wood"]);
+});
+
+it("keeps exposed water despite zero BlueMap skylight, but not water under rock", () => {
+  const positions = Float32Array.of(
+    0,
+    62,
+    0,
+    0,
+    62,
+    1,
+    1,
+    62,
+    0,
+    2,
+    20,
+    0,
+    2,
+    20,
+    1,
+    3,
+    20,
+    0,
+    2,
+    70,
+    0,
+    2,
+    70,
+    1,
+    3,
+    70,
+    0,
+  );
+  const groups = [
+    { material: 0, start: 0, count: 6 },
+    { material: 1, start: 6, count: 3 },
+  ];
+  const sunlight = Uint8Array.of(0, 0, 0, 0, 0, 0, 15, 15, 15);
+  const batches = surface.surfaceBatches(
+    { positions, groups, sunlight },
+    ["water", "stone"],
+    true,
+    true,
+  );
+  expect([...batches.get("water")!.positions]).toEqual([
+    ...positions.slice(0, 9),
+  ]);
+});
+
+it("keeps the upper surface and omits covered cave triangles without skylight data", () => {
+  const positions = Float32Array.of(
+    0,
+    20,
+    0,
+    0,
+    20,
+    1,
+    1,
+    20,
+    0,
+    0,
+    70,
+    0,
+    0,
+    70,
+    1,
+    1,
+    70,
+    0,
+  );
+  expect([
+    ...surface.surfaceBatches({ positions }, [], true, true).get("stone")!
+      .positions,
+  ]).toEqual([...positions.slice(9)]);
+  expect([
+    ...surface.surfaceBatches({ positions }, [], false, true).get("stone")!
+      .positions,
+  ]).toEqual([...positions]);
+});

@@ -88,7 +88,7 @@ import type { LocalModels } from "./render/localModels";
 import { Inventory } from "./Inventory";
 import { stamp, toggle } from "./core/materials";
 import { Projects } from "./Projects";
-import { World, restore, type Landscape } from "./world/World";
+import { World, restore, upgradeTerrainMaterials, type Landscape } from "./world/World";
 import { Map as MapIcon } from "lucide-react";
 import { Spaces, type Inspection } from "./Spaces";
 import { analyze, type Zone } from "./core/space";
@@ -160,7 +160,6 @@ function App({
   const [terrainOnly, setTerrainOnly] = useState(false);
   const [land, displayLand] = useState<Landscape>({
     tiles: [],
-    opacity: 0.55,
     map: "world",
     center: { x: 16, y: 70, z: 16 },
     radius: 0,
@@ -181,6 +180,17 @@ function App({
       disposed = true;
     };
   }, [initial]);
+  useEffect(() => {
+    let active = true;
+    void upgradeTerrainMaterials(land).then((materials) => {
+      if (!active || !materials) return;
+      displayLand((previous) => previous.tiles === land.tiles && !previous.materials
+        ? { ...previous, materials } : previous);
+      setSite((previous) => previous?.map === land.map && !previous.materials
+        ? { ...previous, materials } : previous);
+    });
+    return () => { active = false; };
+  }, [land.tiles, land.materials]);
   function setLand(next: Landscape) {
     const { tiles, ...settings } = next;
     displayLand(next);

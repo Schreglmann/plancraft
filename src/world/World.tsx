@@ -2,17 +2,41 @@ import { useEffect, useRef, useState } from "react";
 import { X, RefreshCw, Trash2 } from "lucide-react";
 import { TileCache, type Result } from "./cache";
 import { area, maps } from "./tiles";
+import {
+  maxCatalogueEntries,
+  terrainStyles,
+  type TerrainStyle,
+} from "./decorations";
 import { MapOverview } from "./Overview";
 import type { Point } from "../core/plan";
 const cache = new TileCache();
+async function loadMaterials(map: string): Promise<TerrainStyle[] | undefined> {
+  try {
+    const response = await fetch(`/api/terrain/decorations/${map}`, {
+      headers: { "X-Plancraft": "terrain" },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!response.ok) return undefined;
+    const ids: unknown = await response.json();
+    return Array.isArray(ids) &&
+      ids.length <= maxCatalogueEntries &&
+      ids.every((id) => terrainStyles.includes(id))
+      ? (ids as TerrainStyle[])
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
 export type Landscape = {
   tiles: Result[];
   visible: boolean;
-  opacity: number;
   map: string;
   center: Point;
   radius: number;
   requested: number;
+  materials?: TerrainStyle[];
+  hideDecorations?: boolean;
+  showUnderground?: boolean;
 };
 export type Site = Omit<Landscape, "tiles">;
 export async function restore(site: Site) {
@@ -21,11 +45,16 @@ export async function restore(site: Site) {
   for (const t of area(site.map, site.center.x, site.center.z, site.radius)) {
     const item = await cache.cached(t).catch(() => undefined);
     if (!item) continue;
-    used += item.positions.byteLength;
+    used += item.positions.byteLength + (item.sunlight?.byteLength ?? 0);
     if (used > 24 * 1024 * 1024) break;
     tiles.push(item);
   }
   return { ...site, tiles, visible: site.visible && tiles.length > 0 };
+}
+export function upgradeTerrainMaterials(land: Landscape) {
+  return land.tiles.length && !land.materials && navigator.onLine
+    ? loadMaterials(land.map)
+    : Promise.resolve(undefined);
 }
 export function World({
   land,
@@ -52,8 +81,11 @@ export function World({
 }) {
   const cancelled = useRef(false);
   const initialCenter = !hasSite && location ? location : land.center;
-  const dlg = useRef<HTMLDialogElement>(null),
-    [map, setMap] = useState(intendedMap ?? land.map),
+  const dlg = useRef<HTMLDialogElement>(null);
+  const [filterDecorations, setFilterDecorations] = useState(
+    land.hideDecorations ?? true,
+  );
+  const [map, setMap] = useState(intendedMap ?? land.map),
     [coords, setCoords] = useState(
       [
         initialCenter.x,
@@ -97,7 +129,7 @@ export function World({
         if (cancelled.current) return;
         try {
           const item = await cache.read(tile, refresh);
-          used += item.positions.byteLength;
+          used += item.positions.byteLength + (item.sunlight?.byteLength ?? 0);
           if (used > 24 * 1024 * 1024) break;
           tiles.push(item);
         } catch {
@@ -109,6 +141,12 @@ export function World({
         throw Error(
           "Keine Tiles verfügbar. Karte, Bereich und lokalen Plancraft-Server prüfen.",
         );
+      const knownMaterials = land.map === map ? land.materials : undefined;
+      const materials =
+        !refresh && knownMaterials
+          ? knownMaterials
+          : ((await loadMaterials(map)) ?? knownMaterials);
+      if (cancelled.current) return;
       if (tiles.length < selected.length)
         setError("Teilweise geladen. Fehlende Bereiche sind unbekannt.");
       setLand({
@@ -116,6 +154,8 @@ export function World({
         map,
         tiles,
         requested: selected.length,
+        materials,
+        hideDecorations: filterDecorations,
         visible: true,
         center: { x, y, z },
         radius: r,
@@ -195,7 +235,21 @@ export function World({
           Plan an diese Koordinaten verschieben
         </label>
         {movePlan && <small>X/Z setzen die Planmitte, Y die Unterkante.</small>}
-        <small>Radius 0–32 · ganze Tiles · keine automatischen Abrufe</small>
+        <small>
+          Radius 1–32: begrenzter Ausschnitt · Radius 0: eine ganze Kachel
+        </small>
+        <label>
+          <input
+            type="checkbox"
+            checked={filterDecorations}
+            onChange={(e) => {
+              setFilterDecorations(e.target.checked);
+              if (land.tiles.length && land.map === map)
+                setLand({ ...land, hideDecorations: e.target.checked });
+            }}
+          />
+          Bäume, kleine Pflanzen und Fackeln ausblenden
+        </label>
         <MapOverview
           key={map}
           map={map}
@@ -240,19 +294,24 @@ export function World({
             >
               {land.visible ? "Terrain ausblenden" : "Terrain einblenden"}
             </button>
-            <label>
-              Deckkraft
-              <input
-                type="range"
-                min="0.1"
-                max="1"
-                step="0.05"
-                value={land.opacity}
-                onChange={(e) =>
-                  setLand({ ...land, opacity: Number(e.target.value) })
-                }
-              />
-            </label>
+            {land.map === "world" && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={!!land.showUnderground}
+                  onChange={(e) =>
+                    setLand({ ...land, showUnderground: e.target.checked })
+                  }
+                />
+                Untergrund anzeigen
+              </label>
+            )}
+            {!land.materials && (
+              <small>
+                Materialien nicht verfügbar. Gelände wird in Steinoptik
+                angezeigt.
+              </small>
+            )}
           </>
         )}
         <div className="row">

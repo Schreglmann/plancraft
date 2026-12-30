@@ -1,5 +1,7 @@
 # Änderungen
 
+- **BlueMap:** Deckende, texturierte Oberfläche mit getrennten Materialgruppen. Untergrund und erkannte Bäume, Pflanzen und Fackeln sind standardmäßig ausgeblendet und lassen sich ohne erneuten Kacheldownload einblenden.
+
 - **Gemeinsame Projekte:** Abweichende Projektänderungen haben eine ausdrückliche Auflösung im Projektdialog. Beide Optionen behalten die Projekt-ID bei; ein weiterer Schreibvorgang erfordert eine neue Entscheidung. Reine Revisionswechsel ohne Inhaltsänderung werden automatisch abgeglichen.
 
 - **Bis Layer:** In den Details werden nur die Blöcke des gewählten Layers gezählt. Tiefere Ebenen bleiben in der 3D-Ansicht sichtbar.

@@ -6,15 +6,17 @@ import { terrain } from "./proxy";
 
 const get = vi.hoisted(() => vi.fn());
 vi.mock("node:https", () => ({ get }));
-beforeEach(() => get.mockReset());
+beforeEach(() => {
+  get.mockReset();
+});
 
 async function call(
   headers: Record<string, string>,
   status: number,
   reply: Record<string, string> = {},
   body?: Buffer,
+  url = "/overview/2/world/0/0",
 ) {
-  const url = "/overview/2/world/0/0";
   const request = {
     method: "GET",
     url,
@@ -35,7 +37,7 @@ async function call(
         resolve({ status: this.statusCode, headers: responseHeaders, body });
       },
     });
-    get.mockImplementationOnce((_url, _options, callback) => {
+    get.mockImplementation((_url, _options, callback) => {
       const stream = Object.assign(Readable.from(body ? [body] : []), {
         statusCode: status,
         headers: reply,
@@ -107,4 +109,70 @@ it("forwards validated response metadata on 200 without relaying unrelated heade
     ETag: '"v2"',
     "Last-Modified": date,
   });
+});
+
+it("projects only bounded material categories, not BlueMap texture data", async () => {
+  const json = Buffer.from(
+    JSON.stringify([
+      { resourcePath: "minecraft:block/stone", texture: "private" },
+      { resourcePath: "minecraft:block/oxeye_daisy" },
+      { resourcePath: "custom:block/fake_torch" },
+      { resourcePath: "minecraft:block/wheat_stage7" },
+      { resourcePath: "minecraft:item/torch" },
+      { resourcePath: "minecraft:block/soul_torch" },
+      { resourcePath: "minecraft:block/torchflower_something_else" },
+      { resourcePath: "minecraft:block/oak_leaves" },
+    ]),
+  );
+  const result = await call(
+    { cookie: "private", "if-none-match": '"ignored"' },
+    200,
+    {
+      "content-type": "application/json; charset=utf-8",
+      "set-cookie": "ignored",
+    },
+    json,
+    "/decorations/world",
+  );
+  expect(result).toMatchObject({
+    status: 200,
+    body: '["stone","plant","stone","plant","stone","light","stone","leaves"]',
+    upstream: { "Accept-Encoding": "identity" },
+  });
+  expect(get.mock.calls[0][0]).toBe(
+    "https://minecraft.schreglmann.at/maps/world/textures.json",
+  );
+  expect(get.mock.calls[0][1].headers).toEqual({
+    "Accept-Encoding": "identity",
+  });
+  expect(result.headers).not.toHaveProperty("set-cookie");
+});
+
+it("rejects unsafe catalogue URLs, oversized catalogues and malformed entries", async () => {
+  const mime = { "content-type": "application/json" };
+  for (const path of [
+    "/decorations/other",
+    "/decorations/world?url=http://example.org",
+  ]) {
+    expect(await call({}, 200, mime, Buffer.from("[]"), path)).toMatchObject({
+      status: 400,
+    });
+  }
+  expect(get).not.toHaveBeenCalled();
+  const path = "/decorations/world";
+  expect(
+    await call(
+      { "sec-fetch-site": "cross-site" },
+      200,
+      mime,
+      Buffer.from("[]"),
+      path,
+    ),
+  ).toMatchObject({ status: 403 });
+  expect(await call({}, 200, mime, Buffer.from("[null]"), path)).toMatchObject({
+    status: 502,
+  });
+  expect(
+    await call({}, 200, mime, Buffer.alloc((4 << 20) + 1), path),
+  ).toMatchObject({ status: 413 });
 });

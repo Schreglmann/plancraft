@@ -1,7 +1,8 @@
 import { get } from "node:https";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { conditions, validators } from "./validators.ts";
-import { maxPacked, tilePath } from "./tiles.ts";
+import { maps, maxPacked, tilePath } from "./tiles.ts";
+import { terrainMaterials, maxCatalogueBytes } from "./decorations.ts";
 import {
   maxOverview,
   overviewLod,
@@ -22,32 +23,48 @@ export function terrain(req: IncomingMessage, res: ServerResponse) {
       req.headers["sec-fetch-site"] !== "same-origin")
   )
     return fail(403);
+  const catalogue = /^\/decorations\/([a-z_]+)$/.exec(req.url ?? "");
   const parts =
     /^\/(overview\/(?:([123])\/)?)?([a-z_]+)\/(-?\d{1,7})\/(-?\d{1,7})$/.exec(
       req.url ?? "",
     );
-  if (!parts) return fail(400);
-  const overview = !!parts[1];
-  const responseType = overview ? "image/png" : "application/gzip";
-  const maxBytes = overview ? maxOverview : maxPacked;
+  if (!parts && !catalogue) return fail(400);
+  const overview = !!parts?.[1];
+  const responseType = catalogue
+    ? "application/json"
+    : overview
+      ? "image/png"
+      : "application/gzip";
+  const maxBytes = catalogue
+    ? maxCatalogueBytes
+    : overview
+      ? maxOverview
+      : maxPacked;
   let path: string;
   try {
-    const tile = { map: parts[3], x: Number(parts[4]), z: Number(parts[5]) };
-    path = overview
-      ? overviewPath({ ...tile, lod: overviewLod(Number(parts[2] ?? 1)) })
-      : tilePath(tile);
+    if (catalogue) {
+      if (!maps.includes(catalogue[1])) return fail(400);
+      path = `/maps/${catalogue[1]}/textures.json`;
+    } else if (parts) {
+      const tile = { map: parts[3], x: Number(parts[4]), z: Number(parts[5]) };
+      path = overview
+        ? overviewPath({ ...tile, lod: overviewLod(Number(parts[2] ?? 1)) })
+        : tilePath(tile);
+    } else return fail(400);
   } catch {
     return fail(400);
   }
-  const conditional = conditions(
-    req.headers["if-none-match"],
-    req.headers["if-modified-since"],
-  );
+  const conditional = catalogue
+    ? {}
+    : conditions(
+        req.headers["if-none-match"],
+        req.headers["if-modified-since"],
+      );
   const upstream = get(
     "https://minecraft.schreglmann.at" + path,
     {
       headers: {
-        "Accept-Encoding": overview ? "identity" : "gzip",
+        "Accept-Encoding": overview || catalogue ? "identity" : "gzip",
         ...conditional,
       },
       signal: AbortSignal.timeout(15000),
@@ -58,11 +75,12 @@ export function terrain(req: IncomingMessage, res: ServerResponse) {
         return fail(304);
       }
       const encoding = r.headers["content-encoding"];
+      const contentType = r.headers["content-type"]?.split(";", 1)[0].trim();
       if (
         r.statusCode !== 200 ||
-        (overview
+        (overview || catalogue
           ? (encoding && encoding !== "identity") ||
-            r.headers["content-type"] !== "image/png"
+            contentType !== responseType
           : encoding !== "gzip")
       ) {
         r.destroy();
@@ -77,6 +95,12 @@ export function terrain(req: IncomingMessage, res: ServerResponse) {
           chunks.push(part);
         }
         const data = Buffer.concat(chunks);
+        if (catalogue) {
+          const ids = terrainMaterials(JSON.parse(data.toString("utf8")));
+          res.setHeader("Content-Type", "application/json");
+          res.end(JSON.stringify(ids));
+          return;
+        }
         if (overview) validateOverview(data);
         const { etag, lastModified } = validators(
           r.headers.etag,

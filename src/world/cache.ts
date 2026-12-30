@@ -1,5 +1,11 @@
 import { createStore, get, promisifyRequest } from "idb-keyval";
-import { inflate, type Tile, tilePath, maxPacked } from "./tiles";
+import {
+  inflate,
+  type MaterialGroup,
+  type Tile,
+  tilePath,
+  maxPacked,
+} from "./tiles";
 import {
   maxOverview,
   overviewPath,
@@ -11,7 +17,13 @@ type Payload = { data: ArrayBuffer; time: number } & Partial<
   ReturnType<typeof validators>
 >;
 type Entry = { map: string; key: string; bytes: number; time: number };
-export type Result = { tile: Tile; positions: Float32Array; time: number };
+export type Result = {
+  tile: Tile;
+  positions: Float32Array;
+  groups?: MaterialGroup[];
+  sunlight?: Uint8Array;
+  time: number;
+};
 const db = createStore("plancraft-terrain-v1", "tiles");
 const index = "lru";
 function change(action: (rows: Entry[], store: IDBObjectStore) => Entry[]) {
@@ -61,9 +73,9 @@ export class TileCache {
     );
     if (payload.data.byteLength > Math.min(this.limit, maxPacked))
       throw Error("Cache-Limit");
-    const { positions } = await inflate(payload.data);
+    const decoded = await inflate(payload.data);
     await this.remember(tile, key, payload, payload === cached);
-    return { tile, positions, time: payload.time };
+    return { tile, ...decoded, time: payload.time };
   }
   readOverview(tile: OverviewTile, refresh = false) {
     const key = overviewPath(tile);

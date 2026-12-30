@@ -1,7 +1,10 @@
 import type { Bookmark } from "./bookmarks";
 import type { Zone } from "../core/space";
 import type { Landscape } from "../world/World";
-import { tileStart } from "../world/tiles";
+import { tileStart, terrainCrop } from "../world/tiles";
+import { surfaceBatches } from "../world/surface";
+import type { TerrainStyle } from "../world/decorations";
+import { terrainMaterial } from "./terrainMaterial";
 import type { Point } from "../core/plan";
 import { MAX_EDITOR_SELECTION } from "../core/edit";
 import * as T from "three";
@@ -237,14 +240,10 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   proposal.add(line, ends);
   const surface = new T.Group();
   world.add(surface);
-  const rock = new T.MeshLambertMaterial({
-    color: 0x82a1a1,
-    transparent: true,
-    side: T.DoubleSide,
-    flatShading: true,
-    depthWrite: false,
-  });
+  renderer.localClippingEnabled = true;
+  const terrainMaterials = new Map<TerrainStyle, T.MeshLambertMaterial>();
   let source: Landscape["tiles"] | undefined;
+  let palette: Landscape["materials"], wasSurfaceOnly: boolean, wereDecorationsHidden: boolean;
   function freeTerrain() {
     for (const mesh of surface.children) (mesh as T.Mesh).geometry.dispose();
     surface.clear();
@@ -324,22 +323,59 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
       draw();
     },
     terrain(land: Landscape, origin: Point) {
-      if (source !== land.tiles) {
+      const surfaceOnly = land.map === "world" && !land.showUnderground;
+      const hideDecorations = land.hideDecorations !== false;
+      if (source !== land.tiles || palette !== land.materials || wasSurfaceOnly !== surfaceOnly || wereDecorationsHidden !== hideDecorations) {
         freeTerrain();
         source = land.tiles;
-        for (const { positions, tile } of source) {
-          const geo = new T.BufferGeometry();
-          geo.setAttribute("position", new T.BufferAttribute(positions, 3));
-          const mesh = new T.Mesh(geo, rock);
-          mesh.position.set(tileStart(tile.x), 0, tileStart(tile.z));
-          surface.add(mesh);
+        palette = land.materials;
+        wasSurfaceOnly = surfaceOnly;
+        wereDecorationsHidden = hideDecorations;
+        for (const item of source) {
+          for (const [style, { positions, uv }] of surfaceBatches(item, palette ?? [], surfaceOnly, hideDecorations)) {
+            let material = terrainMaterials.get(style);
+            if (!material) terrainMaterials.set(style, material = terrainMaterial(style));
+            const geo = new T.BufferGeometry();
+            geo.setAttribute("position", new T.BufferAttribute(positions, 3));
+            geo.setAttribute("uv", new T.BufferAttribute(uv, 2));
+            geo.computeVertexNormals();
+            const mesh = new T.Mesh(geo, material);
+            mesh.renderOrder = -1;
+            mesh.position.set(tileStart(item.tile.x), 0, tileStart(item.tile.z));
+            surface.add(mesh);
+          }
         }
       }
       surface.position.set(-origin.x - 0.5, -origin.y - 0.5, -origin.z - 0.5);
+      const { minX, maxX, minZ, maxZ } = terrainCrop(
+        land.center.x,
+        land.center.z,
+        origin.x,
+        origin.z,
+        land.radius,
+      );
+      const clippingPlanes = [
+        new T.Plane(new T.Vector3(1, 0, 0), -minX),
+        new T.Plane(new T.Vector3(-1, 0, 0), maxX),
+        new T.Plane(new T.Vector3(0, 0, 1), -minZ),
+        new T.Plane(new T.Vector3(0, 0, -1), maxZ),
+      ];
+      for (const material of terrainMaterials.values()) material.clippingPlanes = clippingPlanes;
       surface.visible = land.visible;
-      rock.opacity = land.opacity;
-      rock.depthWrite = land.opacity === 1;
       el.dataset.terrain = String(land.visible ? land.tiles.length : 0);
+      el.dataset.terrainVertices = String(
+        surface.children.reduce(
+          (sum, mesh) => sum + (mesh as T.Mesh).geometry.getAttribute("position").count,
+          0,
+        ),
+      );
+      el.dataset.terrainSourceVertices = String(
+        land.tiles.reduce((sum, tile) => sum + tile.positions.length / 3, 0),
+      );
+      el.dataset.terrainGroups = String(
+        land.tiles.reduce((sum, tile) => sum + (tile.groups?.length ?? 0), 0),
+      );
+      el.dataset.terrainBounds = `${minX},${maxX},${minZ},${maxZ}`;
       draw();
     },
     measure(a?: Point, b?: Point) {
@@ -599,7 +635,10 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
         m.dispose();
       }
       freeTerrain();
-      rock.dispose();
+      for (const material of terrainMaterials.values()) {
+        material.map?.dispose();
+        material.dispose();
+      }
       clearZones();
       paints.forEach((m) => m.dispose());
       renderer.dispose();

@@ -31,8 +31,33 @@ export function area(map: string, x: number, z: number, r: number) {
   const cost = (t: Tile) => (t.x - index(x)) ** 2 + (t.z - index(z)) ** 2;
   return tiles.sort((a, b) => cost(a) - cost(b) || a.z - b.z || a.x - b.x);
 }
+export function terrainCrop(
+  centerX: number,
+  centerZ: number,
+  originX: number,
+  originZ: number,
+  radius: number,
+) {
+  const minX =
+      radius === 0
+        ? tileStart(Math.floor((centerX - 2) / 32)) - originX - 0.5
+        : centerX - originX - radius - 0.5,
+    maxX = radius === 0 ? minX + 32 : centerX - originX + radius + 0.5,
+    minZ =
+      radius === 0
+        ? tileStart(Math.floor((centerZ - 2) / 32)) - originZ - 0.5
+        : centerZ - originZ - radius - 0.5,
+    maxZ = radius === 0 ? minZ + 32 : centerZ - originZ + radius + 0.5;
+  return { minX, maxX, minZ, maxZ };
+}
 // BlueMap 5.31 PRBM v1. Only nonindexed geometry is accepted.
-export function decodeTile(buffer: ArrayBuffer) {
+export type MaterialGroup = { material: number; start: number; count: number };
+export type DecodedTile = {
+  positions: Float32Array;
+  groups: MaterialGroup[];
+  sunlight?: Uint8Array;
+};
+export function decodeTile(buffer: ArrayBuffer): DecodedTile {
   const b = new Uint8Array(buffer),
     v = new DataView(buffer);
   check(
@@ -50,7 +75,8 @@ export function decodeTile(buffer: ArrayBuffer) {
       : b[4] + 256 * b[3] + 65536 * b[2];
   check(n % 3 === 0 && n <= 500000);
   let cursor = 8,
-    positions: Float32Array | undefined;
+    positions: Float32Array | undefined,
+    sunlight: Uint8Array | undefined;
   const decoder = new TextDecoder();
   for (let i = 0; i < (b[1] & 31); i++) {
     const zero = b.indexOf(0, cursor);
@@ -71,10 +97,37 @@ export function decodeTile(buffer: ArrayBuffer) {
         check(Number.isFinite(val) && Math.abs(val) < 100000);
         positions[j] = val;
       }
+    } else if (name === "sunlight") {
+      check(!sunlight && channels === 1 && (encoding === 3 || encoding === 7));
+      sunlight = b.slice(start, cursor);
+      check(sunlight.every((light) => light <= 15));
     }
   }
   check(positions);
-  return { positions };
+  cursor = Math.ceil(cursor / 4) * 4;
+  const groups: MaterialGroup[] = [];
+  while (cursor + 4 <= b.length) {
+    const material = v.getInt32(cursor, little);
+    if (material === -1) break;
+    check(cursor + 12 <= b.length);
+    const start = v.getInt32(cursor + 4, little),
+      count = v.getInt32(cursor + 8, little);
+    check(
+      material >= 0 &&
+        start >= 0 &&
+        count > 0 &&
+        start % 3 === 0 &&
+        count % 3 === 0 &&
+        start + count <= n,
+    );
+    groups.push({ material, start, count });
+    check(groups.length <= n / 3);
+    cursor += 12;
+  }
+  groups.sort((a, b) => a.start - b.start);
+  for (let i = 1; i < groups.length; i++)
+    check(groups[i - 1].start + groups[i - 1].count <= groups[i].start);
+  return { positions, groups, sunlight };
 }
 export async function inflate(data: ArrayBuffer) {
   check(data.byteLength <= maxPacked);

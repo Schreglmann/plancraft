@@ -25,7 +25,11 @@ test("opt-in: load one public surface and reuse its IndexedDB copy", async ({
   );
   let requests = 0;
   page.on("request", (req) => {
-    if (req.url().includes("/api/terrain/")) requests++;
+    if (
+      req.url().includes("/api/terrain/") &&
+      !req.url().includes("/decorations/")
+    )
+      requests++;
   });
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -51,6 +55,19 @@ test("opt-in: load one public surface and reuse its IndexedDB copy", async ({
     await button("Karte schließen").click();
     const scene = page.locator("canvas");
     await expect(scene).toHaveAttribute("data-terrain", "1");
+    if (i === 0) {
+      await expect(scene).toHaveAttribute(
+        "data-terrain-groups",
+        /^(?:[1-9]\d*)$/,
+      );
+      await expect
+        .poll(async () =>
+          Number(await scene.getAttribute("data-terrain-vertices")),
+        )
+        .toBeLessThan(
+          Number(await scene.getAttribute("data-terrain-source-vertices")),
+        );
+    }
     if (i === 1) {
       await button("Aushubplanung").click();
       await button("Oberfläche prüfen").click();
@@ -102,7 +119,9 @@ test("cancelling an outstanding request leaves the original position intact", as
   await expect(page.locator("canvas")).toHaveAttribute("data-terrain", "0");
 });
 
-test("loads terrain around an imported project's own location without moving the plan", async ({ page }) => {
+test("loads terrain around an imported project's own location without moving the plan", async ({
+  page,
+}) => {
   const raw = Buffer.alloc(20 + 9 * 4);
   raw.set([1, 1, 3]);
   raw.write("position", 8);
@@ -112,8 +131,12 @@ test("loads terrain around an imported project's own location without moving the
   );
   const requests: string[] = [];
   await page.route("**/api/terrain/**", async (route) => {
-    requests.push(new URL(route.request().url()).pathname);
-    await route.fulfill({ contentType: "application/gzip", body: gzipSync(raw) });
+    const path = new URL(route.request().url()).pathname;
+    if (!path.includes("/decorations/")) requests.push(path);
+    await route.fulfill({
+      contentType: "application/gzip",
+      body: gzipSync(raw),
+    });
   });
   const btn = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto("/");
@@ -122,21 +145,29 @@ test("loads terrain around an imported project's own location without moving the
   await page.locator("input[type=file]").setInputFiles({
     name: "Positionierter-Bauplan.plancraft.json",
     mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify({
-      format: "plancraft", version: 1, name: "Positionierter Bauplan",
-      origin: { x: -180, y: 101, z: 461 },
-      blocks: [{ x: 2, y: 3, z: 4, id: "minecraft:stone", states: {} }],
-      built: [],
-    })),
+    buffer: Buffer.from(
+      JSON.stringify({
+        format: "plancraft",
+        version: 1,
+        name: "Positionierter Bauplan",
+        origin: { x: -180, y: 101, z: 461 },
+        blocks: [{ x: 2, y: 3, z: 4, id: "minecraft:stone", states: {} }],
+        built: [],
+      }),
+    ),
   });
   await btn("Als neues Projekt importieren").click();
-  await expect(page.getByRole("heading", { name: "Projekte", exact: true })).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Projekte", exact: true }),
+  ).toHaveCount(0);
   await expect(page.locator("output")).toHaveText("Y 104");
   await btn("BlueMap").click();
   await expect(page.getByLabel("X", { exact: true })).toHaveValue("-178");
   await expect(page.getByLabel("Y", { exact: true })).toHaveValue("104");
   await expect(page.getByLabel("Z", { exact: true })).toHaveValue("465");
-  await expect(page.getByLabel("Plan an diese Koordinaten verschieben")).not.toBeChecked();
+  await expect(
+    page.getByLabel("Plan an diese Koordinaten verschieben"),
+  ).not.toBeChecked();
   await page.getByLabel("X", { exact: true }).fill("-176");
   await page.getByLabel("Y", { exact: true }).fill("130");
   await page.getByLabel("Z", { exact: true }).fill("463");
@@ -147,7 +178,9 @@ test("loads terrain around an imported project's own location without moving the
   const scene = page.locator("canvas[aria-label='3D-Bauplan']");
   await expect(scene).toHaveAttribute("data-terrain", "1");
   await expect(page.locator("output")).toHaveText("Y 104");
-  await expect(page.getByRole("status", { name: "Speicherstatus" })).toHaveText("Gespeichert");
+  await expect(page.getByRole("status", { name: "Speicherstatus" })).toHaveText(
+    "Gespeichert",
+  );
   await page.reload();
   await expect(scene).toHaveAttribute("data-terrain", "1");
   await expect(page.locator("output")).toHaveText("Y 104");
@@ -156,11 +189,15 @@ test("loads terrain around an imported project's own location without moving the
   await page.getByText("Export", { exact: true }).click();
   const download = page.waitForEvent("download");
   await btn("JSON herunterladen").click();
-  const saved = await (await import("node:fs/promises")).readFile(await (await download).path(), "utf8");
+  const saved = await (
+    await import("node:fs/promises")
+  ).readFile(await (await download).path(), "utf8");
   expect(JSON.parse(saved).origin).toEqual({ x: -180, y: 101, z: 461 });
 });
 
-test("agent-marked BlueMap projects auto-load their bounded world area without moving the plan", async ({ page }) => {
+test("agent-marked BlueMap projects auto-load their bounded world area without moving the plan", async ({
+  page,
+}) => {
   const raw = Buffer.alloc(20 + 9 * 4);
   raw.set([1, 1, 3]);
   raw.write("position", 8);
@@ -170,8 +207,12 @@ test("agent-marked BlueMap projects auto-load their bounded world area without m
   );
   const requests: string[] = [];
   await page.route("**/api/terrain/**", async (route) => {
-    requests.push(new URL(route.request().url()).pathname);
-    await route.fulfill({ contentType: "application/gzip", body: gzipSync(raw) });
+    const path = new URL(route.request().url()).pathname;
+    if (!path.includes("/decorations/")) requests.push(path);
+    await route.fulfill({
+      contentType: "application/gzip",
+      body: gzipSync(raw),
+    });
   });
   const btn = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto("/");
@@ -180,36 +221,64 @@ test("agent-marked BlueMap projects auto-load their bounded world area without m
   await page.locator("input[type=file]").setInputFiles({
     name: "Marked.plancraft.json",
     mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify({
-      format: "plancraft", version: 1, name: "Marked",
-      origin: { x: -180, y: 101, z: 461 },
-      blueMap: { map: "world", radius: 0 },
-      blocks: [{ x: 2, y: 3, z: 4, id: "minecraft:stone", states: {} }], built: [],
-    })),
+    buffer: Buffer.from(
+      JSON.stringify({
+        format: "plancraft",
+        version: 1,
+        name: "Marked",
+        origin: { x: -180, y: 101, z: 461 },
+        blueMap: { map: "world", radius: 0 },
+        blocks: [{ x: 2, y: 3, z: 4, id: "minecraft:stone", states: {} }],
+        built: [],
+      }),
+    ),
   });
   await btn("Als neues Projekt importieren").click();
-  await expect(page.getByRole("heading", { name: "Projekte", exact: true })).toHaveCount(0);
-  await expect(page.locator("canvas[aria-label='3D-Bauplan']")).toHaveAttribute("data-terrain", "1");
-  await expect(page.getByRole("heading", { name: "BlueMap", exact: true })).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Projekte", exact: true }),
+  ).toHaveCount(0);
+  await expect(page.locator("canvas[aria-label='3D-Bauplan']")).toHaveAttribute(
+    "data-terrain",
+    "1",
+  );
+  await expect(
+    page.getByRole("heading", { name: "BlueMap", exact: true }),
+  ).toHaveCount(0);
   await btn("BlueMap").click();
-  await expect(page.getByTestId("tile-info")).toContainText("1 / 1", { timeout: 5000 });
+  await expect(page.getByTestId("tile-info")).toContainText("1 / 1", {
+    timeout: 5000,
+  });
   await expect(page.getByLabel("X", { exact: true })).toHaveValue("-178");
   await expect(page.getByLabel("Y", { exact: true })).toHaveValue("104");
   await expect(page.getByLabel("Z", { exact: true })).toHaveValue("465");
   await expect(page.getByLabel("Radius")).toHaveValue("0");
-  await expect(page.getByLabel("Plan an diese Koordinaten verschieben")).not.toBeChecked();
+  await expect(
+    page.getByLabel("Plan an diese Koordinaten verschieben"),
+  ).not.toBeChecked();
   expect(requests).toEqual(["/api/terrain/world/-6/14"]);
   await btn("Karte schließen").click();
-  await expect(page.locator("canvas[aria-label='3D-Bauplan']")).toHaveAttribute("data-terrain", "1");
+  await expect(page.locator("canvas[aria-label='3D-Bauplan']")).toHaveAttribute(
+    "data-terrain",
+    "1",
+  );
   await expect(page.locator("output")).toHaveText("Y 104");
-  await expect(page.getByRole("status", { name: "Speicherstatus" })).toHaveText("Gespeichert");
+  await expect(page.getByRole("status", { name: "Speicherstatus" })).toHaveText(
+    "Gespeichert",
+  );
   await page.reload();
-  await expect(page.getByRole("heading", { name: "BlueMap", exact: true })).toHaveCount(0);
-  await expect(page.locator("canvas[aria-label='3D-Bauplan']")).toHaveAttribute("data-terrain", "1");
+  await expect(
+    page.getByRole("heading", { name: "BlueMap", exact: true }),
+  ).toHaveCount(0);
+  await expect(page.locator("canvas[aria-label='3D-Bauplan']")).toHaveAttribute(
+    "data-terrain",
+    "1",
+  );
   expect(requests).toEqual(["/api/terrain/world/-6/14"]);
 });
 
-test("failed automatic terrain load stays recoverable through a manual retry", async ({ page }) => {
+test("failed automatic terrain load stays recoverable through a manual retry", async ({
+  page,
+}) => {
   const raw = Buffer.alloc(20 + 9 * 4);
   raw.set([1, 1, 3]);
   raw.write("position", 8);
@@ -221,7 +290,10 @@ test("failed automatic terrain load stays recoverable through a manual retry", a
   await page.route("**/api/terrain/world_the_end/31/31", async (route) => {
     requests++;
     if (requests === 1) return route.fulfill({ status: 502 });
-    return route.fulfill({ contentType: "application/gzip", body: gzipSync(raw) });
+    return route.fulfill({
+      contentType: "application/gzip",
+      body: gzipSync(raw),
+    });
   });
   const btn = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto("/");
@@ -230,17 +302,184 @@ test("failed automatic terrain load stays recoverable through a manual retry", a
   await page.locator("input[type=file]").setInputFiles({
     name: "Retry.plancraft.json",
     mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify({
-      format: "plancraft", version: 1, name: "Retry",
-      origin: { x: 1000, y: 64, z: 1000 }, blueMap: { map: "world_the_end", radius: 0 },
-      blocks: [{ x: 0, y: 0, z: 0, id: "minecraft:stone", states: {} }], built: [],
-    })),
+    buffer: Buffer.from(
+      JSON.stringify({
+        format: "plancraft",
+        version: 1,
+        name: "Retry",
+        origin: { x: 1000, y: 64, z: 1000 },
+        blueMap: { map: "world_the_end", radius: 0 },
+        blocks: [{ x: 0, y: 0, z: 0, id: "minecraft:stone", states: {} }],
+        built: [],
+      }),
+    ),
   });
   await btn("Als neues Projekt importieren").click();
-  await expect(page.getByRole("alert")).toContainText("Keine Tiles verfügbar", { timeout: 5000 });
+  await expect(page.getByRole("alert")).toContainText("Keine Tiles verfügbar", {
+    timeout: 5000,
+  });
   await btn("Bereich laden").click();
   await expect(page.getByTestId("tile-info")).toContainText("1 / 1");
   expect(requests).toBe(2);
+});
+
+test("renders opaque textured terrain and toggles decorations and caves without refetching", async ({
+  page,
+}, testInfo) => {
+  const raw = Buffer.alloc(44 + 12 * 3 * 4 + 52);
+  raw.set([1, 2, 12]);
+  raw.write("sunlight", 8);
+  raw[17] = 3;
+  raw.set([15, 15, 15, 15, 15, 15, 15, 15, 15, 0, 0, 0], 20);
+  raw.write("position", 32);
+  raw[41] = 33;
+  [
+    6, 70, 6, 6, 70, 14, 14, 70, 6, 14, 70, 14, 14, 70, 6, 6, 70, 14, 7, 71, 7,
+    7, 71, 8, 8, 71, 7, 8, 40, 8, 8, 40, 13, 13, 40, 8,
+  ].forEach((value, i) => raw.writeFloatLE(value, 44 + i * 4));
+  for (let i = 0; i < 4; i++) {
+    raw.writeInt32LE(i, 188 + i * 12);
+    raw.writeInt32LE(i * 3, 192 + i * 12);
+    raw.writeInt32LE(3, 196 + i * 12);
+  }
+  raw.writeInt32LE(-1, 236);
+  const paths: string[] = [];
+  await page.route("**/api/terrain/decorations/world", async (route) => {
+    await route.fulfill({ json: ["grass", "water", "light", "stone"] });
+  });
+  await page.route("**/api/terrain/world/0/0", async (route) => {
+    paths.push(new URL(route.request().url()).pathname);
+    await route.fulfill({
+      contentType: "application/gzip",
+      body: gzipSync(raw),
+    });
+  });
+  await page.goto("/");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await btn("BlueMap").click();
+  await page.getByLabel("X", { exact: true }).fill("10");
+  await page.getByLabel("Y", { exact: true }).fill("70");
+  await page.getByLabel("Z", { exact: true }).fill("10");
+  await page.getByLabel("Radius").fill("4");
+  await page.getByLabel("Plan an diese Koordinaten verschieben").uncheck();
+  await btn("Bereich laden").click();
+  await expect(page.getByTestId("tile-info")).toContainText("1 / 1");
+  await btn("Karte schließen").click();
+  const canvas = page.locator("canvas[aria-label='3D-Bauplan']");
+  await expect(canvas).toHaveAttribute("data-terrain-vertices", "6");
+  await expect(canvas).toHaveAttribute(
+    "data-terrain-bounds",
+    "5.5,14.5,5.5,14.5",
+  );
+  await btn("Draufsicht").click();
+  await btn("Nur Gelände").click();
+  const png = await canvas.screenshot({
+    animations: "disabled",
+    path: testInfo.outputPath("terrain-materials.png"),
+  });
+  const colors = await page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const c = document.createElement("canvas");
+    c.width = image.width;
+    c.height = image.height;
+    const ctx = c.getContext("2d")!;
+    ctx.drawImage(image, 0, 0);
+    const bytes = ctx.getImageData(0, 0, c.width, c.height).data;
+    const grass = new Set<number>(),
+      water = new Set<number>();
+    for (let i = 0; i < bytes.length; i += 4) {
+      const [r, g, b] = [bytes[i], bytes[i + 1], bytes[i + 2]];
+      if (g > r + 14 && g > b + 22) grass.add((r << 16) | (g << 8) | b);
+      if (b > r + 27 && b > g + 15) water.add((r << 16) | (g << 8) | b);
+    }
+    return [grass.size, water.size];
+  }, png.toString("base64"));
+  expect(colors[0]).toBeGreaterThan(10);
+  expect(colors[1]).toBeGreaterThan(10);
+  await btn("BlueMap").click();
+  await page
+    .getByLabel("Bäume, kleine Pflanzen und Fackeln ausblenden")
+    .uncheck();
+  await expect(canvas).toHaveAttribute("data-terrain-vertices", "9");
+  await page.getByLabel("Untergrund anzeigen").check();
+  await btn("Karte schließen").click();
+  await expect(canvas).toHaveAttribute("data-terrain-vertices", "12");
+  await expect(page.getByRole("status", { name: "Speicherstatus" })).toHaveText(
+    "Gespeichert",
+  );
+  await page.reload();
+  await expect(canvas).toHaveAttribute("data-terrain-vertices", "12");
+  await btn("BlueMap").click();
+  await expect(
+    page.getByLabel("Bäume, kleine Pflanzen und Fackeln ausblenden"),
+  ).not.toBeChecked();
+  expect(paths).toEqual(["/api/terrain/world/0/0"]);
+});
+
+test("the planned block wins over a coplanar BlueMap face", async ({
+  page,
+}) => {
+  const raw = Buffer.alloc(20 + 6 * 3 * 4);
+  raw.set([1, 1, 6]);
+  raw.write("position", 8);
+  raw[17] = 33;
+  // A slightly inset plane with the same world Y as the block's top.
+  [
+    14.1, 71, 14.1, 14.1, 71, 14.9, 14.9, 71, 14.9, 14.1, 71, 14.1, 14.9, 71,
+    14.9, 14.9, 71, 14.1,
+  ].forEach((value, i) => raw.writeFloatLE(value, 20 + i * 4));
+  await page.route("**/api/terrain/decorations/world", (route) =>
+    route.fulfill({ json: [] }),
+  );
+  await page.route("**/api/terrain/world/0/0", (route) =>
+    route.fulfill({ contentType: "application/gzip", body: gzipSync(raw) }),
+  );
+  await page.goto("/");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await btn("Projekte").click();
+  await page.getByText("Import", { exact: true }).click();
+  await page.locator("input[type=file]").setInputFiles({
+    name: "Ueberlagerung.plancraft.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        format: "plancraft",
+        version: 1,
+        name: "Überlagerung",
+        origin: { x: 16, y: 70, z: 16 },
+        built: [],
+        blocks: [{ x: 0, y: 0, z: 0, id: "minecraft:stone", states: {} }],
+      }),
+    ),
+  });
+  await btn("Als neues Projekt importieren").click();
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await btn("Draufsicht").click();
+  const scene = page.getByLabel("3D-Bauplan");
+  const box = (await scene.boundingBox())!;
+  const capture = () =>
+    page.screenshot({
+      animations: "disabled",
+      clip: {
+        x: Math.floor(box.x + box.width / 2 - 20),
+        y: Math.floor(box.y + box.height / 2 - 20),
+        width: 40,
+        height: 40,
+      },
+    });
+  const plan = await capture();
+  await btn("BlueMap").click();
+  await page.getByLabel("Radius").fill("0");
+  await btn("Bereich laden").click();
+  await expect(page.getByTestId("tile-info")).toContainText("1 / 1");
+  await btn("Karte schließen").click();
+  expect((await capture()).equals(plan)).toBe(true);
+  await btn("Nur Gelände").click();
+  expect((await capture()).equals(plan)).toBe(false);
+  await btn("Nur Gelände").click();
+  expect((await capture()).equals(plan)).toBe(true);
 });
 
 test("moves a clipping plane without changing the saved plan or material counts", async ({

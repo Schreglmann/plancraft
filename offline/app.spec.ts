@@ -91,7 +91,9 @@ it("auto-loads a synced BlueMap area once per device without moving its plan", a
       try {
         const urls: string[] = [];
         await page.route("**/api/terrain/**", async (route) => {
-          urls.push(new URL(route.request().url()).pathname);
+          const path = new URL(route.request().url()).pathname;
+          if (path.includes("/decorations/")) return route.fulfill({ json: [] });
+          urls.push(path);
           await route.fulfill({ contentType: "application/gzip", body: gzipSync(raw) });
         });
         const scene = page.locator("canvas[aria-label='3D-Bauplan']");

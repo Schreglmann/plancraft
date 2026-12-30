@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { area, tilePath, decodeTile } from "./tiles";
+import { area, tilePath, decodeTile, terrainCrop } from "./tiles";
 import { readFileSync } from "node:fs";
 it("selects only intersecting 32-cell tiles, nearest first, with decimal path splitting", () => {
   expect(area("world", 2, 2, 1).map((t) => [t.x, t.z])).toEqual([
@@ -13,6 +13,44 @@ it("selects only intersecting 32-cell tiles, nearest first, with decimal path sp
   );
   expect(() => area("../x", 0, 0, 3)).toThrow();
   expect(() => area("world", 0, 0, 1000)).toThrow();
+});
+it("crops exact radii and preserves radius-zero single-tile bounds", () => {
+  expect(terrainCrop(10, 11, 0, 0, 4)).toEqual({
+    minX: 5.5,
+    maxX: 14.5,
+    minZ: 6.5,
+    maxZ: 15.5,
+  });
+  expect(terrainCrop(10, 11, 0, 0, 0)).toEqual({
+    minX: 1.5,
+    maxX: 33.5,
+    minZ: 1.5,
+    maxZ: 33.5,
+  });
+});
+
+it("decodes PRBM material groups and rejects overlapping triangle ranges", () => {
+  const raw = new Uint8Array(8 + 12 + 6 * 3 * 4 + 28);
+  raw.set([1, 1, 6]);
+  raw.set(new TextEncoder().encode("position"), 8);
+  raw[17] = 33;
+  const v = new DataView(raw.buffer);
+  for (let i = 0; i < 18; i++) v.setFloat32(20 + i * 4, i, true);
+  let p = 92;
+  v.setInt32(p, 3, true);
+  v.setInt32(p + 4, 0, true);
+  v.setInt32(p + 8, 3, true);
+  v.setInt32(p + 12, 8, true);
+  v.setInt32(p + 16, 3, true);
+  v.setInt32(p + 20, 3, true);
+  v.setInt32(p + 24, -1, true);
+  const tile = decodeTile(raw.buffer);
+  expect(tile.groups).toEqual([
+    { material: 3, start: 0, count: 3 },
+    { material: 8, start: 3, count: 3 },
+  ]);
+  v.setInt32(p + 16, 0, true);
+  expect(() => decodeTile(raw.buffer)).toThrow();
 });
 it("reads bounded unindexed v1 position triples and rejects truncated payloads", () => {
   const raw = new Uint8Array(56);
