@@ -139,8 +139,10 @@ function App({ initial }: { initial: Draft }) {
     sample = initial.id === "cabin";
   const [origin, place] = useState(
       initial.origin ?? { x: 0, y: sample ? 64 : 0, z: 0 },
-    ),
-    [worldOpen, setWorldOpen] = useState(false);
+    );
+  const [worldOpen, setWorldOpen] = useState<false | "manual" | "auto">(
+    initial.blueMap && !initial.site ? "auto" : false,
+  );
   const [site, setSite] = useState(initial.site);
   const [terrainOnly, setTerrainOnly] = useState(false);
   const [land, displayLand] = useState<Landscape>({
@@ -216,6 +218,7 @@ function App({ initial }: { initial: Draft }) {
     site,
     zones,
     packed,
+    initial.blueMap,
     bookmarks,
   );
   const built = (b: Block) => done.has(stamp(b)),
@@ -576,7 +579,7 @@ function App({ initial }: { initial: Draft }) {
           place={place}
           center={planCenter}
           location={
-            positioned
+            positioned || initial.blueMap
               ? {
                   x: origin.x + planCenter.x,
                   y: origin.y + planCenter.y,
@@ -585,6 +588,9 @@ function App({ initial }: { initial: Draft }) {
               : undefined
           }
           hasSite={!!site}
+          autoLoad={worldOpen === "auto"}
+          map={initial.site ? undefined : initial.blueMap?.map}
+          radius={initial.site ? undefined : initial.blueMap?.radius}
         />
       )}
       {spaces && (
@@ -677,7 +683,7 @@ function App({ initial }: { initial: Draft }) {
           <Tool
             name="BlueMap"
             active={land.visible}
-            action={() => setWorldOpen(true)}
+            action={() => setWorldOpen("manual")}
           >
             <MapIcon />
           </Tool>

@@ -51,7 +51,10 @@ export function syncStore(path: string) {
       if (!match) return error(404);
       const id = match[1];
       if (req.method === "GET") {
-        if (!id) return send(200, index.all());
+        if (!id) {
+          res.setHeader("X-Plancraft-BlueMap", "1");
+          return send(200, index.all());
+        }
         const row = read.get(id);
         if (!row) return error(404);
         res.setHeader("ETag", `"${row.revision}"`);

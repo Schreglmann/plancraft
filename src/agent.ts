@@ -3,7 +3,13 @@ import { schematic } from "./io/schem";
 import { analyze } from "./core/space";
 import { createReadStream } from "node:fs";
 import { basename } from "node:path";
-import { parseProject, serialize, maxJSON, type Portable } from "./io/project";
+import {
+  parseProject,
+  serialize,
+  maxJSON,
+  type BlueMapIntent,
+  type Portable,
+} from "./io/project";
 import { convert } from "./io/convert";
 import { maxFile, decode } from "./io/nbt";
 import { bounds, visible, key } from "./core/plan";
@@ -40,6 +46,16 @@ async function main() {
   const [cmd, file, ...args] = process.argv.slice(2);
   if (cmd === "create_project")
     return generate({ name: file, plan: new Map(), done: new Set() });
+  if (cmd === "set_bluemap") {
+    if (args.length !== 5)
+      throw Error("Erwartet: set_bluemap DATEI MAP RADIUS X Y Z");
+    const d = parseProject((await read(file)).toString());
+    return serialize({
+      ...d,
+      blueMap: { map: args[0] as BlueMapIntent["map"], radius: number(args[1]) },
+      origin: { x: number(args[2]), y: number(args[3]), z: number(args[4]) },
+    });
+  }
   if (cmd === "import_schematic" || cmd === "import_litematic") {
     const { plan, ...source } = convert(
       await decode(Uint8Array.from(await read(file, maxFile))),

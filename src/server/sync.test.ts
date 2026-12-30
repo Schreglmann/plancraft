@@ -69,6 +69,25 @@ it("allows anonymous server clients while preserving browser cross-origin protec
   expect(await (await req()).json()).toHaveLength(1);
 });
 
+it("persists and serves the canonical BlueMap v1 marker on the file-backed project API", async () => {
+  const { req } = await start(join(temp, "blueMap.sqlite"));
+  const marked = serialize({
+    plan: cabin(), done: new Set(), name: "Positioniert",
+    origin: { x: -40, y: 70, z: 8 },
+    blueMap: { map: "world_the_nether", radius: 32 },
+  });
+  const created = await req("", "POST", marked);
+  expect(created.status).toBe(201);
+  const { id } = await created.json();
+  const index = await req();
+  expect(index.headers.get("X-Plancraft-BlueMap")).toBe("1");
+  expect((await index.json()).map((entry: { id: string }) => entry.id)).toContain(id);
+  expect(await (await req("/" + id)).json()).toMatchObject({
+    origin: { x: -40, y: 70, z: 8 },
+    blueMap: { map: "world_the_nether", radius: 32 },
+  });
+});
+
 it("retries a canonical UUID POST idempotently and rejects a different body without updating", async () => {
   const { req } = await start();
   const id = "123e4567-e89b-42d3-a456-426614174000";

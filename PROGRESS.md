@@ -1,4 +1,6 @@
-# Stand · 2026-12-29
+# Stand · 2026-12-30
+
+**Agent-Pläne mit BlueMap-Kontext:** Optionaler v1-Projektmarker (`blueMap` map/radius, gebunden an origin), CLI `set_bluemap` und Node-Bundle `npm run build:agent`. Nur markierte Projekte ohne lokalen Site-Stand starten beim erstmaligen Öffnen einen begrenzten Same-Origin-Tile-Abruf. Bei Erfolg ist der Bauplan mitsamt Gelände ohne weiteren Klick sichtbar. Vorhandene lokale Site-Zustände bleiben cache-only; die Planposition bleibt unverändert. Projekte-API signalisiert `X-Plancraft-BlueMap: 1` auf aktivierter Listen-GET-Antwort; Auth unverändert. Verifiziert: 148 Unit-Tests (2 übersprungen), 12 fokussierte Chromium-Kartentests einschließlich echter BlueMap-Kacheln, 12 Produktions-/Offline-Browsertests (1 übersprungen), darunter automatisches Laden aus der gemeinsamen Bibliothek auf zwei isolierten Geräten. Client-, Server- und Agent-Build erfolgreich. Keine Produktionsänderung.
 
 **Originaltexturen für den Kuhstall:** 137 Slots aus derselben offiziellen Java-26.4.1-Client-JAR, inklusive Lantern-PNG in 16 × 48. Die 108 Platzierungen des echten Projekts liefen im lokalen Produktionsbuild gemeinsam mit vier Live-BlueMap-Tiles, ohne sichtbaren violetten Ersatz und ohne Änderungen am Projekt. Kein Produktions-Rollout.
 

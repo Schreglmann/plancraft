@@ -17,6 +17,7 @@ Das Beispiel erzeugt eine Hülle mit 236 Platzierungen, Eingang, Fenster und Lan
 |---|---|
 | `create_project NAME` | neues Projekt mit Operationen von stdin (leer = keine Aktionen) |
 | `apply DATEI` | Operationen von stdin, gibt neuen Plan aus, Original bleibt unverändert |
+| `set_bluemap DATEI MAP RADIUS X Y Z` | setzt den Weltursprung (X/Y/Z) und markiert den Plan für automatisches Laden von BlueMap |
 | `import_schematic DATEI` / `import_litematic DATEI` | konvertiertes Projekt mit Quellmetadaten |
 | `validate_project DATEI` | statischer v1-Bericht: Anzahl, Fortschritt, lokale Grenzen; keine Funktionsprüfung |
 | `export_project DATEI` | normalisiertes JSON |
@@ -24,6 +25,8 @@ Das Beispiel erzeugt eine Hülle mit 236 Platzierungen, Eingang, Fenster und Lan
 | `get_layer DATEI Y` | Array der lokalen Ebene |
 | `get_materials DATEI [Y]` | total, built, size je Item-ID |
 | `render_preview DATEI [iso\|top\|front\|side]` | eigenständiges SVG |
+
+`set_bluemap` akzeptiert ausschließlich `world`, `world_the_nether` oder `world_the_end` und einen Radius von 0 bis 32. Die drei Koordinaten setzen den Weltursprung des Plans (lokale Position 0/0/0); die Oberfläche wird beim Öffnen um Planmitte und Grenzen geladen. Nur verwenden, wenn BlueMap tatsächlich für die Planung verwendet wurde. Der Befehl verschiebt keine Platzierungen; ein Export/CLI-Durchlauf erhält den Marker. Ohne Marker bleibt das bisherige manuelle, cache-only Verhalten beim Öffnen bestehen. Beispiel: `npm run -s agent -- set_bluemap artifacts/room.plancraft.json world 8 120 64 -30 > artifacts/room-marked.plancraft.json`.
 
 `-` als Datei liest stdin (außer `apply`). Operationen sind ein JSON-Array bis 2 MiB und 10.000 Einträge, zusammen max. 1 Mio. betrachtete Zellen. `place_block` / `remove_block` mit `at:[x,y,z]`; `fill_region`, `create_room` (geschlossene Hülle), `create_tunnel` (offene Stirnseiten; `axis:"x"` oder `"z"`) mit `from` und `to`, je inklusive und aufsteigend. Alle außer Entfernen erwarten `id` und optional `states`. Überbauen nur mit `replace:true`. Innenraum bleibt unberührt, kein automatisches Löschen oder Aushub. Ausgaben unterliegen [JSON-Grenzen](PROJECT.md). Keine Behauptung über Redstone-Funktion oder Survival-Platzierbarkeit.
 

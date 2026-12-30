@@ -158,6 +158,7 @@ export async function create(name: string, project?: Portable, remote?: Link) {
     draft.packed = project.packed;
     draft.source = project.source;
     draft.origin = project.origin;
+    draft.blueMap = project.blueMap;
     draft.zones = project.zones;
     if (remote) draft.syncBody = serialize({ ...project, name });
   }
@@ -204,7 +205,7 @@ class Conflict extends Error {}
 function portable(
   d: Pick<
     Draft,
-    "name" | "plan" | "done" | "packed" | "source" | "origin" | "zones"
+    "name" | "plan" | "done" | "packed" | "source" | "origin" | "blueMap" | "zones"
   >,
 ): Portable {
   return {
@@ -214,6 +215,7 @@ function portable(
     packed: d.packed,
     source: d.source,
     origin: d.origin,
+    blueMap: d.blueMap,
     zones: d.zones,
   };
 }
@@ -308,11 +310,12 @@ export function useSave(
   site?: Site,
   zones?: Draft["zones"],
   packed?: Set<string>,
+  blueMap?: Draft["blueMap"],
   bookmarks?: Draft["bookmarks"],
 ) {
   const snapshot = useMemo(
-    () => ({ plan, done, origin, site, zones, packed, bookmarks }),
-    [plan, done, origin, site, zones, packed, bookmarks],
+    () => ({ plan, done, origin, site, zones, packed, blueMap, bookmarks }),
+    [plan, done, origin, site, zones, packed, blueMap, bookmarks],
   );
   const localQueue = useRef(Promise.resolve());
   const revision = useRef(initial.revision);
@@ -381,6 +384,7 @@ export function useSave(
       prior.done !== done ||
       prior.origin !== origin ||
       prior.packed !== packed ||
+      prior.blueMap !== blueMap ||
       prior.zones !== zones;
     localQueue.current = localQueue.current.then(async () => {
       try {

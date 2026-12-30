@@ -11,7 +11,12 @@ import { stamp, packKey, packedItem, requirements } from "../core/materials";
 import type { Blueprint } from "./convert";
 import type { Tag, Compound } from "./nbt";
 import { zones as validateZones, type Zone } from "../core/space";
+export type BlueMapIntent = {
+  map: "world" | "world_the_nether" | "world_the_end";
+  radius: number;
+};
 export type Portable = {
+  blueMap?: BlueMapIntent;
   packed?: Set<string>;
   zones?: Zone[];
   origin?: Point;
@@ -86,6 +91,18 @@ function decode(v: unknown, depth = 0): Tag {
     return n;
   });
 }
+function validateBlueMap(value: unknown, origin?: Point): BlueMapIntent {
+  record(value);
+  check(origin !== undefined);
+  check(
+    (value.map === "world" ||
+      value.map === "world_the_nether" ||
+      value.map === "world_the_end") &&
+      withinInteger(value.radius, 32) &&
+      value.radius >= 0,
+  );
+  return { map: value.map as BlueMapIntent["map"], radius: value.radius as number };
+}
 function metadata(s: unknown): Portable["source"] {
   if (s === undefined) return;
   record(s);
@@ -124,6 +141,7 @@ export function serialize({
   done,
   source,
   origin,
+  blueMap,
   zones,
   packed,
 }: Portable) {
@@ -135,6 +153,7 @@ export function serialize({
     version: 1,
     name,
     origin: origin && point(origin),
+    blueMap: blueMap && validateBlueMap(blueMap, origin),
     zones: zones && validateZones(zones),
     blocks,
     packed: packed?.size
@@ -170,6 +189,11 @@ export function parseProject(json: string): Portable {
   const data: unknown = JSON.parse(json);
   record(data);
   const { format, version, name, blocks, built, source } = data;
+  const origin = data.origin === undefined ? undefined : point(data.origin);
+  const blueMap =
+    data.blueMap === undefined
+      ? undefined
+      : validateBlueMap(data.blueMap, origin);
   check(
     format === "plancraft" &&
       version === 1 &&
@@ -233,6 +257,7 @@ export function parseProject(json: string): Portable {
     plan,
     done,
     ...(packed.size ? { packed } : {}),
+    ...(blueMap ? { blueMap } : {}),
     source: metadata(source),
     zones:
       data.zones === undefined

@@ -27,6 +27,13 @@ it("keeps project routes enabled by default for local callers", async () => {
   expect((await fetch(`${origin}/api/projects`)).status).toBe(200);
 });
 
+it("advertises BlueMap v1 marker support on enabled project-list responses", async () => {
+  const origin = await serve();
+  const response = await fetch(`${origin}/api/projects`);
+  expect(response.status).toBe(200);
+  expect(response.headers.get("X-Plancraft-BlueMap")).toBe("1");
+});
+
 it("can disable project routes without disabling the HTTP app", async () => {
   const origin = await serve(false);
   expect((await fetch(`${origin}/api/projects`)).status).toBe(404);

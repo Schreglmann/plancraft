@@ -160,6 +160,89 @@ test("loads terrain around an imported project's own location without moving the
   expect(JSON.parse(saved).origin).toEqual({ x: -180, y: 101, z: 461 });
 });
 
+test("agent-marked BlueMap projects auto-load their bounded world area without moving the plan", async ({ page }) => {
+  const raw = Buffer.alloc(20 + 9 * 4);
+  raw.set([1, 1, 3]);
+  raw.write("position", 8);
+  raw[17] = 33;
+  [0, 100, 0, 0, 100, 32, 32, 100, 32].forEach((value, i) =>
+    raw.writeFloatLE(value, 20 + i * 4),
+  );
+  const requests: string[] = [];
+  await page.route("**/api/terrain/**", async (route) => {
+    requests.push(new URL(route.request().url()).pathname);
+    await route.fulfill({ contentType: "application/gzip", body: gzipSync(raw) });
+  });
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.goto("/");
+  await btn("Projekte").click();
+  await page.getByText("Import", { exact: true }).click();
+  await page.locator("input[type=file]").setInputFiles({
+    name: "Marked.plancraft.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({
+      format: "plancraft", version: 1, name: "Marked",
+      origin: { x: -180, y: 101, z: 461 },
+      blueMap: { map: "world", radius: 0 },
+      blocks: [{ x: 2, y: 3, z: 4, id: "minecraft:stone", states: {} }], built: [],
+    })),
+  });
+  await btn("Als neues Projekt importieren").click();
+  await expect(page.getByRole("heading", { name: "Projekte", exact: true })).toHaveCount(0);
+  await expect(page.locator("canvas[aria-label='3D-Bauplan']")).toHaveAttribute("data-terrain", "1");
+  await expect(page.getByRole("heading", { name: "BlueMap", exact: true })).toHaveCount(0);
+  await btn("BlueMap").click();
+  await expect(page.getByTestId("tile-info")).toContainText("1 / 1", { timeout: 5000 });
+  await expect(page.getByLabel("X", { exact: true })).toHaveValue("-178");
+  await expect(page.getByLabel("Y", { exact: true })).toHaveValue("104");
+  await expect(page.getByLabel("Z", { exact: true })).toHaveValue("465");
+  await expect(page.getByLabel("Radius")).toHaveValue("0");
+  await expect(page.getByLabel("Plan an diese Koordinaten verschieben")).not.toBeChecked();
+  expect(requests).toEqual(["/api/terrain/world/-6/14"]);
+  await btn("Karte schließen").click();
+  await expect(page.locator("canvas[aria-label='3D-Bauplan']")).toHaveAttribute("data-terrain", "1");
+  await expect(page.locator("output")).toHaveText("Y 104");
+  await expect(page.getByRole("status", { name: "Speicherstatus" })).toHaveText("Gespeichert");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "BlueMap", exact: true })).toHaveCount(0);
+  await expect(page.locator("canvas[aria-label='3D-Bauplan']")).toHaveAttribute("data-terrain", "1");
+  expect(requests).toEqual(["/api/terrain/world/-6/14"]);
+});
+
+test("failed automatic terrain load stays recoverable through a manual retry", async ({ page }) => {
+  const raw = Buffer.alloc(20 + 9 * 4);
+  raw.set([1, 1, 3]);
+  raw.write("position", 8);
+  raw[17] = 33;
+  [0, 100, 0, 0, 100, 32, 32, 100, 32].forEach((value, i) =>
+    raw.writeFloatLE(value, 20 + i * 4),
+  );
+  let requests = 0;
+  await page.route("**/api/terrain/world_the_end/31/31", async (route) => {
+    requests++;
+    if (requests === 1) return route.fulfill({ status: 502 });
+    return route.fulfill({ contentType: "application/gzip", body: gzipSync(raw) });
+  });
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.goto("/");
+  await btn("Projekte").click();
+  await page.getByText("Import", { exact: true }).click();
+  await page.locator("input[type=file]").setInputFiles({
+    name: "Retry.plancraft.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({
+      format: "plancraft", version: 1, name: "Retry",
+      origin: { x: 1000, y: 64, z: 1000 }, blueMap: { map: "world_the_end", radius: 0 },
+      blocks: [{ x: 0, y: 0, z: 0, id: "minecraft:stone", states: {} }], built: [],
+    })),
+  });
+  await btn("Als neues Projekt importieren").click();
+  await expect(page.getByRole("alert")).toContainText("Keine Tiles verfügbar", { timeout: 5000 });
+  await btn("Bereich laden").click();
+  await expect(page.getByTestId("tile-info")).toContainText("1 / 1");
+  expect(requests).toBe(2);
+});
+
 test("moves a clipping plane without changing the saved plan or material counts", async ({
   page,
 }) => {

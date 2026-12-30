@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build:server": "vite build --ssr src/server/start.ts --outDir server-dist",
+    "build:agent": "esbuild src/agent.ts --bundle --platform=node --format=esm --target=node24 --external:node:* --outfile=agent-dist/agent.mjs",
     "start": "node --import tsx src/server/start.ts",
     "build": "tsc --noEmit && vite build && node scripts/shell.mjs",
     "test:offline": "npm run build && playwright test -c playwright.offline.ts",
@@ -32,6 +33,7 @@
     "@types/react-dom": "19.3.0",
     "@types/three": "0.188.0",
     "@vitejs/plugin-react": "6.4.0",
+    "esbuild": "0.28.2",
     "fake-indexeddb": "6.2.9",
     "prettier": "3.10.3",
     "tsx": "4.23.16",

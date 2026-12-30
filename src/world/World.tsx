@@ -35,6 +35,9 @@ export function World({
   setLand,
   close,
   place,
+  autoLoad,
+  map: intendedMap,
+  radius: intendedRadius,
 }: {
   land: Landscape;
   center: Point;
@@ -43,17 +46,20 @@ export function World({
   setLand: (l: Landscape) => void;
   close: () => void;
   place: (p: Point) => void;
+  autoLoad?: boolean;
+  map?: string;
+  radius?: number;
 }) {
   const cancelled = useRef(false);
   const initialCenter = !hasSite && location ? location : land.center;
   const dlg = useRef<HTMLDialogElement>(null),
-    [map, setMap] = useState(land.map),
+    [map, setMap] = useState(intendedMap ?? land.map),
     [coords, setCoords] = useState(
       [
         initialCenter.x,
         initialCenter.y,
         initialCenter.z,
-        !hasSite && location ? 16 : land.radius,
+        intendedRadius ?? (!hasSite && location ? 16 : land.radius),
       ].map(String),
     ),
     [movePlan, setMovePlan] = useState(!location && !hasSite),
@@ -68,11 +74,12 @@ export function World({
   useEffect(() => {
     dlg.current!.showModal();
     void update();
+    if (autoLoad) void load(false, true);
     return () => {
       cancelled.current = true;
     };
   }, []);
-  async function load(refresh: boolean) {
+  async function load(refresh: boolean, automatic = false) {
     setBusy(true);
     setError("");
     try {
@@ -115,11 +122,17 @@ export function World({
       });
       if (movePlan)
         place({ x: x - center.x, y: y - center.y, z: z - center.z });
+      if (automatic && tiles.length === selected.length) {
+        cancelled.current = true;
+        close();
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Fehler");
     } finally {
-      await update();
-      setBusy(false);
+      if (!cancelled.current) {
+        await update();
+        if (!cancelled.current) setBusy(false);
+      }
     }
   }
   const count = land.tiles.length;

@@ -41,6 +41,32 @@ it("roundtrips positions, states, progress and typed entity metadata without int
     expect(() => parseProject(JSON.stringify(invalid))).toThrow();
 });
 
+it("roundtrips bounded explicit BlueMap planning intent with an origin", () => {
+  const plan = cabin();
+  const json = serialize({
+    plan,
+    done: new Set(),
+    name: "Berg",
+    origin: { x: 120, y: 64, z: -30 },
+    blueMap: { map: "world_the_nether", radius: 32 },
+  });
+  expect(JSON.parse(json).blueMap).toEqual({ map: "world_the_nether", radius: 32 });
+  expect(parseProject(json).blueMap).toEqual({ map: "world_the_nether", radius: 32 });
+  expect(serialize(parseProject(json))).toBe(json);
+});
+it("rejects malformed or unpositioned BlueMap planning intent", () => {
+  const base = JSON.parse(serialize({
+    plan: cabin(), done: new Set(), name: "Berg", origin: { x: 1, y: 2, z: 3 },
+  }));
+  for (const blueMap of [
+    { map: "world", radius: -1 }, { map: "world", radius: 33 },
+    { map: "unknown", radius: 0 }, { map: "world", radius: 1.5 }, {},
+  ]) expect(() => parseProject(JSON.stringify({ ...base, blueMap }))).toThrow();
+  const noOrigin = { ...base, blueMap: { map: "world", radius: 0 } };
+  delete noOrigin.origin;
+  expect(() => parseProject(JSON.stringify(noOrigin))).toThrow();
+});
+
 it("keeps dig and clearance boxes separate on export", () => {
   const p = { x: 1, y: 2, z: 3 },
     zones = [{ kind: "dig" as const, min: p, max: p }];

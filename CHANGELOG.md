@@ -1,5 +1,11 @@
 # Änderungen
 
+## Agent-Pläne mit BlueMap-Kontext
+
+- V1-Projektmarker `blueMap` mit Map und Radius, nur zusammen mit `origin`; CLI `set_bluemap` und gebündelter `npm run build:agent`-Einstieg.
+- Explizit markierte Agentenprojekte laden beim erstmaligen Öffnen Tiles am Planstand. Lokale Site-Wiederherstellung bleibt cache-only; fehlgeschlagene Auto-Ladevorgänge bleiben manuell wiederholbar.
+- Aktivierte Projekte-API meldet `X-Plancraft-BlueMap: 1` auf der Projektlisten-GET-Antwort. Keine Authentifizierungsänderung.
+
 ## Originaltexturen für den Kuhstall
 
 - 137 statt 128 Texturslots aus der Java-26.4.1-Client-JAR. Stripped Spruce Log nutzt getrennte Mantel- und Stirntexturen; Spruce Fence und Fence Gate teilen Spruce Planks. Hinzu kommen Originaltexturen für Coarse Dirt, Hay Block, Lantern, Barrel, Cauldron, Oxeye Daisy und Poppy. Modelle und Flächenzuordnung bleiben teilweise vereinfacht.
