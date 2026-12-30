@@ -4,6 +4,8 @@ Lokaler Bauplaner für Minecraft Java Survival. [Stand](PROGRESS.md) · [Roadmap
 
 ## Entwicklung
 
+Die Kopfzeile zeigt die Version und bei offiziellen Docker-Images den kurzen Git-Commit der tatsächlich geladenen Weboberfläche. Die Anzeige funktioniert auch offline und kann bei einer zwischengespeicherten Oberfläche vom laufenden Container abweichen.
+
 Node.js 24 LTS oder neuer und npm. Im geklonten Repository:
 
 ```sh

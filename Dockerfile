@@ -3,6 +3,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
+ARG PLANCRAFT_BUILD_REVISION
 RUN npm run build && npm run build:server
 
 FROM node:24-bookworm-slim AS runtime

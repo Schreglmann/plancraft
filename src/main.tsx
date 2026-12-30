@@ -596,7 +596,16 @@ function App({ initial }: { initial: Draft }) {
               <path fill="#69d79a" d="M1 12 14.5 19.5V31L1 23.5Z" />
               <path fill="#39af81" d="M31 12 17.5 19.5V31L23 28V23L31 18.5Z" />
             </svg>
-            Plancraft
+            <span className="brand-text">
+              <span>Plancraft</span>
+              <small className="build-version" aria-label="Plancraft-Version">
+                <span>v{import.meta.env.VITE_PLANCRAFT_VERSION}</span>{" "}
+                <span>
+                  {import.meta.env.VITE_PLANCRAFT_REVISION.slice(0, 7) ||
+                    "lokal"}
+                </span>
+              </small>
+            </span>
           </strong>
           ⌄
         </Tool>

@@ -90,3 +90,4 @@
 - Eigene 16×16-Standardtexturen mit materialtypischen Mustern, separaten Grasblockflächen und Stammquerschnitten. Lokale Overrides bleiben unverändert.
 - Originale Blocktexturen aus der lokalen Minecraft-Java-Client-JAR importieren, ohne Hochladen, inklusive Grasflächen und Laubfärbung.
 - Eine einmalig am Server hinterlegte Client-JAR liefert Originaltexturen automatisch an alle Browser, ohne Import am Gerät.
+- Die Kopfzeile zeigt Version und Build-Commit der geladenen Weboberfläche, auch offline.

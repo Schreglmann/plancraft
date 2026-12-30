@@ -29,6 +29,7 @@ jobs:
       - name: Build Linux amd64 image for Unraid
         run: |
           docker build --platform linux/amd64 --tag "$IMAGE:main" \
+            --build-arg "PLANCRAFT_BUILD_REVISION=$GITHUB_SHA" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" .
       - name: Test container, protected API and persistent volume
@@ -47,6 +48,7 @@ jobs:
           url=http://127.0.0.1:8080
           html=$(curl --fail --silent --show-error "$url/")
           [[ "$html" == *'<title>Plancraft</title>'* ]]
+          [[ "$html" == *"<meta name=\"plancraft-revision\" content=\"$GITHUB_SHA\">"* ]]
           curl --fail --silent --show-error "$url/sw.js" --output /dev/null
           test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$url/api/projects")" = 401
           key=$(docker compose exec -T plancraft cat /data/sync.key)

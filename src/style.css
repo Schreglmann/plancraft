@@ -64,6 +64,26 @@ strong {
   width: 31px;
   height: 31px;
 }
+.brand-text {
+  display: grid;
+  text-align: left;
+  line-height: 1;
+}
+.build-version {
+  color: var(--muted);
+  font: normal 10px/1.2 ui-monospace, monospace;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .brand-text > span {
+    display: none;
+  }
+  .build-version {
+    display: grid;
+    font-size: 9px;
+  }
+}
 .crumb {
   color: #52606b;
   margin: 0 12px;
