@@ -30,22 +30,33 @@ export async function restore(site: Site) {
 export function World({
   land,
   center,
+  location,
+  hasSite,
   setLand,
   close,
   place,
 }: {
   land: Landscape;
   center: Point;
+  location?: Point;
+  hasSite: boolean;
   setLand: (l: Landscape) => void;
   close: () => void;
   place: (p: Point) => void;
 }) {
   const cancelled = useRef(false);
+  const initialCenter = !hasSite && location ? location : land.center;
   const dlg = useRef<HTMLDialogElement>(null),
     [map, setMap] = useState(land.map),
     [coords, setCoords] = useState(
-      [land.center.x, land.center.y, land.center.z, land.radius].map(String),
+      [
+        initialCenter.x,
+        initialCenter.y,
+        initialCenter.z,
+        !hasSite && location ? 16 : land.radius,
+      ].map(String),
     ),
+    [movePlan, setMovePlan] = useState(!location && !hasSite),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [stats, setStats] = useState({ bytes: 0, entries: 0 });
@@ -102,7 +113,8 @@ export function World({
         center: { x, y, z },
         radius: r,
       });
-      place({ x: x - center.x, y: y - center.y, z: z - center.z });
+      if (movePlan)
+        place({ x: x - center.x, y: y - center.y, z: z - center.z });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Fehler");
     } finally {
@@ -132,10 +144,7 @@ export function World({
           <X />
         </button>
       </div>
-      <p>
-        Nur sichtbare Oberflächen. Untergrund unbekannt. Laden setzt die
-        Planmitte auf X/Z und die Unterkante auf Y.
-      </p>
+      <p>Nur sichtbare Oberflächen. Untergrund unbekannt.</p>
       <fieldset disabled={busy} className="world">
         <select
           aria-label="Map"
@@ -164,6 +173,15 @@ export function World({
             </label>
           ))}
         </div>
+        <label>
+          <input
+            type="checkbox"
+            checked={movePlan}
+            onChange={(e) => setMovePlan(e.target.checked)}
+          />
+          Plan an diese Koordinaten verschieben
+        </label>
+        {movePlan && <small>X/Z setzen die Planmitte, Y die Unterkante.</small>}
         <small>Radius 0–32 · ganze Tiles · keine automatischen Abrufe</small>
         <MapOverview
           key={map}

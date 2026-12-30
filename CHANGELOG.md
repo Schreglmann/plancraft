@@ -1,5 +1,9 @@
 # Änderungen
 
+## BlueMap am Bauplatz
+
+- Positionierte Projekte öffnen den BlueMap-Dialog am gespeicherten Bauplatz. Das Laden des Geländes verschiebt den Plan dort nicht; eine Verschiebung muss ausdrücklich gewählt werden.
+
 ## Automatischer Projektabgleich
 
 - Die Web-App synchronisiert Pläne und Baufortschritt hinter einem abgesicherten Pangolin-Zugang automatisch. Der Einrichtungsdialog und die Schlüsseleingabe entfallen; alte Browser-Schlüssel werden entfernt. Pangolin schützt Browser und API-Clients; Plancraft prüft keine Benutzer, Rollen oder API-Schlüssel mehr.

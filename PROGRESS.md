@@ -1,5 +1,7 @@
 # Stand · 2026-12-29
 
+**BlueMap am Bauplatz:** Der Kartendialog positionierter Projekte startet an der Weltposition des Plans. Gelände laden und Plan verschieben sind getrennt; der Kartenausschnitt bleibt ein lokaler Cache. Der echte Kuhstall-Entwurf mit vier live geladenen Overworld-Tiles wurde in Chromium in 3D und nach Neuöffnung geprüft, ohne seinen Planursprung zu ändern.
+
 **Automatischer Abgleich ohne Browser-Schlüssel:** Der Produktionsbuild übernimmt Pläne und ausstehende Änderungen über die geschützte Pangolin-Sitzung, die lokale Speicherung bleibt erhalten. Zwei getrennte Browserprofile, Altentwürfe, Wiederverbindung nach Offline-Änderungen und Revisionskonflikte im lokalen Produktionsbuild geprüft. Plancraft selbst kennt keine Berechtigungen oder API-Schlüssel mehr. Im Container wird die gemeinsame Bibliothek erst für einen isolierten, durch Pangolin geschützten Backend-Zugang aktiviert, siehe `docs/SYNC.md`.
 
 **Projektbibliothek:** Verbundene Browser übernehmen auch nicht geöffnete vorhandene Entwürfe in eine gemeinsame, stabil sortierte Liste. Die unveränderte Beispielhütte bleibt eingebaut. Offene Übertragungen werden nach erneutem Verbindungsaufbau auch nach einem Projektwechsel verarbeitet. Web Locks koordinieren Tabs, If-Match schützt vor Konflikten zwischen Geräten. Zwei isolierte Chromium-Profile mit einer temporären SQLite-Datei, Offline-Projektwechsel, Schreibkonflikt und Wiederaufnahme nach Freigabe der Sperre geprüft. 144 Unit- und 12 Produktions-Browsertests bestanden; keine Abnahme auf echter iPad-Hardware.

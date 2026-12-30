@@ -176,6 +176,13 @@ function App({ initial }: { initial: Draft }) {
     { plan } = history,
     blocks = useMemo(() => [...plan.values()], [plan]),
     { min, max } = useMemo(() => bounds(blocks), [blocks]);
+  const planCenter = {
+    x: Math.floor((min.x + max.x) / 2),
+    y: min.y,
+    z: Math.floor((min.z + max.z) / 2),
+  };
+  const positioned =
+    !sample && blocks.length > 0 && !!(origin.x || origin.y || origin.z);
   const [done, setDone] = useState(initial.done),
     [packed, setPacked] = useState(() => initial.packed ?? new Set<string>()),
     [guide, setGuide] = useState(false),
@@ -567,11 +574,17 @@ function App({ initial }: { initial: Draft }) {
           land={land}
           setLand={setLand}
           place={place}
-          center={{
-            x: Math.floor((min.x + max.x) / 2),
-            y: min.y,
-            z: Math.floor((min.z + max.z) / 2),
-          }}
+          center={planCenter}
+          location={
+            positioned
+              ? {
+                  x: origin.x + planCenter.x,
+                  y: origin.y + planCenter.y,
+                  z: origin.z + planCenter.z,
+                }
+              : undefined
+          }
+          hasSite={!!site}
         />
       )}
       {spaces && (

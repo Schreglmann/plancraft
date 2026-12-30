@@ -17,9 +17,11 @@ Lazy Loading nach explizitem Klick, Radius als quadratischer Ausschnitt ±0–32
 
 ## 2D-Gebietswahl
 
+Bei einem bereits in der Welt positionierten Projekt öffnet **BlueMap** die Koordinaten seiner Planmitte und einen Radius von 16 Blocks. **Bereich laden** zeigt die Oberfläche im 3D-Bauplan, ohne den Plan zu verschieben. Eine neue Position wird nur mit aktiviertem **Plan an diese Koordinaten verschieben** übernommen. Ein zuvor geladener Kartenausschnitt wird auf demselben Gerät gespeichert; auf einem anderen Gerät kann er am synchronisierten Bauplatz erneut geladen werden.
+
 „Kartenvorschau laden“ lädt genau eine PNG-Kachel um die eingegebenen X/Z. Die Auswahl Nah / Umgebung / Übersicht nutzt LOD 1 / 2 / 3; Pfeile öffnen je eine Nachbarkachel derselben Stufe. Die drei geprüften Map-Settings verwenden `s = 500 × 5^(LOD−1)` Blocks pro Kachelseite, mit Index `floor(X/s)` bzw. `floor(Z/s)` ohne HiRes-Offset. Die drei LOD-Stichproben lieferten HTTP 200 und `image/png` ohne `Content-Encoding`; beim LOD-1-Test fehlten HTTP-Validatoren. Maximal 2 MiB und erwartete PNG-Abmessungen 501×1002; nur die ersten 500×500 Farbpixel werden angezeigt, ohne Randpixel oder untere Metadatenhälfte. Die Zuordnung folgt `map/LowresTileLoader.js` und `map/lowres/LowresFragmentShader.js` aus dem unten verlinkten Quellcode. Transparente Bereiche bleiben unbekannt.
 
-Die Vorschau nutzt das vorhandene 32-MiB-LRU-Budget mit separaten Pfadschlüsseln je LOD. Beim Wechsel der Stufe bleibt die sichtbare Auswahl im Ausschnitt, sonst dient die Mitte der geöffneten Kachel als Bezug. Kein automatischer Abruf beim Öffnen, Tippen oder Ändern der Koordinatenfelder. Tippen ändert ausschließlich X/Z im Dialog; erst „Bereich laden“ lädt PRBM und übernimmt den Standort. Ohne Tile bleiben Zahlenfelder nutzbar. „Kartenvorschau aktualisieren“ fordert die Kachel manuell erneut an.
+Die Vorschau nutzt das vorhandene 32-MiB-LRU-Budget mit separaten Pfadschlüsseln je LOD. Beim Wechsel der Stufe bleibt die sichtbare Auswahl im Ausschnitt, sonst dient die Mitte der geöffneten Kachel als Bezug. Kein automatischer Abruf beim Öffnen, Tippen oder Ändern der Koordinatenfelder. Ein Klick in die Vorschau ändert ausschließlich X/Z im Dialog; erst „Bereich laden“ lädt die 3D-Oberfläche. Ohne Tile bleiben Zahlenfelder nutzbar. „Kartenvorschau aktualisieren“ fordert die Kachel manuell erneut an.
 
 ## Quellen und Nachweis
 
