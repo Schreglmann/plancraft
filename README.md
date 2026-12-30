@@ -6,6 +6,8 @@ Lokaler Bauplaner für Minecraft Java Survival. [Stand](PROGRESS.md) · [Roadmap
 
 Die Kopfzeile zeigt die Version und bei offiziellen Docker-Images den kurzen Git-Commit der tatsächlich geladenen Weboberfläche. Die Anzeige funktioniert auch offline und kann bei einer zwischengespeicherten Oberfläche vom laufenden Container abweichen.
 
+Beim Online-Öffnen oder Neuladen fragt Plancraft zuerst den Server nach der aktuellen Oberfläche. Offline nutzt es die zuletzt vollständig zwischengespeicherte Version. Ein Update lädt bereits geöffnete Editorfenster nicht ungefragt neu; Entwürfe und andere lokale Daten bleiben erhalten.
+
 Node.js 24 LTS oder neuer und npm. Im geklonten Repository:
 
 ```sh

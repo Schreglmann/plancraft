@@ -91,3 +91,4 @@
 - Originale Blocktexturen aus der lokalen Minecraft-Java-Client-JAR importieren, ohne Hochladen, inklusive Grasflächen und Laubfärbung.
 - Eine einmalig am Server hinterlegte Client-JAR liefert Originaltexturen automatisch an alle Browser, ohne Import am Gerät.
 - Die Kopfzeile zeigt Version und Build-Commit der geladenen Weboberfläche, auch offline.
+- Online-Neuladen lädt den aktuellen Build trotz anderer offener Tabs; der vollständige Offline-Cache bleibt als Rückfall erhalten.

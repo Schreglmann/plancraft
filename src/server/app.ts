@@ -69,7 +69,7 @@ export function app(
           "Cache-Control",
           asset.startsWith("/assets/")
             ? "public, max-age=31536000, immutable"
-            : "no-cache",
+            : "no-store",
         );
         res.setHeader("Content-Length", body.length);
         res.end(req.method === "HEAD" ? undefined : body);

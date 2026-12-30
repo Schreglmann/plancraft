@@ -39,7 +39,10 @@ it("serves only built assets and guards projects without exposing the database o
     expect(await html.text()).toContain("Plancraft");
     const sw = await fetch(url + "/sw.js");
     expect(sw.headers.get("content-type")).toContain("javascript");
-    expect(sw.headers.get("cache-control")).toContain("no-cache");
+    expect(sw.headers.get("cache-control")).toBe("no-store");
+    expect((await fetch(url + "/")).headers.get("cache-control")).toBe(
+      "no-store",
+    );
     for (const path of [
       "/data/plancraft.sqlite",
       "/api/terrain/world/0/0",
