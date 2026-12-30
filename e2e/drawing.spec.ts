@@ -7,7 +7,7 @@ test("draw with the active brush, inspect counts, preserve occupied cells and un
   const btn = (name: string) => page.getByRole("button", { name, exact: true });
   await btn("Projekte").tap();
   await page.getByLabel("Projektname").fill("Neubau");
-  await btn("Leer starten").tap();
+  await btn("Neues Projekt").tap();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await btn("Editor").tap();
   await btn("Draufsicht").tap();

@@ -8,6 +8,7 @@ test("updates packing capacity and downloads only missing items for the material
   await page.goto("/");
   const btn = (name: string) => page.getByRole("button", { name, exact: true });
   await btn("Projekte").click();
+  await page.getByText("Import", { exact: true }).click();
   const ids = [
     ...Array(27).fill("water"),
     "oak_slab",
@@ -89,6 +90,7 @@ test("charges a tall plant to its lower layer only and ignores obsolete upper pa
   await page.goto("/");
   const btn = (name: string) => page.getByRole("button", { name, exact: true });
   await btn("Projekte").click();
+  await page.getByText("Import", { exact: true }).click();
   const id = "minecraft:sunflower";
   const blocks = ["lower", "upper"].map((half, y) => ({
     id,

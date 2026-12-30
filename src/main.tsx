@@ -177,7 +177,6 @@ function App({ initial }: { initial: Draft }) {
     inspection.origin === origin
       ? inspection
       : undefined;
-  const [remote, setRemote] = useState(initial.remote);
   const [bookmarks, setBookmarks] = useState(() =>
     readBookmarks(initial.bookmarks),
   );
@@ -195,7 +194,6 @@ function App({ initial }: { initial: Draft }) {
     origin,
     site,
     zones,
-    remote,
     packed,
     bookmarks,
   );
@@ -576,8 +574,6 @@ function App({ initial }: { initial: Draft }) {
       )}
       {library && (
         <Projects
-          remote={remote}
-          link={setRemote}
           localStatus={status}
           current={{ ...initial, origin, plan, done, zones, packed }}
           close={() => setLibrary(false)}
@@ -606,7 +602,7 @@ function App({ initial }: { initial: Draft }) {
         <span
           aria-label="Speicherstatus"
           role="status"
-          className={status.includes("nicht") ? "failure" : "save"}
+          className={/nicht|Konflikt/.test(status) ? "failure" : "save"}
         >
           {status}
         </span>

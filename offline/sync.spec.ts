@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { once } from "node:events";
 import { randomBytes } from "node:crypto";
 import { app } from "../src/server/app";
-test("two isolated profiles exchange plans and do not silently overwrite a stale revision", async ({
+test("laptop and tablet automatically continue the same project after offline edits", async ({
   browser,
 }) => {
   const secret = randomBytes(32).toString("hex");
@@ -12,76 +12,117 @@ test("two isolated profiles exchange plans and do not silently overwrite a stale
   const addr = server.address();
   if (!addr || typeof addr === "string") throw Error("port");
   const url = "http://127.0.0.1:" + addr.port;
-  const a = await browser.newPage();
-  const b = await browser.newPage({
-    viewport: { width: 390, height: 844 },
+  const laptop = await browser.newPage();
+  const tablet = await browser.newPage({
+    viewport: { width: 1024, height: 768 },
     hasTouch: true,
   });
   const btn = (p: Page, name: string) =>
     p.getByRole("button", { name, exact: true });
+  const menu = (p: Page) => btn(p, "Projekte").click();
   async function connect(p: Page) {
-    await btn(p, "Projekte").click();
-    const summary = p.getByText("Geräteabgleich", { exact: true });
-    await expect(summary).toBeVisible({ timeout: 1600 });
-    await summary.click();
-    await expect(p.getByLabel("Sync-Schlüssel")).toHaveValue("");
+    await menu(p);
+    await p
+      .getByText("Auf allen Geräten weiterbauen", { exact: true })
+      .click({ timeout: 2000 });
     await p.getByLabel("Sync-Schlüssel").fill(secret);
-    await btn(p, "Verbinden").click();
-    await expect(p.getByText("Verbunden", { exact: true })).toBeVisible();
+    await btn(p, "Automatisches Speichern einschalten").click();
+    await expect(
+      p.getByText("Automatisches Speichern aktiv", { exact: true }),
+    ).toBeVisible();
+  }
+  async function remote() {
+    const response = await fetch(url + "/api/projects", {
+      headers: { Authorization: `Bearer ${secret}` },
+      signal: AbortSignal.timeout(5000),
+    });
+    expect(response.ok).toBe(true);
+    return (await response.json()) as {
+      id: string;
+      name: string;
+      revision: number;
+    }[];
   }
   try {
-    const writes: string[] = [];
-    for (const p of [a, b]) {
-      p.on("request", (r) => {
-        if (["POST", "PUT"].includes(r.method())) writes.push(r.method());
-      });
-      await p.goto(url);
-    }
-    await btn(a, "Bauen").click();
-    await btn(a, "Layer abschließen").click();
-    await connect(a);
-    expect(writes).toEqual([]);
-    await btn(a, "Als Serverprojekt anlegen").click();
-    await expect(a.getByText("Gesendet · Revision 1")).toBeVisible();
-    await btn(a, "Projekte schließen").click();
-    await a.reload();
-    await a
-      .context()
-      .addCookies([{ url, name: "pc_test_proxy", value: "access" }]);
-    const cookie = a.waitForRequest((r) => r.url().endsWith("/api/projects"));
-    await connect(a);
-    const r = await cookie;
-    expect(await r.headerValue("cookie")).toContain("pc_test_proxy=access");
-    await connect(b);
-    await b.screenshot({ path: "artifacts/Sync.png", animations: "disabled" });
-    await b.getByRole("button", { name: /Waldhütte.*Revision 1/ }).click();
-    await expect(b.locator("dialog")).toHaveCount(0);
-    await btn(b, "Bauen").click();
-    await expect(btn(b, "Layer öffnen")).toBeVisible();
-    await btn(b, "Nächster Layer").click();
-    await btn(b, "Layer abschließen").click();
-    await connect(b);
-    await btn(b, "Serverstand aktualisieren").click();
-    await expect(b.getByText("Gesendet · Revision 2")).toBeVisible();
+    await Promise.all([laptop.goto(url), tablet.goto(url)]);
+    await connect(laptop);
+    expect(await remote()).toEqual([]);
+    await laptop.getByText("Weitere Projektaktionen", { exact: false }).click();
+    await btn(laptop, "Duplizieren").click();
+    await expect(laptop.locator("dialog")).toHaveCount(0);
+    await expect
+      .poll(async () => (await remote()).map((p) => p.name))
+      .toEqual(["Waldhütte (Kopie)"]);
+    await btn(laptop, "Bauen").click();
+    await btn(laptop, "Layer abschließen").click();
+    await expect.poll(async () => (await remote())[0]?.revision).toBe(2);
+
+    await connect(tablet);
+    await btn(tablet, "Waldhütte (Kopie)").click();
+    await expect(tablet.locator("dialog")).toHaveCount(0);
+    await btn(tablet, "Bauen").click();
+    await expect(btn(tablet, "Layer öffnen")).toBeVisible();
+    await tablet.context().setOffline(true);
+    await btn(tablet, "Nächster Layer").click();
+    await btn(tablet, "Layer abschließen").click();
+    await expect(btn(tablet, "Layer öffnen")).toBeVisible();
+    expect((await remote())[0].revision).toBe(2);
+    await tablet.context().setOffline(false);
+    await expect.poll(async () => (await remote())[0]?.revision).toBe(3);
+
+    await menu(laptop);
+    await btn(laptop, "Waldhütte (Kopie)").click();
+    await expect(laptop.locator("dialog")).toHaveCount(0);
+    await btn(laptop, "Bauen").click();
+    await btn(laptop, "Nächster Layer").click();
+    await expect(btn(laptop, "Layer öffnen")).toBeVisible();
+    await menu(tablet);
+    await expect(btn(tablet, "Waldhütte (Kopie)")).toHaveCount(1);
+    expect(await remote()).toHaveLength(1);
+    await btn(tablet, "Projekte schließen").click();
+    const [{ id, revision }] = await remote();
+    const endpoint = `${url}/api/projects/${id}`;
+    const headers = { Authorization: `Bearer ${secret}` };
+    const saved = await fetch(endpoint, {
+      headers,
+      signal: AbortSignal.timeout(5000),
+    });
+    expect(saved.ok).toBe(true);
+    const original = await saved.text();
+    const competingWrite = await fetch(endpoint, {
+      method: "PUT",
+      headers: {
+        ...headers,
+        "Content-Type": "application/json",
+        "If-Match": `"${revision}"`,
+      },
+      body: original,
+      signal: AbortSignal.timeout(5000),
+    });
+    expect(competingWrite.ok).toBe(true);
+    await btn(tablet, "Layer öffnen").click();
     await expect(
-      a.getByText("Lokale Basis · Revision 1", { exact: false }),
-    ).toBeVisible();
-    await btn(a, "Serverstand aktualisieren").click();
-    await expect(a.getByRole("alert")).toContainText("Konflikt");
-    await expect(
-      a.getByText("Lokale Basis · Revision 1", { exact: false }),
-    ).toBeVisible();
-    await a
-      .getByRole("button", { name: /Waldhütte.*Revision 2/ })
-      .click({ timeout: 3000 });
-    await expect(a.locator("dialog")).toHaveCount(0);
-    await btn(a, "Bauen").click();
-    await btn(a, "Nächster Layer").click();
-    await expect(btn(a, "Layer öffnen")).toBeVisible();
-    expect(writes).toEqual(["POST", "PUT", "PUT"]);
+      tablet.getByRole("status", { name: "Speicherstatus" }),
+    ).toContainText("Konflikt");
+    await expect(btn(tablet, "Layer abschließen")).toBeVisible();
+    expect((await remote())[0].revision).toBe(revision + 1);
+    await menu(tablet);
+    await btn(tablet, "Waldhütte (Kopie)").click();
+    await expect(tablet.getByRole("dialog").getByRole("alert")).toContainText(
+      "Konflikt",
+    );
+    await btn(tablet, "Lokal gespeicherten Stand öffnen").click();
+    await expect(tablet.locator("dialog")).toHaveCount(0);
+    await tablet.context().setOffline(true);
+    await menu(tablet);
+    await btn(tablet, "Waldhütte (Kopie)").click();
+    await expect(tablet.locator("dialog")).toHaveCount(0);
+    await btn(tablet, "Bauen").click();
+    await btn(tablet, "Nächster Layer").click();
+    await expect(btn(tablet, "Layer abschließen")).toBeVisible();
   } finally {
-    await a.close();
-    await b.close();
+    await Promise.all([laptop.close(), tablet.close()]);
+    server.closeAllConnections();
     await close();
   }
 });

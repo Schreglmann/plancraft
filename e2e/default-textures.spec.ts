@@ -17,6 +17,7 @@ test("built-in grass shows a green top and a dirt side in the rendered plan", as
   });
 
   await button("Projekte").click();
+  await page.getByText("Import", { exact: true }).click();
   await page.locator("input[type=file]").setInputFiles({
     name: "Grass.plancraft.json",
     mimeType: "application/json",

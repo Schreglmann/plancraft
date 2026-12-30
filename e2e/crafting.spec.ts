@@ -7,6 +7,7 @@ test("estimates only current shortages and flags recipes that are not covered", 
   await page.goto("/");
   const btn = (name: string) => page.getByRole("button", { name, exact: true });
   await btn("Projekte").click();
+  await page.getByText("Import", { exact: true }).click();
   const blocks = [
     { x: 0, id: "minecraft:hopper", group: "Lager" },
     { x: 1, id: "minecraft:oak_slab", group: "Lager" },

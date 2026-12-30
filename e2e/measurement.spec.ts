@@ -9,6 +9,7 @@ test("measures occupied 3D points and empty 2D cells without editing the plan", 
   const canvas = page.locator("main canvas");
   const result = page.getByRole("status", { name: "Messung" });
   await btn("Projekte").click();
+  await page.getByText("Import", { exact: true }).click();
   const blocks = [
     [-3, 0, 0],
     [3, 2, 0],

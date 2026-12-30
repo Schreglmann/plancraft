@@ -10,6 +10,7 @@ test("toggles disjoint cells, protects hidden selections and removes both in one
   const selected = page.getByRole("status", { name: "Mehrfachauswahl" });
   const hit = page.locator("main canvas");
   await btn("Projekte").tap();
+  await page.getByText("Import", { exact: true }).click();
   const blocks = [
     [-3, 0],
     [0, 0],
@@ -86,6 +87,7 @@ test("copies exactly the marked cells, with no copy of the cell inside their bou
   await page.goto("/");
   const btn = (name: string) => page.getByRole("button", { name, exact: true });
   await btn("Projekte").tap();
+  await page.getByText("Import", { exact: true }).click();
   const blocks = [-3, 0, 3].map((x) => ({
     x,
     y: 0,
@@ -143,9 +145,10 @@ test("copies exactly the marked cells, with no copy of the cell inside their bou
     "Gespeichert",
   );
   await btn("Projekte").tap();
+  await page.getByText("Export", { exact: true }).click();
   const [file] = await Promise.all([
     page.waitForEvent("download"),
-    btn("JSON exportieren").tap(),
+    btn("JSON herunterladen").tap(),
   ]);
   const exported = JSON.parse(
     await (

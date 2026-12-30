@@ -53,6 +53,7 @@ test("elevations pick the nearest face from each Minecraft direction", async ({
     z,
   }));
   await btn("Projekte").click();
+  await page.getByText("Import", { exact: true }).click();
   await page.locator("input[type=file]").setInputFiles({
     name: "axes.json",
     mimeType: "application/json",

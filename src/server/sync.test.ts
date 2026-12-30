@@ -68,6 +68,37 @@ it("refuses missing, weak and incorrect credentials, cross-site requests and mal
   expect((await req("", "POST", "{}")).status).toBe(400);
   expect(await (await req()).json()).toEqual([]);
 });
+it("retries a canonical UUID POST idempotently and rejects a different body without updating", async () => {
+  const { req } = await start();
+  const id = "123e4567-e89b-42d3-a456-426614174000";
+  const headers = { "X-Plancraft-Project-Id": id };
+  expect(
+    (await req("", "POST", doc, { "X-Plancraft-Project-Id": id.toUpperCase() }))
+      .status,
+  ).toBe(400);
+
+  const first = await req("", "POST", doc, headers);
+  expect(first.status).toBe(201);
+  expect(await first.json()).toEqual({ id, revision: 1 });
+
+  const retry = await req("", "POST", doc, headers);
+  expect(retry.status).toBe(201);
+  expect(await retry.json()).toEqual({ id, revision: 1 });
+
+  const updatedDoc = doc.replace("Haus", "Hof");
+  expect(
+    (await req("/" + id, "PUT", updatedDoc, { "If-Match": '"1"' })).status,
+  ).toBe(200);
+  const retryUpdated = await req("", "POST", updatedDoc, headers);
+  expect(retryUpdated.status).toBe(201);
+  expect(await retryUpdated.json()).toEqual({ id, revision: 2 });
+
+  const changed = await req("", "POST", doc.replace("Haus", "Turm"), headers);
+  expect(changed.status).toBe(409);
+  expect(await changed.json()).toEqual({ error: 409 });
+  expect(await (await req("/" + id)).json()).toEqual(JSON.parse(updatedDoc));
+});
+
 it("uses atomic revisions, prevents blind overwrites, snapshots safely and reads back after restart", async () => {
   const { req, store } = await start(file);
   const result = await req("", "POST", doc);

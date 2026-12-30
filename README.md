@@ -69,7 +69,7 @@ Materialnamen antippen: alle sichtbaren passenden Platzierungen im Plan hervorhe
 
 [Importgrenzen und öffentliche Testdateien](docs/IMPORT.md). Mit `PLANCRAFT_FIXTURES` laufen auch die externen Browserfälle. Ohne diese Variable überspringen Vitest und Playwright die externen Fälle.
 
-„JSON exportieren“ sichert den aktiven Plan inklusive Fortschritt, „Duplizieren“ erzeugt einen unabhängigen lokalen Entwurf. Eine `.plancraft.json` wie andere Dateien im Projektdialog öffnen und als **neues** Projekt übernehmen. [Dateiformat](docs/PROJECT.md).
+**Projekte → Export → JSON herunterladen** sichert den aktiven Plan inklusive Fortschritt. Unter **Weitere Projektaktionen → Duplizieren** entsteht ein unabhängiger Entwurf. Eine `.plancraft.json` wie andere Dateien unter **Import** öffnen und als **neues** Projekt übernehmen. [Dateiformat](docs/PROJECT.md).
 
 **Lokale Projektversionen:** Unter „Projekte“ einen benannten Sicherungspunkt speichern. „Als Kopie öffnen“ stellt den eingefrorenen Plan samt Ursprung, Zonen und Bau-/Einkaufsfortschritt als neues Projekt wieder her; das Original bleibt unverändert. Bis zu fünf Sicherungspunkte bzw. 16 MiB JSON je Projekt. Kamera, geladene Karte und Sync-Verknüpfung werden nicht übernommen. Sicherungspunkte leben nur im Browser; für externe Backups zusätzlich JSON exportieren.
 
@@ -95,7 +95,7 @@ Editor → Bereich bearbeiten. Ohne Einzelwahl ist das ganze Bauwerk vorausgewä
 
 ## .schem herunterladen
 
-Projekte → Sponge v3 exportieren → numerische Minecraft DataVersion prüfen oder eintragen → .schem herunterladen. Das Feld übernimmt eine bekannte Importversion, rät aber keine Version für neue Pläne. Es findet **keine** ID- oder Versionsmigration statt. Exportiert werden die Platzierungen; Lücken innerhalb der kleinsten umschließenden Box sind Air. Beim Einfügen Air ignorieren, um vorhandenes Gelände zu schonen. Importierte Block-Entity-Daten bitte als JSON sichern. Eine neu geplante Chest ohne Zusatzdaten wird als leere Chest exportiert. [Grenzen](docs/IMPORT.md)
+Projekte → Export → Sponge v3 (.schem) → numerische Minecraft DataVersion prüfen oder eintragen → .schem herunterladen. Das Feld übernimmt eine bekannte Importversion, rät aber keine Version für neue Pläne. Es findet **keine** ID- oder Versionsmigration statt. Exportiert werden die Platzierungen; Lücken innerhalb der kleinsten umschließenden Box sind Air. Beim Einfügen Air ignorieren, um vorhandenes Gelände zu schonen. Importierte Block-Entity-Daten bitte als JSON sichern. Eine neu geplante Chest ohne Zusatzdaten wird als leere Chest exportiert. [Grenzen](docs/IMPORT.md)
 
 ## Technische Modellprobe
 
@@ -119,7 +119,7 @@ Der App-Cache ist kein Backup. Browser dürfen Speicher räumen. Lokale Daten si
 
 `npm start` benötigt den Produktionsbuild sowie explizite Schlüssel- und Datenbankpfade. [Lokaler Start, API, Backup und Restore](docs/SYNC.md).
 
-Im Produktionsbuild auf HTTPS oder localhost: **Projekte → Geräteabgleich**. Mit dem Schlüssel der eigenen Installation verbinden. Anlegen und Aktualisieren senden ausschließlich auf Knopfdruck; der Abruf legt eine neue lokale Kopie an. Bei Konflikten bleibt der eigene Entwurf unverändert. Kein automatischer Hintergrundabgleich.
+Im Produktionsbuild auf HTTPS oder localhost: **Projekte → Auf allen Geräten weiterbauen**. Pro Browser einmal mit dem Schlüssel der eigenen Installation aktivieren. Neue und hier geöffnete eigene Pläne stehen danach automatisch mit ihrem Bau- und Einkaufsfortschritt in derselben Projektliste auf deinen verbundenen Geräten. Öffne dort den Plan unter **Deine Projekte**. Offline bleibt dein Entwurf lokal gespeichert; bei widersprüchlichen Änderungen bleibt der Serverstand unverändert und die App meldet den Konflikt. Lokale Sicherungspunkte, Kamerapositionen, geladene Karten und Textur-Overrides bleiben im Browser.
 
 [Compose-Vorlage für private Testumgebung](docs/SYNC.md#compose-für-einen-privaten-testhost): Port nur auf Loopback, persistentes Volume, Schlüsseldatei verpflichtend. Noch kein verifizierter Docker-Start.
 

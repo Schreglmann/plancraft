@@ -99,6 +99,7 @@ test("keeps slot actions together on small phones and saves replacements only in
   await btn("Ersetzen").click();
   await expect(status).toHaveText("Gespeichert");
   await btn("Projekte").click();
+  await page.locator("dialog .project-secondary > summary").click();
   await btn("Duplizieren").click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await slots();

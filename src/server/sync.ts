@@ -56,6 +56,18 @@ export function syncStore(path: string, secret: string) {
         return;
       }
       if (req.method !== (id ? "PUT" : "POST")) return error(405);
+      const requestedId =
+        req.method === "POST"
+          ? req.headers["x-plancraft-project-id"]
+          : undefined;
+      if (
+        requestedId !== undefined &&
+        (typeof requestedId !== "string" ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(
+            requestedId,
+          ))
+      )
+        return error(400);
       if (
         req.headers["content-type"]?.split(";")[0].trim() !== "application/json"
       )
@@ -83,6 +95,16 @@ export function syncStore(path: string, secret: string) {
         return error(400);
       }
       if (!id) {
+        if (requestedId) {
+          const existing = read.get(requestedId) as
+            { revision: number; body: string } | undefined;
+          if (existing) {
+            if (existing.body !== body) return error(409);
+            return send(201, { id: requestedId, revision: existing.revision });
+          }
+          create.run(requestedId, name, body);
+          return send(201, { id: requestedId, revision: 1 });
+        }
         const fresh = randomUUID();
         create.run(fresh, name, body);
         return send(201, { id: fresh, revision: 1 });

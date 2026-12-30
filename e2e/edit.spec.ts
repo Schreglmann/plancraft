@@ -176,6 +176,7 @@ test("single placement refuses a 513th block type without breaking project expor
   await page.goto("/");
   const btn = (name: string) => page.getByRole("button", { name, exact: true });
   await btn("Projekte").click();
+  await page.getByText("Import", { exact: true }).click();
   const blocks = Array.from({ length: 512 }, (_, i) => ({
     x: (i % 32) - 16,
     y: 0,
@@ -206,9 +207,10 @@ test("single placement refuses a 513th block type without breaking project expor
   );
   await expect(btn("Rückgängig")).toBeDisabled();
   await btn("Projekte").click();
+  await page.getByText("Export", { exact: true }).click();
   const [file] = await Promise.all([
     page.waitForEvent("download"),
-    btn("JSON exportieren").click(),
+    btn("JSON herunterladen").click(),
   ]);
   const exported = JSON.parse(
     await (

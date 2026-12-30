@@ -887,6 +887,190 @@ dialog .entry canvas {
   padding: 3px;
 }
 
+/* Projects menu: keep the library and new-project path above disclosures. */
+dialog:has(.project-menu) {
+  width: min(94vw, 560px);
+  max-height: min(88dvh, 760px);
+  padding: 18px;
+}
+.project-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.project-list-title {
+  font-size: 15px;
+  margin: 3px 0 0;
+  color: #dce5ed;
+}
+.project-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: min(30dvh, 210px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.project-menu .entry {
+  min-height: 48px;
+  border-radius: 10px;
+  background: #ffffff05;
+}
+.project-menu .entry:hover,
+.project-subaction:hover {
+  background: #ffffff0c;
+}
+.project-menu .entry span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.new-project {
+  gap: 8px;
+  margin: 0;
+}
+.new-project button {
+  flex: 0 0 auto;
+  width: auto;
+}
+.project-primary-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.project-action,
+.project-secondary,
+.project-connection {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #ffffff04;
+}
+.project-action > summary,
+.project-secondary > summary,
+.project-connection > summary,
+.project-action-content > .sponge > summary {
+  min-height: 44px;
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 600;
+}
+.project-action > summary::-webkit-details-marker,
+.project-secondary > summary::-webkit-details-marker,
+.project-connection > summary::-webkit-details-marker {
+  display: none;
+}
+.project-action > summary::after,
+.project-secondary > summary::after,
+.project-connection > summary::after,
+.project-action-content > .sponge > summary::after {
+  content: "＋";
+  margin-left: auto;
+  color: var(--muted);
+}
+.project-action[open] > summary::after,
+.project-secondary[open] > summary::after,
+.project-connection[open] > summary::after,
+.project-action-content > .sponge[open] > summary::after {
+  content: "−";
+}
+.project-action > summary svg,
+.project-secondary > summary svg,
+.project-connection > summary svg {
+  width: 17px;
+  height: 17px;
+  color: var(--green);
+}
+.project-action-content {
+  border-top: 1px solid var(--line);
+  padding: 0 12px 12px;
+}
+.project-action-content > p {
+  margin: 10px 0;
+  color: var(--muted);
+}
+.project-action-content .drop {
+  margin: 8px 0 0;
+  padding: 12px;
+}
+.project-subaction {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 44px;
+  border-radius: 8px;
+  text-align: left;
+}
+.project-subaction svg {
+  width: 17px;
+  height: 17px;
+}
+.project-secondary > summary {
+  flex-wrap: wrap;
+}
+.project-secondary > summary span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.project-secondary > summary small {
+  width: 100%;
+  padding-left: 25px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.project-secondary .versions,
+.project-connection {
+  margin-top: 8px;
+}
+.project-action-content .sponge {
+  margin-top: 8px;
+  padding: 0 8px 8px;
+}
+.project-action-content .sponge > small {
+  display: block;
+  margin: 0 8px 10px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.project-action-content .sponge label {
+  display: grid;
+  gap: 5px;
+  margin: 8px;
+}
+.project-action-content .sponge input {
+  width: 100%;
+}
+@media (max-width: 520px) {
+  dialog:has(.project-menu) {
+    width: calc(100vw - 20px);
+    max-height: calc(100dvh - 24px);
+    padding: 14px;
+  }
+  .new-project {
+    flex-wrap: wrap;
+  }
+  .new-project button {
+    width: 100%;
+  }
+}
+@media (max-height: 700px) {
+  dialog:has(.project-menu) {
+    max-height: calc(100dvh - 24px);
+    padding-block: 12px;
+  }
+  .project-list {
+    max-height: 24dvh;
+  }
+  .project-menu {
+    gap: 6px;
+  }
+}
+
 .inventory select,
 .world select,
 .world input {

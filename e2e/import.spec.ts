@@ -14,6 +14,7 @@ for (const [file, count] of [
       page.getByRole("button", { name, exact: true });
     await expect(btn("Projekte")).toBeVisible({ timeout: 2000 });
     await btn("Projekte").click();
+    await page.locator("dialog .project-action").filter({ has: page.getByText("Import", { exact: true }) }).locator("summary").click();
     const input = page.locator("input[type=file]");
     await input.setInputFiles({
       name: "invalid.schem",
@@ -49,7 +50,7 @@ test("empty plan starts on the grid, saves a block and reopens separately", asyn
   const btn = (name: string) => page.getByRole("button", { name, exact: true });
   await btn("Projekte").click();
   await page.getByLabel("Projektname").fill("Neubau");
-  await btn("Leer starten").click();
+  await btn("Neues Projekt").click();
   await btn("Editor").click();
   await btn("Platzieren").click();
   await btn("Draufsicht").click();
@@ -74,14 +75,16 @@ test("portable project restores progress and world height as an independent copy
   await btn("Bauen").click();
   await btn("Layer abschließen").click();
   await btn("Projekte").click();
-  await expect(btn("JSON exportieren")).toBeVisible({ timeout: 2000 });
+  await page.getByText("Export", { exact: true }).click();
+  await expect(btn("JSON herunterladen")).toBeVisible({ timeout: 2000 });
   const download = page.waitForEvent("download");
-  await btn("JSON exportieren").click();
+  await btn("JSON herunterladen").click();
   const f = await download;
   const data = await (
     await import("node:fs/promises")
   ).readFile(await f.path());
   expect(JSON.parse(data.toString()).built.length).toBeGreaterThan(0);
+  await page.getByText("Import", { exact: true }).click();
   await page.locator("input[type=file]").setInputFiles({
     name: "Kopie.plancraft.json",
     mimeType: "application/json",
@@ -102,6 +105,7 @@ test("duplicate uses its own draft key", async ({ page }) => {
   await page.goto("/");
   const btn = (name: string) => page.getByRole("button", { name, exact: true });
   await btn("Projekte").click();
+  await page.locator("dialog .project-secondary > summary").click();
   await btn("Duplizieren").click();
   await expect(
     page.getByRole("heading", { name: "Waldhütte (Kopie)" }),
@@ -136,7 +140,8 @@ test("export cabin as Sponge, then preview the actual download", async ({
 }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Projekte", exact: true }).click();
-  const details = page.getByText("Sponge v3 exportieren", { exact: true });
+  await page.getByText("Export", { exact: true }).click();
+  const details = page.getByText("Sponge v3 (.schem)", { exact: true });
   await expect(details).toBeVisible({ timeout: 1500 });
   await details.click();
   const exportButton = page.getByRole("button", {

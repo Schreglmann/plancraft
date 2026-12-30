@@ -11,6 +11,7 @@ test("keeps a named checkpoint after reload and restores independent plan and bu
   await btn("Layer abschließen").click();
   await expect(status).toHaveText("Gespeichert");
   await btn("Projekte").click();
+  await page.locator("dialog .project-secondary > summary").click();
   await page
     .getByText("Lokale Projektversionen", { exact: true })
     .click({ timeout: 2000 });
@@ -32,6 +33,7 @@ test("keeps a named checkpoint after reload and restores independent plan and bu
   await expect(status).toHaveText("Gespeichert");
   await page.reload();
   await btn("Projekte").click();
+  await page.locator("dialog .project-secondary > summary").click();
   await page.getByText("Lokale Projektversionen", { exact: true }).click();
   await expect(row).toBeVisible();
   await page.screenshot({
@@ -52,6 +54,7 @@ test("keeps a named checkpoint after reload and restores independent plan and bu
   await btn("Bauen").click();
   await expect(btn("Layer abschließen")).toBeVisible();
   await btn("Projekte").click();
+  await page.locator("dialog .project-secondary > summary").click();
   await page.getByText("Lokale Projektversionen", { exact: true }).click();
   await row.getByRole("button", { name: "Sicherungspunkt löschen" }).click();
   await btn("Abbrechen").click();

@@ -93,6 +93,7 @@ test("maps the two local log textures to the faces selected by the block axis", 
   await page.goto("/");
   const btn = (name: string) => page.getByRole("button", { name, exact: true });
   await btn("Projekte").click();
+  await page.getByText("Import", { exact: true }).click();
   await page.locator("input[type=file]").setInputFiles({
     name: "Eichenstamm.plancraft.json",
     mimeType: "application/json",
@@ -249,6 +250,7 @@ test("updates slab and stair surfaces through their source textures without chan
     },
   ];
   await button("Projekte").click();
+  await page.getByText("Import", { exact: true }).click();
   await page.locator("input[type=file]").setInputFiles({
     name: "Stufen.plancraft.json",
     mimeType: "application/json",
@@ -309,9 +311,10 @@ test("updates slab and stair surfaces through their source textures without chan
   await dialog.getByRole("button", { name: "Schließen", exact: true }).click();
   expect((await snap()).equals(withSlab)).toBe(true);
   await button("Projekte").click();
+  await page.getByText("Export", { exact: true }).click();
   const [file] = await Promise.all([
     page.waitForEvent("download"),
-    button("JSON exportieren").click(),
+    button("JSON herunterladen").click(),
   ]);
   const exported = JSON.parse(
     await (
@@ -336,6 +339,7 @@ test("renders and persists independent door halves from a resource pack", async 
     states: { facing: "north", half, hinge: "left", open: "false" },
   }));
   await button("Projekte").click();
+  await page.getByText("Import", { exact: true }).click();
   await page.locator("input[type=file]").setInputFiles({
     name: "Door.plancraft.json",
     mimeType: "application/json",
@@ -440,9 +444,10 @@ test("renders and persists independent door halves from a resource pack", async 
   expect(after.pink).toBe(0);
   expect(after.green).toBe(active.green);
   await button("Projekte").click();
+  await page.getByText("Export", { exact: true }).click();
   const [file] = await Promise.all([
     page.waitForEvent("download"),
-    button("JSON exportieren").click(),
+    button("JSON herunterladen").click(),
   ]);
   const { readFile } = await import("node:fs/promises");
   expect(JSON.parse(await readFile(await file.path(), "utf8")).blocks).toEqual(
@@ -458,6 +463,7 @@ test("samples the correct half of a full-block texture on slab side faces", asyn
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("Projekte").click();
+  await page.getByText("Import", { exact: true }).click();
   await page.locator("input[type=file]").setInputFiles({
     name: "UV.plancraft.json",
     mimeType: "application/json",
@@ -559,6 +565,7 @@ test("previews a local block model, keeps its picked ID, and restores the standa
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("Projekte").click();
+  await page.getByText("Import", { exact: true }).click();
   await page.locator("input[type=file]").setInputFiles({
     name: "Modell.plancraft.json",
     mimeType: "application/json",
@@ -669,6 +676,7 @@ test("renders cutout windows from a local trapdoor PNG on open and closed panels
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("Projekte").click();
+  await page.getByText("Import", { exact: true }).click();
   await page.locator("input[type=file]").setInputFiles({
     name: "Panels.plancraft.json",
     mimeType: "application/json",

@@ -1,11 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { Versions } from "./Versions";
 import { Sync } from "./Sync";
-import type { Link } from "./storage";
+import { remoteEntries, savedSyncKey, SYNC_KEY } from "./remoteSync";
 import { useOffline } from "./offline";
 import { schematic } from "./io/schem";
-import { FileUp, X, Plus } from "lucide-react";
-import { projects, create, load, type Draft } from "./storage";
+import {
+  FileUp,
+  X,
+  Plus,
+  Download,
+  Upload,
+  Copy,
+  Archive,
+  History,
+  Cloud,
+} from "lucide-react";
+import { projects, create, load, openRemote, type Draft } from "./storage";
 import Importer from "./io/import.worker?worker&inline";
 import { bounds, type Plan } from "./core/plan";
 import { color } from "./core/registry";
@@ -89,15 +99,11 @@ function Preview({ bp }: { bp: Portable }) {
   );
 }
 export function Projects({
-  remote,
-  link,
   localStatus,
   current,
   close,
   show,
 }: {
-  remote?: Link;
-  link: (v: Link) => void;
   localStatus: string;
   current: Portable & Pick<Draft, "id">;
   close: () => void;
@@ -108,7 +114,17 @@ export function Projects({
     String(current.source?.dataVersion ?? ""),
   );
   const dialog = useRef<HTMLDialogElement>(null),
-    [list, setList] = useState<{ name: string; id: string }[]>([]),
+    importPanel = useRef<HTMLDetailsElement>(null),
+    [list, setList] = useState<Awaited<ReturnType<typeof projects>>>([]),
+    [shared, setShared] = useState<Awaited<ReturnType<typeof remoteEntries>>>(
+      [],
+    ),
+    [key, setKey] = useState(savedSyncKey),
+    [sharedUnavailable, setSharedUnavailable] = useState(false),
+    [localAlternative, setLocalAlternative] = useState<{
+      id: string;
+      reason: string;
+    }>(),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [file, setFile] = useState<File>(),
@@ -119,10 +135,62 @@ export function Projects({
   const locked = saving || localStatus === "Speichert …";
   useEffect(() => {
     dialog.current!.showModal();
-    projects()
-      .then(setList)
-      .catch(() => setError("Projektliste nicht lesbar"));
   }, []);
+  useEffect(() => {
+    let active = true;
+    let generation = 0;
+    const refresh = () => {
+      const current = ++generation;
+      const valid = () => active && generation === current;
+      projects()
+        .then((items) => {
+          if (valid()) setList(items);
+        })
+        .catch(() => {
+          if (valid()) setError("Projektliste nicht lesbar");
+        });
+      if (key)
+        remoteEntries(key)
+          .then((entries) => {
+            if (valid()) {
+              setShared(entries);
+              setSharedUnavailable(false);
+            }
+          })
+          .catch(() => {
+            if (valid()) setSharedUnavailable(true);
+          });
+    };
+    refresh();
+    window.addEventListener("focus", refresh);
+    window.addEventListener("online", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("online", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [key, localStatus]);
+  async function connect(token: string) {
+    const entries = await remoteEntries(token);
+    localStorage.setItem(SYNC_KEY, token);
+    setShared(entries);
+    setKey(token);
+    window.dispatchEvent(new Event("plancraft-sync-changed"));
+  }
+  function disconnect() {
+    try {
+      localStorage.removeItem(SYNC_KEY);
+    } catch {
+      setError("Verbindung konnte nicht entfernt werden.");
+      return;
+    }
+    setKey("");
+    setShared([]);
+    setSharedUnavailable(false);
+    window.dispatchEvent(new Event("plancraft-sync-changed"));
+  }
   useEffect(() => {
     if (!file) return;
     let worker: Worker;
@@ -185,6 +253,7 @@ export function Projects({
   }
   function select(f?: File) {
     if (!f || locked) return;
+    if (importPanel.current) importPanel.current.open = true;
     setError("");
     setBp(undefined);
     setBusy(false);
@@ -196,13 +265,22 @@ export function Projects({
     setBusy(true);
     setFile(f);
   }
-  async function open(action: () => Promise<Draft>) {
+  async function open(action: () => Promise<Draft>, fallbackId?: string) {
     if (locked) return;
     setSaving(true);
+    setLocalAlternative(undefined);
     try {
       show(await action());
-    } catch {
-      setError("Projekt konnte nicht gespeichert oder geöffnet werden.");
+    } catch (e) {
+      if (fallbackId)
+        setLocalAlternative({
+          id: fallbackId,
+          reason:
+            e instanceof Error && e.message.startsWith("Konflikt")
+              ? "Konflikt: Auf dem Server gibt es einen neueren Stand. Dein lokaler Entwurf wurde nicht überschrieben."
+              : "Serverstand nicht verfügbar. Dein lokaler Entwurf ist weiterhin verfügbar.",
+        });
+      else setError("Projekt konnte nicht gespeichert oder geöffnet werden.");
       setSaving(false);
     }
   }
@@ -243,100 +321,62 @@ export function Projects({
           <button onClick={offline.repair}>Offline-Start reparieren</button>
         )}
       </div>
-      <fieldset disabled={locked}>
-        <div className="row">
-          <button onClick={download}>JSON exportieren</button>
-          <button
-            onClick={() =>
-              open(() =>
-                create(current.name.slice(0, 490) + " (Kopie)", current),
-              )
-            }
-          >
-            Duplizieren
-          </button>
+      <fieldset disabled={locked} className="project-menu">
+        <h2 className="project-list-title">Deine Projekte</h2>
+        <div className="project-list" aria-label="Projektliste">
+          {list.map((p) => {
+            const entry =
+              key && p.remote
+                ? (shared.find((e) => e.id === p.remote?.id) ?? p.remote)
+                : undefined;
+            return (
+              <button
+                className="entry"
+                key={p.id}
+                onClick={() =>
+                  entry && navigator.onLine
+                    ? open(() => openRemote(entry), p.id)
+                    : open(() => load(p.id))
+                }
+              >
+                <Thumbnail id={p.id} />
+                <span>{p.name}</span>
+              </button>
+            );
+          })}
+          {key &&
+            shared
+              .filter((entry) => !list.some((p) => p.remote?.id === entry.id))
+              .map((entry) => (
+                <button
+                  key={entry.id}
+                  className="entry"
+                  onClick={() => open(() => openRemote(entry))}
+                >
+                  <Cloud size={24} aria-hidden /> <span>{entry.name}</span>
+                </button>
+              ))}
         </div>
+        {localAlternative && (
+          <div>
+            <p role="alert">{localAlternative.reason}</p>
+            <button onClick={() => open(() => load(localAlternative.id))}>
+              Lokal gespeicherten Stand öffnen
+            </button>
+          </div>
+        )}
+        {key && sharedUnavailable && (
+          <small role="status">
+            Server nicht erreichbar. Lokal gespeicherte Pläne bleiben verfügbar.
+          </small>
+        )}
         {import.meta.env.PROD &&
           window.isSecureContext &&
           location.protocol !== "file:" && (
-            <Sync
-              current={current}
-              remote={remote}
-              link={link}
-              localStatus={localStatus}
-              busy={setSaving}
-              show={show}
-            />
+            <Sync connected={!!key} connect={connect} disconnect={disconnect} />
           )}
-        <details
-          className="sponge versions"
-          onToggle={(e) => {
-            if (e.currentTarget.open) setVersionsOpened(true);
-          }}
-        >
-          <summary>Lokale Projektversionen</summary>
-          {versionsOpened && (
-            <Versions project={current} busy={setSaving} open={open} />
-          )}
-        </details>
-        <details className="sponge">
-          <summary>Sponge v3 exportieren</summary>
-          <small>
-            Aktueller Plan mit lokalen Koordinaten, ohne Baufortschritt oder
-            Welt. Lücken werden Air: beim Einfügen Air ignorieren, um das
-            Gelände zu schützen. Keine Versionskonvertierung.
-          </small>
-          <label>
-            Minecraft DataVersion
-            <input
-              type="number"
-              min="1"
-              placeholder="Ganzzahl der Zielversion"
-              value={version}
-              onChange={(e) => setVersion(e.target.value)}
-            />
-          </label>
-          <button className="primary" onClick={sponge}>
-            .schem herunterladen
-          </button>
-        </details>
-        <label className="drop">
-          <FileUp /> Datei wählen oder hier ablegen · .schem / .litematic /
-          .json
-          <input
-            type="file"
-            accept=".schem,.litematic,.json"
-            onChange={(e) => {
-              select(e.target.files?.[0]);
-              e.target.value = "";
-            }}
-          />
-        </label>
-        {error && <p role="alert">{error}</p>}
-        {busy && <p>Datei wird geprüft …</p>}
-        {file && bp && (
-          <article>
-            <b>{file.name}</b>
-            <Preview bp={bp} />
-            <button
-              className="primary"
-              onClick={() =>
-                open(() =>
-                  create(
-                    list.some((p) => p.name === bp.name)
-                      ? bp.name.slice(0, 490) + " (Import)"
-                      : bp.name,
-                    bp,
-                  ),
-                )
-              }
-            >
-              Als neues Projekt importieren
-            </button>
-          </article>
-        )}
         <form
-          className="row"
+          className="row new-project"
           onSubmit={(e) => {
             e.preventDefault();
             if (name.trim()) open(() => create(name.trim()));
@@ -346,24 +386,149 @@ export function Projects({
             aria-label="Projektname"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Neuer Projektname"
+            placeholder="Projektname eingeben"
             maxLength={70}
           />
-          <button disabled={!name.trim()}>
-            <Plus />
-            Leer starten
+          <button className="primary" disabled={!name.trim()}>
+            <Plus /> Neues Projekt
           </button>
         </form>
-        {list.map((p) => (
-          <button
-            className="entry"
-            key={p.id}
-            onClick={() => open(() => load(p.id))}
+        <div className="project-primary-actions">
+          <details
+            ref={importPanel}
+            className="project-action"
+            onToggle={(e) => {
+              if (e.currentTarget.open)
+                document
+                  .querySelectorAll<HTMLDetailsElement>(
+                    "dialog .project-action",
+                  )
+                  .forEach((item) => {
+                    if (item !== e.currentTarget) item.open = false;
+                  });
+            }}
           >
-            <Thumbnail id={p.id} />
-            {p.name}
-          </button>
-        ))}
+            <summary>
+              <Upload aria-hidden /> Import
+            </summary>
+            <div className="project-action-content">
+              <p>Projektdatei auswählen oder hier ablegen.</p>
+              <label className="drop">
+                <FileUp aria-hidden /> .schem · .litematic · .json
+                <input
+                  aria-label="Datei wählen oder hier ablegen"
+                  type="file"
+                  accept=".schem,.litematic,.json"
+                  onChange={(e) => {
+                    select(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              {error && <p role="alert">{error}</p>}
+              {busy && <p>Import wird geprüft …</p>}
+              {file && bp && (
+                <article>
+                  <b>{file.name}</b>
+                  <Preview bp={bp} />
+                  <button
+                    className="primary"
+                    onClick={() =>
+                      open(() =>
+                        create(
+                          list.some((p) => p.name === bp.name)
+                            ? bp.name.slice(0, 490) + " (Import)"
+                            : bp.name,
+                          bp,
+                        ),
+                      )
+                    }
+                  >
+                    Als neues Projekt importieren
+                  </button>
+                </article>
+              )}
+            </div>
+          </details>
+          <details
+            className="project-action"
+            onToggle={(e) => {
+              if (e.currentTarget.open)
+                document
+                  .querySelectorAll<HTMLDetailsElement>(
+                    "dialog .project-action",
+                  )
+                  .forEach((item) => {
+                    if (item !== e.currentTarget) item.open = false;
+                  });
+            }}
+          >
+            <summary>
+              <Download aria-hidden /> Export
+            </summary>
+            <div className="project-action-content">
+              <p>Projekt sichern oder in ein Minecraft-Format exportieren.</p>
+              <button className="project-subaction" onClick={download}>
+                <Download aria-hidden /> JSON herunterladen
+              </button>
+              <details className="sponge">
+                <summary>
+                  <Archive aria-hidden /> Sponge v3 (.schem)
+                </summary>
+                <small>
+                  Aktueller Plan mit lokalen Koordinaten, ohne Baufortschritt
+                  oder Welt. Lücken werden Air: beim Einfügen Air ignorieren, um
+                  das Gelände zu schützen. Keine Versionskonvertierung.
+                </small>
+                <label>
+                  Minecraft DataVersion
+                  <input
+                    type="number"
+                    min="1"
+                    placeholder="Ganzzahl der Zielversion"
+                    value={version}
+                    onChange={(e) => setVersion(e.target.value)}
+                  />
+                </label>
+                <button className="primary" onClick={sponge}>
+                  .schem herunterladen
+                </button>
+              </details>
+            </div>
+          </details>
+        </div>
+        {error && !file && <p role="alert">{error}</p>}
+        <details className="project-secondary">
+          <summary>
+            <span>
+              <History aria-hidden /> Weitere Projektaktionen
+            </span>
+            <small>Duplizieren · lokale Versionen</small>
+          </summary>
+          <div className="project-action-content">
+            <button
+              className="project-subaction"
+              onClick={() =>
+                open(() =>
+                  create(current.name.slice(0, 490) + " (Kopie)", current),
+                )
+              }
+            >
+              <Copy aria-hidden /> Duplizieren
+            </button>
+            <details
+              className="versions"
+              onToggle={(e) => {
+                if (e.currentTarget.open) setVersionsOpened(true);
+              }}
+            >
+              <summary>Lokale Projektversionen</summary>
+              {versionsOpened && (
+                <Versions project={current} busy={setSaving} open={open} />
+              )}
+            </details>
+          </div>
+        </details>
       </fieldset>
     </dialog>
   );

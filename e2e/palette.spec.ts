@@ -31,7 +31,7 @@ test("searches favourites and keeps most recent brush choices across drafts and 
   await btn("Glass").tap();
   await btn("Projekte").tap();
   await page.getByLabel("Projektname").fill("Andere Palette");
-  await btn("Leer starten").tap();
+  await btn("Neues Projekt").tap();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.reload();
   await btn("Editor").tap();

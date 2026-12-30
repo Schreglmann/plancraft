@@ -16,7 +16,9 @@ Standard: `http://127.0.0.1:8080/`, `PLANCRAFT_PORT` optional. `PLANCRAFT_CONTAI
 
 ## API
 
-`Authorization: Bearer <Schlüssel>` bei jedem Zugriff, same-origin, keine Cookies. `GET /api/projects` liefert ID, Name und Revision. `POST /api/projects` mit `Content-Type: application/json` und Plancraft-v1-JSON legt ein neues Projekt an (201). `GET /api/projects/:id` liefert das Projekt inkl. Baufortschritt und den ETag `"<Revision>"`. Für `PUT` dieselbe URL mit dem zuletzt **geladenen** ETag im `If-Match`-Header verwenden, niemals den Listenstand blind übernehmen. Fehlende Vorbedingung: 428; Konflikt: 412. Beide Schreiboperationen liefern `{id,revision}`. Nur der letzte Stand je ID wird gespeichert. Kein automatischer Upload. Keine Terrain-Tiles, aber **Weltursprung und Import-Metadaten** können Teil der Projektdatei sein.
+`Authorization: Bearer <Schlüssel>` bei jedem Zugriff, same-origin, keine Cookies. `GET /api/projects` liefert ID, Name und Revision. `POST /api/projects` mit `Content-Type: application/json` und Plancraft-v1-JSON legt ein neues Projekt an (201). `GET /api/projects/:id` liefert das Projekt inkl. Baufortschritt und den ETag `"<Revision>"`. Für `PUT` dieselbe URL mit dem zuletzt **geladenen** ETag im `If-Match`-Header verwenden, niemals den Listenstand blind übernehmen. Fehlende Vorbedingung: 428; Konflikt: 412. Beide Schreiboperationen liefern `{id,revision}`. Nur der letzte Stand je ID wird gespeichert. Keine Terrain-Tiles, aber **Weltursprung und Import-Metadaten** können Teil der Projektdatei sein.
+
+Der Browser kann beim Anlegen optional `X-Plancraft-Project-Id` mit einer kanonischen UUID mitsenden. Eine Wiederholung mit derselben ID und identischem Projekt liefert die bestehende Revision; abweichender Inhalt ergibt 409, ohne das Projekt zu ändern.
 
 ## Backup und Wiederherstellung
 
@@ -26,10 +28,10 @@ Restore: Server stoppen, Sicherung in ein **neues leeres** Datenverzeichnis kopi
 
 ## Zwischen zwei Geräten
 
-1. Auf dem eigenen Produktionsserver **Projekte → Geräteabgleich** öffnen. Schlüssel lokal einfügen, „Verbinden“. Das liest die Liste, lädt aber keinen eigenen Entwurf hoch. Die App speichert den Schlüssel nicht in IndexedDB oder im Projekt. „Trennen“ oder Dialog schließen verwirft den Eingabewert.
-2. Gerät A: **Als Serverprojekt anlegen**. Auf bestätigte Revision und lokalen Speicherstatus achten. Gerät B: Mit demselben Server verbinden und den Eintrag unter **Als lokale Kopie öffnen** wählen. Es entsteht immer ein neuer lokaler Entwurf. Die kurze ID unterscheidet gleichnamige Serverprojekte.
-3. Nach Änderungen **Serverstand aktualisieren**. Auf dem anderen Gerät die Liste laden und die aktuelle Kopie öffnen. Veraltete Kopien überschreiben den neueren Stand nicht. Nach einem Konflikt wird die Liste aktualisiert; eigener Stand und Basisrevision bleiben erhalten. „Separat anlegen“ sendet als neues Projekt und verknüpft den lokalen Entwurf neu. Kein automatischer Merge.
-4. Nach Netzabbruch erst die Liste kontrollieren. Der Server kann bereits gespeichert haben. Kein Schlüssel im Chat oder in URLs. Nur vertrauenswürdige eigene HTTPS-Origins verwenden. Same-Origin-Cookies eines vorgeschalteten Proxys werden mitgesendet, Weiterleitungen abgewiesen. Die statische Vorschau hat keine API.
+1. Auf jedem Browser einmal **Projekte → Auf allen Geräten weiterbauen** öffnen, den Schlüssel der eigenen Installation eingeben und **Automatisches Speichern einschalten** wählen. Der Schlüssel bleibt im lokalen Browser-Speicher, nicht im Projekt oder Export. Über **Dieses Gerät trennen** lässt er sich entfernen.
+2. Projekte erscheinen auf den verbundenen Geräten unter **Deine Projekte**. Öffne auf dem zweiten Gerät dasselbe Projekt. Die unberührte Beispielhütte wird nicht automatisch übertragen. Der Server speichert Pläne samt Bau-/Einkaufsfortschritt, aber keine Browser-Einstellungen oder Karten.
+3. Änderungen werden zunächst lokal gespeichert. Bei einem Konflikt bleibt der eigene Entwurf erhalten und überschreibt keinen neueren Serverstand. Vor weiteren Schritten den eigenen Entwurf als JSON sichern oder duplizieren. Es gibt keinen automatischen Merge.
+4. Kein Schlüssel im Chat oder in URLs. Nur vertrauenswürdige eigene HTTPS-Origins verwenden. Same-Origin-Cookies eines vorgeschalteten Proxys werden mitgesendet, Weiterleitungen abgewiesen. Die statische Vorschau hat keine API.
 
 ## Vorgebautes Image für Unraid
 
