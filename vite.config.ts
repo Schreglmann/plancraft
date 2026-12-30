@@ -15,5 +15,6 @@ export default defineConfig({
     },
   ],
   base: "./",
+  ssr: { noExternal: ["@zip.js/zip.js", "idb-keyval"] },
   build: { target: "es2022", license: true },
 });

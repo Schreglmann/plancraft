@@ -1,7 +1,9 @@
 import { access } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { loadSyncKey } from "./key";
 import { app } from "./app";
 import { syncStore } from "./sync";
+import { loadVanillaDefaults } from "./vanillaTextures";
 process.umask(0o077);
 const {
   PLANCRAFT_KEY_FILE,
@@ -33,7 +35,22 @@ if (command === "backup" && target) {
     PLANCRAFT_KEY_FILE,
     PLANCRAFT_CREATE_KEY === "1",
   );
-  const { server, close } = app(PLANCRAFT_DB, key, PLANCRAFT_TERRAIN === "1");
+  const vanillaTextures = await loadVanillaDefaults(
+    join(dirname(PLANCRAFT_DB), "minecraft-client.jar"),
+  ).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== "ENOENT")
+      console.warn(
+        "Minecraft-Originaltexturen nicht geladen; Plancraft nutzt Standardtexturen.",
+        error.message,
+      );
+    return undefined;
+  });
+  const { server, close } = app(
+    PLANCRAFT_DB,
+    key,
+    PLANCRAFT_TERRAIN === "1",
+    vanillaTextures,
+  );
   server.listen(
     port,
     PLANCRAFT_CONTAINER === "1" ? "0.0.0.0" : "127.0.0.1",

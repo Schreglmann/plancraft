@@ -21,6 +21,7 @@ import { grassId } from "./render/logFaces";
 
 export function TextureSettings({
   textures,
+  serverTextures,
   update,
   models,
   remove,
@@ -28,6 +29,7 @@ export function TextureSettings({
   close,
 }: {
   textures: LocalTextures;
+  serverTextures: LocalTextures;
   update: (id: TextureSlot, image?: HTMLCanvasElement) => void;
   models: LocalModels;
   remove: (id: ModelId) => void;
@@ -244,7 +246,9 @@ export function TextureSettings({
           ? "Bitte warten …"
           : custom
             ? "Lokale PNG aktiv"
-            : "Standardtextur aktiv"}
+            : serverTextures.has(slot)
+              ? "Servertextur aktiv"
+              : "Standardtextur aktiv"}
       </p>
       {custom && (
         <button disabled={busy} onClick={() => void save()}>

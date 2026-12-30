@@ -75,6 +75,7 @@ import {
   loadTextures,
   type LocalTextures,
 } from "./render/textures";
+import { loadServerTextures } from "./render/serverTextures";
 import type { LocalModels } from "./render/localModels";
 import { Inventory } from "./Inventory";
 import { stamp, toggle } from "./core/materials";
@@ -183,6 +184,9 @@ function App({ initial }: { initial: Draft }) {
   const [positions, setPositions] = useState(false);
   const [textureSettings, setTextureSettings] = useState(false);
   const [textures, setTextures] = useState<LocalTextures>();
+  const [serverTextures, setServerTextures] = useState<LocalTextures>(
+    () => new Map(),
+  );
   const [models, setModels] = useState<LocalModels>();
   const status = useSave(
     initial,
@@ -359,6 +363,9 @@ function App({ initial }: { initial: Draft }) {
   }, []);
   useEffect(() => {
     let active = true;
+    loadServerTextures().then((items) => {
+      if (active) setServerTextures(items);
+    });
     loadModels()
       .then((items) => {
         if (active) setModels(items);
@@ -378,8 +385,12 @@ function App({ initial }: { initial: Draft }) {
     };
   }, []);
   useEffect(() => {
-    if (textures) api.current?.setTextures(textures);
-  }, [textures]);
+    api.current?.setTextures(
+      new Map([...serverTextures, ...(textures ?? [])]),
+      textures?.size,
+      serverTextures.size,
+    );
+  }, [textures, serverTextures]);
   useEffect(() => {
     api.current?.clip(axis, cut ? limit : undefined);
     api.current?.show(
@@ -471,6 +482,7 @@ function App({ initial }: { initial: Draft }) {
       {textureSettings && textures && models && (
         <TextureSettings
           textures={textures}
+          serverTextures={serverTextures}
           close={() => setTextureSettings(false)}
           models={models}
           remove={(id) =>

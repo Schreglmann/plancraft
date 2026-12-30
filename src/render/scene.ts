@@ -268,7 +268,11 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
     overlays.length = 0;
   }
   return {
-    setTextures(next: LocalTextures) {
+    setTextures(
+      next: LocalTextures,
+      localCount: number | undefined,
+      serverCount: number,
+    ) {
       for (const [id, mat] of mats) {
         if (
           materialTextureSlots(id).every(
@@ -280,7 +284,9 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
         mat.map = blockTexture(id, next);
       }
       textures = next;
-      el.dataset.localTextures = String(next.size);
+      if (localCount !== undefined)
+        el.dataset.localTextures = String(localCount);
+      el.dataset.serverTextures = String(serverCount);
       draw();
     },
     showProposal(visible: boolean) {

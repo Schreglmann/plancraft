@@ -114,4 +114,6 @@
 
 **Renderer · Vanilla-Client-JAR:** Die vorhandene Server-JAR enthält keine Block-PNGs. Die mit Mojangs Manifest abgeglichene Client-JAR 26.4.1 (35.199 Einträge) liefert im Browserimport 33 passende Texturen; JAR und PNGs bleiben außerhalb von Git und Image. Die Waldhütte wurde mit Originaltexturen in Chromium und Linux-WebKit gerendert. 134 Vitest-Tests, je 67 E2E- und sechs Produktions-/Offline-Fälle sowie beide Builds bestanden. Die Auswahl/Bestätigung speichert nur bekannte PNGs lokal, ohne Modelle oder ausführbare Inhalte. Weiter offen: Biomtöne und vollständige Vanilla-Modelle.
 
+**Renderer · Automatische Servertexturen:** Eine als `minecraft-client.jar` neben der Datenbank hinterlegte Java-26.4.1-Client-JAR wird beim Start geprüft. Browser laden 33 erlaubte Original-PNGs ohne Eingabe; der Server liefert nie die JAR aus. Browser-Overrides bleiben getrennt und vorrangig. Browserabnahme mit echter JAR in Chromium und Linux-WebKit; Cache, Override und Rücksetzung separat getestet. Keine Änderung der Live-Instanz.
+
 **Jetzt:** Für mehr Minecraft-Treue richtungsabhängige Flächen (z. B. Observer) ausbauen. Weitere Entwicklungspakete (u. a. Litematic-Export) siehe ROADMAP. Reale Geräteabnahme ausstehend. Keine privaten Weltkoordinaten, Binärdaten oder Terrain-Screenshots einchecken.

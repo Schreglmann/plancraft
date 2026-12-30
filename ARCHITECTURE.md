@@ -90,6 +90,8 @@ diff -u /abs/plancraft/src/core/wallItems.ts wallItems.ts
 
 ## Browserlokale Texturen
 
+Der Node-Server kann die per SHA-256 festgelegte Java-26.4.1-Client-JAR neben der SQLite-Datei beim Start lesen. `/api/textures/defaults` liefert nur die erlaubten Block-PNGs, nie das Archiv. Das Frontend lädt die Texturen automatisch vom eigenen Origin und speichert sie getrennt von manuellen Overrides in IndexedDB. Reihenfolge pro Slot: lokaler Override, Servertextur, eingebaute Textur. Eine online bestätigte Deaktivierung (204/404) entfernt den Server-Cache.
+
 Client-JARs werden über denselben ZIP-Pfad gelesen, aber mit separaten Grenzen (96 MiB/65.536 Einträge) und ausschließlich für erlaubte PNGs; Java-Code, Modelle und Metadaten werden nicht geladen oder ausgeführt. Gras-Seitenmaske, Oberseite und Erde sind separate Abhängigkeiten des Grasmaterials; jedes Update ersetzt dieselbe Atlas-Map. Graue/nahezu graue Gras- und Laubmasken werden mit festen Farben multipliziert, nicht mit Terrain- oder Biomdaten.
 
 Die eingebauten 16×16-Kacheln entstehen deterministisch aus eigenen Pixelmustern (`render/defaultPixels.ts`); es werden keine externen Bilder geladen. Gras verwendet einen Dreifeld-Atlas für Seite, Oberseite und Erde an der Unterseite. Gemeinsame Würfelgeometrien wählen den Ausschnitt per Flächennormale, ohne Picking oder Blockdaten zu verändern. Lokale Overrides behalten ihren Vorrang je Slot.

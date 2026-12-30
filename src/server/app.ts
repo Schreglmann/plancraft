@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { terrain } from "../world/proxy";
 import { syncStore } from "./sync";
+import { serverTexturePath } from "../render/serverTextureWire";
 const types: Record<string, string> = {
   html: "text/html; charset=utf-8",
   js: "text/javascript; charset=utf-8",
@@ -9,7 +10,12 @@ const types: Record<string, string> = {
   webmanifest: "application/manifest+json",
   png: "image/png",
 };
-export function app(path: string, secret: string, allowTerrain = false) {
+export function app(
+  path: string,
+  secret: string,
+  allowTerrain = false,
+  vanillaTextures?: string,
+) {
   const store = syncStore(path, secret);
   const server = createServer(
     { requestTimeout: 30000, headersTimeout: 10000 },
@@ -18,6 +24,21 @@ export function app(path: string, secret: string, allowTerrain = false) {
       res.setHeader("Referrer-Policy", "no-referrer");
       res.setHeader("X-Frame-Options", "DENY");
       const url = req.url ?? "";
+      if (url === serverTexturePath) {
+        res.setHeader("Cache-Control", "private, no-store");
+        if (req.method !== "GET" && req.method !== "HEAD") {
+          res.setHeader("Allow", "GET, HEAD");
+          res.statusCode = 405;
+          return res.end();
+        }
+        if (!vanillaTextures) {
+          res.statusCode = 204;
+          return res.end();
+        }
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        res.setHeader("Content-Length", Buffer.byteLength(vanillaTextures));
+        return res.end(req.method === "HEAD" ? undefined : vanillaTextures);
+      }
       if (url === "/api/projects" || url.startsWith("/api/projects/"))
         return store.handle(req, res);
       if (allowTerrain && url.startsWith("/api/terrain/")) {
