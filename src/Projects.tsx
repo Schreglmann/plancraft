@@ -229,16 +229,20 @@ export function Projects({
           <X />
         </button>
       </div>
-      {offline.visible && (
-        <div className="row">
+      <div className="project-meta row">
+        <small aria-label="Plancraft-Version">
+          v{import.meta.env.VITE_PLANCRAFT_VERSION}{" "}
+          {import.meta.env.VITE_PLANCRAFT_REVISION.slice(0, 7) || "lokal"}
+        </small>
+        {offline.visible && (
           <small role="status" aria-label="Offline-Start">
             {offline.status}
           </small>
-          {offline.repair && (
-            <button onClick={offline.repair}>Offline-Start reparieren</button>
-          )}
-        </div>
-      )}
+        )}
+        {offline.repair && (
+          <button onClick={offline.repair}>Offline-Start reparieren</button>
+        )}
+      </div>
       <fieldset disabled={locked}>
         <div className="row">
           <button onClick={download}>JSON exportieren</button>

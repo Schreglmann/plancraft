@@ -92,10 +92,10 @@ test("renders the Waldhütte with the real local Java client archive", async ({
   await camera(page).selectOption("textures");
   await jarInput(page).setInputFiles(client!);
   await expect(
-    dialog(page).getByText("33 passende Texturen.", { exact: true }),
+    dialog(page).getByText("128 passende Texturen.", { exact: true }),
   ).toBeVisible({ timeout: 15000 });
   await button(page, "Texturen übernehmen").click();
-  await expect(scene(page)).toHaveAttribute("data-local-textures", "33");
+  await expect(scene(page)).toHaveAttribute("data-local-textures", "128");
   await button(page, "Schließen").click();
   expect((await snapshot(page)).equals(before)).toBe(false);
   await page.screenshot({

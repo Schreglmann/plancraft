@@ -49,13 +49,11 @@ test("server textures load without input, stay offline and remain below local ov
     await page.getByLabel("Kamerawinkel").selectOption("textures");
     const dialog = page.getByRole("dialog", { name: "Lokale Blocktexturen" });
     await dialog.getByLabel("Block").selectOption("minecraft:oak_planks");
-    await dialog
-      .getByLabel("PNG-Datei")
-      .setInputFiles({
-        name: "local.png",
-        mimeType: "image/png",
-        buffer: Buffer.from(override, "base64"),
-      });
+    await dialog.getByLabel("PNG-Datei").setInputFiles({
+      name: "local.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(override, "base64"),
+    });
     await expect(dialog.getByRole("status")).toHaveText("Lokale PNG aktiv");
     await dialog
       .getByRole("button", { name: "Schließen", exact: true })
@@ -82,7 +80,7 @@ test("server textures load without input, stay offline and remain below local ov
   }
 });
 
-test("official server payload draws 33 original textures immediately", async ({
+test("official server payload draws 128 original textures immediately", async ({
   page,
 }) => {
   const archive = process.env.PLANCRAFT_CLIENT_JAR;
@@ -97,7 +95,7 @@ test("official server payload draws 33 original textures immediately", async ({
     await page.goto(`http://127.0.0.1:${address.port}/`);
     await expect(page.getByLabel("3D-Bauplan")).toHaveAttribute(
       "data-server-textures",
-      "33",
+      "128",
     );
     await expect(page.getByLabel("3D-Bauplan")).toHaveAttribute(
       "data-local-textures",

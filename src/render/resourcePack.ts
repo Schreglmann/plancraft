@@ -30,15 +30,28 @@ const entryLimit = 8192;
 const clientByteLimit = 96 * 1024 * 1024;
 const clientEntryLimit = 65536;
 type ArchiveSource = "pack" | "client";
-const grassNames = new Map<TextureSlot, string>([
+const textureNames = new Map<TextureSlot, string>([
   [grassId, "grass_block_side"],
   [grassTop, "grass_block_top"],
   [grassOverlay, "grass_block_side_overlay"],
+  ["minecraft:ancient_debris", "ancient_debris_side"],
+  ["minecraft:basalt", "basalt_side"],
+  ["minecraft:bone_block", "bone_block_side"],
+  ["minecraft:dried_kelp_block", "dried_kelp_side"],
+  ["minecraft:honey_block", "honey_block_side"],
+  ["minecraft:mycelium", "mycelium_top"],
+  ["minecraft:polished_basalt", "polished_basalt_side"],
+  ["minecraft:purpur_pillar", "purpur_pillar_side"],
+  ["minecraft:quartz_block", "quartz_block_side"],
+  ["minecraft:smooth_quartz", "quartz_block_bottom"],
+  ["minecraft:smooth_red_sandstone", "red_sandstone_top"],
+  ["minecraft:smooth_sandstone", "sandstone_top"],
+  ["minecraft:snow_block", "snow"],
 ]);
 const texturePaths = new Map(
   textureSlots.map((slot) => [
     `assets/minecraft/textures/block/${
-      grassNames.get(slot) ??
+      textureNames.get(slot) ??
       slot
         .slice("minecraft:".length)
         .replace(/\|(?:end|upper)$/, "_top")

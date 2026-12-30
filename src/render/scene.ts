@@ -49,7 +49,7 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   let camera: T.OrthographicCamera | T.PerspectiveCamera = ortho;
   const controls = new OrbitControls<typeof ortho | typeof lens>(camera, el);
   const stopTwist = touchTwist(el, (angle) => {
-    if (controls.enabled && controls.enableRotate) controls.rotateLeft(angle);
+    if (controls.enabled && controls.enableRotate) controls.rotateLeft(-angle);
   });
   const lensDistance = () => 40 * scale;
   controls.maxPolarAngle = Math.PI / 2;

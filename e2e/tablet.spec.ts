@@ -53,12 +53,12 @@ test("a two-finger twist orbits the plan only in free camera views", async ({
       },
       { radians, spread },
     );
-  expect(await gesture(Math.PI / 2)).toBeCloseTo(-Math.PI / 2, 1);
+  expect(await gesture(Math.PI / 2)).toBeCloseTo(Math.PI / 2, 1);
   const beforePinch = await canvas.screenshot();
   expect(await gesture(0, 60)).toBeCloseTo(0, 3);
   expect((await canvas.screenshot()).equals(beforePinch)).toBe(false);
   await camera.selectOption("perspective");
-  expect(await gesture(-Math.PI / 2)).toBeCloseTo(Math.PI / 2, 1);
+  expect(await gesture(-Math.PI / 2)).toBeCloseTo(-Math.PI / 2, 1);
   await camera.selectOption("south");
   expect(await gesture(Math.PI / 2)).toBeCloseTo(0, 3);
 });

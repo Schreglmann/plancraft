@@ -1,6 +1,10 @@
 import { Uint8ArrayReader, Uint8ArrayWriter, ZipWriter } from "@zip.js/zip.js";
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { expect, test } from "vitest";
 import { readPackTextures } from "./resourcePack";
+import { serverTextureByteLimit } from "./serverTextureWire";
+import { textureSlots } from "./textures";
 
 const assets = "assets/minecraft/textures/block/";
 async function zip(entries: [string, Uint8Array<ArrayBuffer>][], level = 6) {
@@ -13,6 +17,93 @@ async function zip(entries: [string, Uint8Array<ArrayBuffer>][], level = 6) {
   return new Uint8Array(await writer.close());
 }
 const payload = Uint8Array.from({ length: 64 }, (_, i) => i);
+
+const officialArchive = process.env.PLANCRAFT_CLIENT_JAR;
+test.skipIf(!officialArchive || !existsSync(officialArchive))(
+  "matches 128 exact supported PNG paths in the pinned official client archive",
+  async () => {
+    const archive = await readFile(officialArchive!);
+    const textures = await readPackTextures(new Blob([archive]), "client");
+    expect(textures.size).toBe(128);
+    expect([...textures.keys()].sort()).toEqual([...textureSlots].sort());
+    for (const [slot, png] of textures) {
+      const header = new DataView(png);
+      expect([header.getUint32(16), header.getUint32(20)], slot).toEqual([16, 16]);
+    }
+    const response = JSON.stringify({
+      version: 1,
+      textures: Array.from(textures, ([slot, png]) => [
+        slot,
+        Buffer.from(png).toString("base64"),
+      ]),
+    });
+    expect(Buffer.byteLength(response)).toBeLessThan(serverTextureByteLimit);
+  },
+);
+
+test("recognizes a broad exact set of supported solid block textures", async () => {
+  const names = [
+    "amethyst_block",
+    "ancient_debris_side",
+    "basalt_side",
+    "bone_block_side",
+    "dried_kelp_side",
+    "honey_block_side",
+    "mycelium_top",
+    "polished_basalt_side",
+    "purpur_pillar_side",
+    "magma",
+    "quartz_block_bottom",
+    "red_sandstone_top",
+    "sandstone_top",
+    "snow",
+    "blackstone",
+    "bricks",
+    "calcite",
+    "copper_block",
+    "deepslate",
+    "diamond_block",
+    "gold_block",
+    "moss_block",
+    "nether_bricks",
+    "obsidian",
+    "quartz_block_side",
+    "redstone_block",
+    "tuff",
+  ];
+  const file = await zip(
+    names.map((name) => [assets + name + ".png", payload]),
+  );
+  const textures = await readPackTextures(new Blob([file]));
+  expect([...textures.keys()]).toEqual([
+    "minecraft:amethyst_block",
+    "minecraft:ancient_debris",
+    "minecraft:basalt",
+    "minecraft:bone_block",
+    "minecraft:dried_kelp_block",
+    "minecraft:honey_block",
+    "minecraft:mycelium",
+    "minecraft:polished_basalt",
+    "minecraft:purpur_pillar",
+    "minecraft:smooth_quartz",
+    "minecraft:smooth_red_sandstone",
+    "minecraft:smooth_sandstone",
+    "minecraft:snow_block",
+    "minecraft:blackstone",
+    "minecraft:bricks",
+    "minecraft:calcite",
+    "minecraft:copper_block",
+    "minecraft:deepslate",
+    "minecraft:diamond_block",
+    "minecraft:gold_block",
+    "minecraft:moss_block",
+    "minecraft:nether_bricks",
+    "minecraft:obsidian",
+    "minecraft:quartz_block",
+    "minecraft:redstone_block",
+    "minecraft:tuff",
+  ]);
+});
 
 test("recognizes the three supported trapdoor textures, not arbitrary variants", async () => {
   const file = await zip(

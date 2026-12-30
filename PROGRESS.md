@@ -116,4 +116,6 @@
 
 **Renderer · Automatische Servertexturen:** Eine als `minecraft-client.jar` neben der Datenbank hinterlegte Java-26.4.1-Client-JAR wird beim Start geprüft. Browser laden 33 erlaubte Original-PNGs ohne Eingabe; der Server liefert nie die JAR aus. Browser-Overrides bleiben getrennt und vorrangig. Browserabnahme mit echter JAR in Chromium und Linux-WebKit; Cache, Override und Rücksetzung separat getestet. Keine Änderung der Live-Instanz.
 
+**Renderer · Mehr Originaltexturen:** Dieselbe hinterlegte Java-26.4.1-Client-JAR liefert jetzt 128 erlaubte Texturslots. Die UI-Version steht im Logo-Menü; die Zweifingerdrehung wurde nach iPad-Feedback umgekehrt. Eigene Modelle und vereinfachte Flächenzuordnung bleiben bestehen.
+
 **Jetzt:** Für mehr Minecraft-Treue richtungsabhängige Flächen (z. B. Observer) ausbauen. Weitere Entwicklungspakete (u. a. Litematic-Export) siehe ROADMAP. Reale Geräteabnahme ausstehend. Keine privaten Weltkoordinaten, Binärdaten oder Terrain-Screenshots einchecken.
