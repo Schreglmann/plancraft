@@ -30,6 +30,7 @@ async function loadMaterials(map: string): Promise<TerrainStyle[] | undefined> {
 export type Landscape = {
   tiles: Result[];
   visible: boolean;
+  opacity?: number;
   map: string;
   center: Point;
   radius: number;

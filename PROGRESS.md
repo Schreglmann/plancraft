@@ -1,5 +1,7 @@
 # Stand · 2026-12-30
 
+**Gelände-Deckkraft:** Direkter Regler an der 3D-Ansicht (0–100 %), pro Entwurf lokal gespeichert; keine Änderung an Plan, Analyse oder Tilecache.
+
 **BlueMap und kleine Blockmodelle:** Bauplanflächen haben bei gleicher Tiefe Vorrang, ohne Gelände zu verschieben. Radius-Clipping und Materialfilter begrenzen die 3D-Anzeige, nicht den Kachelcache oder Geländeanalysen. Der Filter für bekannte Pflanzen/Fackeln ist standardmäßig an und pro lokalem Standort abschaltbar. Mohn, Löwenzahn und Margerite nutzen gekreuzte Flächen; unterstützte Stand-/Wandfackeln kompakte Modelle. 141 unterstützte Texturslots. WebGL-Pixelregression bei deckungsgleichen Flächen, Cache-Wiederöffnung und offizielle Client-JAR geprüft.
 
 **Ein gemeinsamer Projektstand:** Online wird ein verknüpftes Projekt beim Start und beim Öffnen gegen den Server geprüft. Bei Abweichung kann der Projektdialog den Serverstand übernehmen oder die eigenen Änderungen unter derselben ID speichern; weitere Änderungen erfordern eine neue Entscheidung. Reine Revisionswechsel und eine verlorene Bestätigung bei identischem Inhalt umgehen falsche Konflikte. Reproduziert und geprüft mit zwei Browserprofilen und eigener SQLite-Datei; Client-/Serverbuild, 148 Unit- und 12 Produktions-Browsertests bestanden (2 bzw. 1 übersprungen). Parallel bearbeitete BlueMap-Änderungen sind nicht enthalten; Prüfung auf sauberem Quellstand plus Sync-Diff. Kein Produktiv-Rollout.

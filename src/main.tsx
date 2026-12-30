@@ -89,6 +89,7 @@ import { Inventory } from "./Inventory";
 import { stamp, toggle } from "./core/materials";
 import { Projects } from "./Projects";
 import { World, restore, upgradeTerrainMaterials, type Landscape } from "./world/World";
+import { terrainOpacity } from "./world/tiles";
 import { Map as MapIcon } from "lucide-react";
 import { Spaces, type Inspection } from "./Spaces";
 import { analyze, type Zone } from "./core/space";
@@ -167,6 +168,7 @@ function App({
     ...initial.site,
     visible: false,
   });
+  const landPercent = Math.round(terrainOpacity(land.opacity) * 100);
   useEffect(() => {
     if (!initial.site) return;
     let disposed = false;
@@ -195,7 +197,8 @@ function App({
     const { tiles, ...settings } = next;
     displayLand(next);
     setSite(settings);
-    if (!next.visible || next.tiles !== land.tiles) setTerrainOnly(false);
+    if (!next.visible || next.opacity === 0 || next.tiles !== land.tiles)
+      setTerrainOnly(false);
   }
   const [history, setHistory] = useState(() => start(initial.plan)),
     { plan } = history,
@@ -1037,7 +1040,24 @@ function App({
               </svg>
               <span>Oben</span>
             </Tool>
-            {!editor && !guide && land.visible && land.tiles.length > 0 && (
+            {!guide && land.visible && land.tiles.length > 0 && (
+              <label className="terrain-opacity" title="Gelände-Deckkraft">
+                <span>Gelände</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  aria-label="Gelände-Deckkraft"
+                  aria-valuetext={`${landPercent} %`}
+                  value={landPercent}
+                  onChange={(e) =>
+                    setLand({ ...land, opacity: e.currentTarget.valueAsNumber / 100 })
+                  }
+                />
+                <span className="terrain-opacity-value" aria-hidden="true">{landPercent} %</span>
+              </label>
+            )}
+            {!editor && !guide && land.visible && land.tiles.length > 0 && landPercent > 0 && (
               <Tool
                 name="Nur Gelände"
                 active={terrainOnly}

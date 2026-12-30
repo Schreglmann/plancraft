@@ -15,6 +15,8 @@ Lazy Loading nach explizitem Klick, Radius als quadratischer Ausschnitt ±0–32
 
 „Nur Gelände“ blendet in der normalen 3D-Ansicht Plan und Planungsmarkierungen aus, ohne Kameraposition, Schnitt, Projektdaten oder Terrain zu ändern. Es gibt keinen weiteren Tile-Abruf. Beim Starten des Editors oder Bau-Guides erscheint der Plan wieder. Auch „Nur Gelände“ zeigt nur die geladenen BlueMap-Oberflächen, nicht den ursprünglichen Blockbestand.
 
+Ist Gelände geladen, stellt der Regler **Gelände** direkt in der 3D-Ansicht die Deckkraft ein. 0 % blendet BlueMap aus, 100 % stellt die deckende Ansicht wieder her. Die Einstellung bleibt pro Entwurf im Browser gespeichert; sie verändert weder Kacheln noch Bauplan.
+
 ## 2D-Gebietswahl
 
 Bei einem bereits in der Welt positionierten Projekt öffnet **BlueMap** die Koordinaten seiner Planmitte und einen Radius von 16 Blocks. **Bereich laden** zeigt die Oberfläche im 3D-Bauplan, ohne den Plan zu verschieben. Eine neue Position wird nur mit aktiviertem **Plan an diese Koordinaten verschieben** übernommen. Ein zuvor geladener Kartenausschnitt wird auf demselben Gerät gespeichert; auf einem anderen Gerät kann er am synchronisierten Bauplatz erneut geladen werden.

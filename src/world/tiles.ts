@@ -31,6 +31,11 @@ export function area(map: string, x: number, z: number, r: number) {
   const cost = (t: Tile) => (t.x - index(x)) ** 2 + (t.z - index(z)) ** 2;
   return tiles.sort((a, b) => cost(a) - cost(b) || a.z - b.z || a.x - b.x);
 }
+export function terrainOpacity(value?: number) {
+  return value == null || !Number.isFinite(value)
+    ? 1
+    : Math.max(0, Math.min(1, value));
+}
 export function terrainCrop(
   centerX: number,
   centerZ: number,

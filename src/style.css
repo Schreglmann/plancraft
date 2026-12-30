@@ -161,6 +161,32 @@ svg {
 .views button {
   padding: 0 14px;
 }
+.terrain-opacity {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 5px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.terrain-opacity input {
+  width: clamp(52px, 16vw, 105px);
+  min-height: 36px;
+  margin: 0;
+  accent-color: var(--green);
+}
+.terrain-opacity-value {
+  min-width: 5ch;
+}
+@media (max-width: 420px) {
+  .views:has(.terrain-opacity) button span {
+    display: none;
+  }
+  .views:has(.terrain-opacity) button {
+    padding: 0 10px;
+  }
+}
 nav {
   left: 22px;
   top: 48%;
@@ -411,7 +437,7 @@ h2 small {
     top: 6px;
     left: 8px;
   }
-  .views span,
+  .views span:not(.terrain-opacity span),
   .hint {
     display: none;
   }

@@ -1,5 +1,6 @@
 # Änderungen
 
+- **BlueMap:** Der Regler „Gelände-Deckkraft“ blendet die Welt von 0 bis 100 % ein, ohne den Bauplan zu verändern oder Kacheln neu anzufragen.
 - **BlueMap:** Deckende, texturierte Oberfläche mit getrennten Materialgruppen. Untergrund und erkannte Bäume, Pflanzen und Fackeln sind standardmäßig ausgeblendet und lassen sich ohne erneuten Kacheldownload einblenden.
 - **3D-Bauplan:** Mohn, Löwenzahn und Margerite erscheinen als gekreuzte Flächen, unterstützte Stand- und Wandfackeln als schmale Modelle. Der Originaltexturimport umfasst 141 Slots.
 

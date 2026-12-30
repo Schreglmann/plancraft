@@ -476,10 +476,23 @@ test("the planned block wins over a coplanar BlueMap face", async ({
   await expect(page.getByTestId("tile-info")).toContainText("1 / 1");
   await btn("Karte schließen").click();
   expect((await capture()).equals(plan)).toBe(true);
+  const opacity = page.getByRole("slider", { name: "Gelände-Deckkraft" });
+  await expect(opacity).toHaveValue("100");
   await btn("Nur Gelände").click();
-  expect((await capture()).equals(plan)).toBe(false);
+  const solid = await capture();
+  expect(solid.equals(plan)).toBe(false);
+  await opacity.fill("45");
+  await expect(opacity).toHaveAttribute("aria-valuetext", "45 %");
+  expect((await capture()).equals(solid)).toBe(false);
   await btn("Nur Gelände").click();
   expect((await capture()).equals(plan)).toBe(true);
+  await opacity.fill("0");
+  await expect(scene).toHaveAttribute("data-terrain", "0");
+  expect((await capture()).equals(plan)).toBe(true);
+  await opacity.press("End");
+  await expect(scene).toHaveAttribute("data-terrain", "1");
+  await btn("Nur Gelände").click();
+  expect((await capture()).equals(solid)).toBe(true);
 });
 
 test("moves a clipping plane without changing the saved plan or material counts", async ({
@@ -584,6 +597,7 @@ test("compares the same synthetic terrain with and without the plan, without ano
       },
     });
   const before = await snapshot();
+  const opacity = page.getByRole("slider", { name: "Gelände-Deckkraft" });
   await switchView.click({ timeout: 1800 });
   await expect(switchView).toHaveAttribute("aria-pressed", "true");
   await expect(scene).toHaveAttribute("data-terrain", "1");
@@ -596,5 +610,18 @@ test("compares the same synthetic terrain with and without the plan, without ano
   expect((await snapshot()).equals(before)).toBe(true);
   await btn("Editor").click();
   await expect(switchView).toHaveAttribute("aria-pressed", "false");
+  await opacity.fill("35");
+  await expect(page.getByRole("status", { name: "Speicherstatus" })).toHaveText("Gespeichert");
+  await page.reload();
+  await expect(opacity).toHaveValue("35");
+  await expect(scene).toHaveAttribute("data-terrain", "1");
+  await page.setViewportSize({ width: 360, height: 740 });
+  if ((await btn("Details").getAttribute("aria-pressed")) === "true")
+    await btn("Details").click();
+  await expect(page.locator(".views")).toBeInViewport({ ratio: 1 });
+  const slider = (await opacity.boundingBox())!;
+  await opacity.click({ position: { x: slider.width - 6, y: slider.height / 2 } });
+  await expect(opacity).not.toHaveValue("35");
+  await page.screenshot({ path: "artifacts/Plancraft-Gelaende-Deckkraft-Mobil.png" });
   expect(requests).toBe(1);
 });

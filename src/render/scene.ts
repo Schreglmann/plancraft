@@ -1,7 +1,7 @@
 import type { Bookmark } from "./bookmarks";
 import type { Zone } from "../core/space";
 import type { Landscape } from "../world/World";
-import { tileStart, terrainCrop } from "../world/tiles";
+import { tileStart, terrainCrop, terrainOpacity } from "../world/tiles";
 import { surfaceBatches } from "../world/surface";
 import type { TerrainStyle } from "../world/decorations";
 import { terrainMaterial } from "./terrainMaterial";
@@ -369,9 +369,18 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
         new T.Plane(new T.Vector3(0, 0, 1), -minZ),
         new T.Plane(new T.Vector3(0, 0, -1), maxZ),
       ];
-      for (const material of terrainMaterials.values()) material.clippingPlanes = clippingPlanes;
-      surface.visible = land.visible;
-      el.dataset.terrain = String(land.visible ? land.tiles.length : 0);
+      const opacity = terrainOpacity(land.opacity);
+      for (const material of terrainMaterials.values()) {
+        material.clippingPlanes = clippingPlanes;
+        material.opacity = opacity;
+        if (material.transparent !== (opacity < 1)) {
+          material.transparent = opacity < 1;
+          material.needsUpdate = true;
+        }
+        material.depthWrite = opacity === 1;
+      }
+      surface.visible = land.visible && opacity > 0;
+      el.dataset.terrain = String(surface.visible ? land.tiles.length : 0);
       el.dataset.terrainVertices = String(
         surface.children.reduce(
           (sum, mesh) => sum + (mesh as T.Mesh).geometry.getAttribute("position").count,
