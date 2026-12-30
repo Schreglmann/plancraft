@@ -67,8 +67,53 @@ test("laptop and tablet automatically continue the same project after offline ed
     await btn(tablet, "Layer abschließen").click();
     await expect(btn(tablet, "Layer öffnen")).toBeVisible();
     expect((await remote())[0].revision).toBe(2);
+    await menu(tablet);
+    await btn(tablet, "Waldhütte").click();
+    await expect(tablet.locator("dialog")).toHaveCount(0);
+    const lockName = `plancraft-sync:${(await remote())[0].id}`;
+    await tablet.evaluate(
+      (name) =>
+        new Promise<void>((ready) => {
+          void navigator.locks.request(
+            name,
+            () =>
+              new Promise<void>((release) => {
+                window.addEventListener(
+                  "plancraft-test-release",
+                  () => release(),
+                  { once: true },
+                );
+                ready();
+              }),
+          );
+        }),
+      lockName,
+    );
     await tablet.context().setOffline(false);
+    try {
+      await expect
+        .poll(() =>
+          tablet.evaluate(
+            async (name) =>
+              (await navigator.locks.query()).pending?.some(
+                (lock) => lock.name === name,
+              ),
+            lockName,
+          ),
+        )
+        .toBe(true);
+      expect((await remote())[0].revision).toBe(2);
+    } finally {
+      await tablet.evaluate(() =>
+        window.dispatchEvent(new Event("plancraft-test-release")),
+      );
+    }
     await expect.poll(async () => (await remote())[0]?.revision).toBe(3);
+    await menu(tablet);
+    await btn(tablet, "Waldhütte (Kopie)").click();
+    await expect(tablet.locator("dialog")).toHaveCount(0);
+    await btn(tablet, "Bauen").click();
+    await btn(tablet, "Nächster Layer").click();
 
     await menu(laptop);
     await btn(laptop, "Waldhütte (Kopie)").click();

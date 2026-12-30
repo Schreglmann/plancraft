@@ -40,7 +40,7 @@ import {
   Trash2,
   Ruler,
 } from "lucide-react";
-import { load, useSave, type Draft } from "./storage";
+import { load, useSave, migrateLocalDrafts, type Draft } from "./storage";
 import { bounds, visible, type Mode, type Point } from "./core/plan";
 import { withinInteger } from "./core/limits";
 import { Measurement } from "./Measurement";
@@ -121,6 +121,20 @@ function Tool({
   );
 }
 function App({ initial }: { initial: Draft }) {
+  useEffect(() => {
+    const retry = () => {
+      void migrateLocalDrafts();
+    };
+    retry();
+    window.addEventListener("online", retry);
+    window.addEventListener("focus", retry);
+    window.addEventListener("plancraft-sync-changed", retry);
+    return () => {
+      window.removeEventListener("online", retry);
+      window.removeEventListener("focus", retry);
+      window.removeEventListener("plancraft-sync-changed", retry);
+    };
+  }, []);
   const [library, setLibrary] = useState(false),
     sample = initial.id === "cabin";
   const [origin, place] = useState(
@@ -583,7 +597,9 @@ function App({ initial }: { initial: Draft }) {
       <header>
         <Tool
           name="Projekte"
-          disabled={status === "Speichert …" || status.includes("nicht")}
+          disabled={
+            status === "Speichert …" || status.endsWith("– nicht gespeichert")
+          }
           action={() => setLibrary(true)}
         >
           <strong>

@@ -66,6 +66,11 @@
 - Zustandsabhängige 3D-Modelle für Ecken, Türen, Verbindungen, Lager, Redstone, Schienen und Flüssigkeiten; Materialzählung für Piston Head korrigiert. CLI-Modellprobe ergänzt.
 - Benannte Gebäudeteile mit Auswahlfilter, Undo, JSON, Materialliste und CSV pro Gruppe, auch in Agentenoperationen.
 
+## Projektbibliothek
+
+- Beim Verbinden lokale, noch nicht verknüpfte Entwürfe automatisch idempotent mit stabiler ID übertragen; unveränderte Waldhütte ausgenommen.
+- Im offenen Projekte-Menü den Serverkatalog begrenzt aktualisieren und die gesamte Bibliothek nach Name/ID ordnen; Ausstehende Änderungen werden auch für inaktive Entwürfe nachgereicht; Web Locks koordinieren Schreibzugriffe zwischen Tabs.
+
 ## In Entwicklung · 0.9
 
 - Offline-Start mit Manifest, eigenen App-Icons, Produktions-Service-Worker, Cache-Prüfung und Reparatur. Getrennte Playwright-Suite für Offlinebetrieb.

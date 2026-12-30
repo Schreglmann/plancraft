@@ -1,5 +1,7 @@
 # Stand · 2026-12-29
 
+**Projektbibliothek:** Verbundene Browser übernehmen auch nicht geöffnete vorhandene Entwürfe in eine gemeinsame, stabil sortierte Liste. Die unveränderte Beispielhütte bleibt eingebaut. Offene Übertragungen werden nach erneutem Verbindungsaufbau auch nach einem Projektwechsel verarbeitet. Web Locks koordinieren Tabs, If-Match schützt vor Konflikten zwischen Geräten. Zwei isolierte Chromium-Profile mit einer temporären SQLite-Datei, Offline-Projektwechsel, Schreibkonflikt und Wiederaufnahme nach Freigabe der Sperre geprüft. 144 Unit- und 12 Produktions-Browsertests bestanden; keine Abnahme auf echter iPad-Hardware.
+
 **0.1 Foundation:** eigene Waldhütte, orthografische Kamera (frei/oben), Schwenken, Zoom, Grid, drei Sichtmodi, Layer und sichtbare Blockzahlen. Kein Weltzugriff. Git-Basis d9a63d9 enthielt nur README. Auftrag in REQUIREMENTS.md gesichert.
 
 **Geprüft:** Node 26, Vitest, tsc/Vite, Playwright Chromium mit WebGL2/SwiftShader; Desktop, MacBook, iPad und iPhone (letztere je Hoch/Quer, simulierte Maße/Touch-Taps). Sechs Screenshots kontrolliert, lange Detail-Liste scrollt. Keine reale Apple-Hardware/Safari, kein Minecraft-Funktionstest. Browser-Installation im voreingestellten schreibgeschützten Verzeichnis schlug fehl, `export PLAYWRIGHT_BROWSERS_PATH=0` funktioniert. Vite warnt vor großem Three.js-Bundle; Code-Splitting messen. Blockmodelle/States sind noch vereinfacht, keine vollständige Registry.

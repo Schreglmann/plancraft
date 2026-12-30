@@ -27,6 +27,91 @@ export type Draft = Portable & {
 };
 const store = createStore("plancraft-v1", "drafts");
 const cabinName = "Waldhütte";
+const syncFlights = new Map<string, Promise<void>>();
+function withSyncFlight<T>(
+  id: string,
+  operation: () => Promise<T>,
+): Promise<T> {
+  const prior = syncFlights.get(id) ?? Promise.resolve();
+  const flight = prior.catch(() => {}).then(operation);
+  const queued = flight.then(
+    () => undefined,
+    () => undefined,
+  );
+  syncFlights.set(id, queued);
+  void queued.finally(() => {
+    if (syncFlights.get(id) === queued) syncFlights.delete(id);
+  });
+  return flight;
+}
+/** Upload every existing local user draft without opening it. The bundled cabin is
+ * deliberately excluded unless it has an actual pending edit. */
+export async function migrateLocalDrafts(key = savedSyncKey()) {
+  if (!key || !navigator.onLine) return;
+  const ids = (await keys<string>(store)).filter(
+    (id) => !id.startsWith("name:") && !["active"].includes(id),
+  );
+  for (const id of ids) {
+    try {
+      if (id === "cabin") {
+        const draft = await get<Draft>(id, store);
+        if (!draft?.syncId || !draft.pendingBody) continue;
+      }
+      await syncLocalDraft(id, key);
+    } catch {
+      // A failed draft must not block retries for the rest of the library.
+    }
+  }
+}
+async function syncLocalDraft(id: string, key: string) {
+  const operation = () =>
+    withSyncFlight(id, async () => {
+      const draft = await get<Draft>(id, store);
+      if (!draft || key !== savedSyncKey()) return;
+      if (id === "cabin" && !draft.remote && !draft.syncId) return;
+      const body =
+        draft.pendingBody ?? (!draft.remote ? portableBody(draft) : undefined);
+      const result = (status: string) => ({ revision: draft.revision, status });
+      const synced = (link: Link) =>
+        result(`Gespeichert · synchronisiert Revision ${link.revision}`);
+      if (!body || body === draft.syncBody)
+        return draft.remote ? synced(draft.remote) : undefined;
+      try {
+        const link = draft.remote
+          ? await pushLinkedProject(fetch, key, draft.remote, body)
+          : await createRemoteProject(fetch, key, draft.syncId ?? draft.id, body);
+        await update<Draft>(
+          id,
+          (current) => {
+            if (
+              !current ||
+              current.remote?.id !== draft.remote?.id ||
+              current.remote?.revision !== draft.remote?.revision
+            )
+              return current!;
+            return {
+              ...current,
+              remote: link,
+              syncBody: body,
+              pendingBody:
+                current.pendingBody === body ? undefined : current.pendingBody,
+            };
+          },
+          store,
+        );
+        return synced(link);
+      } catch (e) {
+        return result(
+          e instanceof Error && e.message.startsWith("Konflikt")
+            ? e.message
+            : "Lokal gespeichert · noch nicht synchronisiert",
+        );
+      }
+    });
+  if (typeof navigator !== "undefined" && navigator.locks)
+    return navigator.locks.request(`plancraft-sync:${id}`, operation);
+  return operation();
+}
 export async function projects() {
   const index = (await keys<string>(store)).filter((k) =>
     k.startsWith("name:"),
@@ -50,7 +135,9 @@ export async function projects() {
       ...(cabinDraft?.remote ? { remote: cabinDraft.remote } : {}),
     },
     ...result,
-  ];
+  ].sort(
+    (a, b) => a.name.localeCompare(b.name, "en") || a.id.localeCompare(b.id),
+  );
 }
 export async function create(name: string, project?: Portable, remote?: Link) {
   const id = crypto.randomUUID();
@@ -265,72 +352,9 @@ export function useSave(
             if (mounted) reportCloud(undefined);
             break;
           }
-          const draft = await get<Draft>(initial.id, store);
-          if (!mounted || !draft || key !== savedSyncKey()) break;
-          const preexisting = !draft.remote && initial.id !== "cabin";
-          const body =
-            draft.pendingBody ??
-            (preexisting ? portableBody(draft) : undefined);
-          if (!body) break;
-          if (body === draft.syncBody) {
-            await update<Draft>(
-              draft.id,
-              (current) =>
-                current?.pendingBody === body && current.syncBody === body
-                  ? { ...current, pendingBody: undefined }
-                  : current!,
-              store,
-            );
-            if (draft.remote)
-              publish(
-                draft.revision,
-                `Gespeichert · synchronisiert Revision ${draft.remote.revision}`,
-              );
-            continue;
-          }
-          try {
-            const link = draft.remote
-              ? await pushLinkedProject(fetch, key, draft.remote, body)
-              : await createRemoteProject(
-                  fetch,
-                  key,
-                  draft.syncId ?? draft.id,
-                  body,
-                );
-            await update<Draft>(
-              draft.id,
-              (current) => {
-                if (
-                  !current ||
-                  current.remote?.id !== draft.remote?.id ||
-                  current.remote?.revision !== draft.remote?.revision
-                )
-                  return current!;
-                return {
-                  ...current,
-                  remote: link,
-                  syncBody: body,
-                  pendingBody:
-                    current.pendingBody === body
-                      ? undefined
-                      : current.pendingBody,
-                };
-              },
-              store,
-            );
-            if (key === savedSyncKey())
-              publish(
-                draft.revision,
-                `Gespeichert · synchronisiert Revision ${link.revision}`,
-              );
-          } catch (e) {
-            publish(
-              draft.revision,
-              e instanceof Error && e.message.startsWith("Konflikt")
-                ? e.message
-                : "Lokal gespeichert · noch nicht synchronisiert",
-            );
-          }
+          const result = await syncLocalDraft(initial.id, key);
+          if (result && key === savedSyncKey())
+            publish(result.revision, result.status);
         } while (again && mounted);
       } catch {
         publish(

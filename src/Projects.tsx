@@ -15,7 +15,14 @@ import {
   History,
   Cloud,
 } from "lucide-react";
-import { projects, create, load, openRemote, type Draft } from "./storage";
+import {
+  projects,
+  create,
+  load,
+  openRemote,
+  migrateLocalDrafts,
+  type Draft,
+} from "./storage";
 import Importer from "./io/import.worker?worker&inline";
 import { bounds, type Plan } from "./core/plan";
 import { color } from "./core/registry";
@@ -141,6 +148,7 @@ export function Projects({
     let generation = 0;
     const refresh = () => {
       const current = ++generation;
+      if (key) void migrateLocalDrafts(key);
       const valid = () => active && generation === current;
       projects()
         .then((items) => {
@@ -162,11 +170,13 @@ export function Projects({
           });
     };
     refresh();
+    const timer = window.setInterval(refresh, 15000);
     window.addEventListener("focus", refresh);
     window.addEventListener("online", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       active = false;
+      window.clearInterval(timer);
       window.removeEventListener("focus", refresh);
       window.removeEventListener("online", refresh);
       document.removeEventListener("visibilitychange", refresh);
@@ -175,6 +185,7 @@ export function Projects({
   async function connect(token: string) {
     const entries = await remoteEntries(token);
     localStorage.setItem(SYNC_KEY, token);
+    await migrateLocalDrafts(token);
     setShared(entries);
     setKey(token);
     window.dispatchEvent(new Event("plancraft-sync-changed"));
@@ -284,6 +295,34 @@ export function Projects({
       setSaving(false);
     }
   }
+  const catalog = [
+    ...list.map((p) => ({
+      kind: "local" as const,
+      id: p.id,
+      name: p.name,
+      local: p,
+      remote:
+        key && p.remote
+          ? (shared.find((e) => e.id === p.remote?.id) ?? p.remote)
+          : undefined,
+    })),
+    ...(key
+      ? shared
+          .filter((entry) => !list.some((p) => p.remote?.id === entry.id))
+          .map((entry) => ({
+            kind: "remote" as const,
+            id: entry.id,
+            name: entry.name,
+            entry,
+          }))
+      : []),
+  ];
+  const catalogById = new Map<string, (typeof catalog)[number]>();
+  for (const item of catalog)
+    if (!catalogById.has(item.id)) catalogById.set(item.id, item);
+  const orderedCatalog = [...catalogById.values()].sort(
+    (a, b) => a.name.localeCompare(b.name, "en") || a.id.localeCompare(b.id),
+  );
   return (
     <dialog
       ref={dialog}
@@ -324,38 +363,30 @@ export function Projects({
       <fieldset disabled={locked} className="project-menu">
         <h2 className="project-list-title">Deine Projekte</h2>
         <div className="project-list" aria-label="Projektliste">
-          {list.map((p) => {
-            const entry =
-              key && p.remote
-                ? (shared.find((e) => e.id === p.remote?.id) ?? p.remote)
-                : undefined;
-            return (
+          {orderedCatalog.map((item) =>
+            item.kind === "local" ? (
               <button
                 className="entry"
-                key={p.id}
+                key={item.id}
                 onClick={() =>
-                  entry && navigator.onLine
-                    ? open(() => openRemote(entry), p.id)
-                    : open(() => load(p.id))
+                  item.remote && navigator.onLine
+                    ? open(() => openRemote(item.remote!), item.id)
+                    : open(() => load(item.id))
                 }
               >
-                <Thumbnail id={p.id} />
-                <span>{p.name}</span>
+                <Thumbnail id={item.id} />
+                <span>{item.name}</span>
               </button>
-            );
-          })}
-          {key &&
-            shared
-              .filter((entry) => !list.some((p) => p.remote?.id === entry.id))
-              .map((entry) => (
-                <button
-                  key={entry.id}
-                  className="entry"
-                  onClick={() => open(() => openRemote(entry))}
-                >
-                  <Cloud size={24} aria-hidden /> <span>{entry.name}</span>
-                </button>
-              ))}
+            ) : (
+              <button
+                key={item.id}
+                className="entry"
+                onClick={() => open(() => openRemote(item.entry))}
+              >
+                <Cloud size={24} aria-hidden /> <span>{item.name}</span>
+              </button>
+            ),
+          )}
         </div>
         {localAlternative && (
           <div>
