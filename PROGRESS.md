@@ -1,5 +1,7 @@
 # Stand · 2026-12-29
 
+**Automatischer Abgleich ohne Browser-Schlüssel:** Der Produktionsbuild übernimmt Pläne und ausstehende Änderungen über die geschützte Pangolin-Sitzung, die lokale Speicherung bleibt erhalten. Zwei getrennte Browserprofile, Altentwürfe, Wiederverbindung nach Offline-Änderungen und Revisionskonflikte im lokalen Produktionsbuild geprüft. Der getrennte API-Zugang für Agenten bleibt optional. Aktivierung im Live-Container erst nach Prüfung der Proxy-Netzgrenze und Header-Bereinigung, siehe `docs/SYNC.md`.
+
 **Projektbibliothek:** Verbundene Browser übernehmen auch nicht geöffnete vorhandene Entwürfe in eine gemeinsame, stabil sortierte Liste. Die unveränderte Beispielhütte bleibt eingebaut. Offene Übertragungen werden nach erneutem Verbindungsaufbau auch nach einem Projektwechsel verarbeitet. Web Locks koordinieren Tabs, If-Match schützt vor Konflikten zwischen Geräten. Zwei isolierte Chromium-Profile mit einer temporären SQLite-Datei, Offline-Projektwechsel, Schreibkonflikt und Wiederaufnahme nach Freigabe der Sperre geprüft. 144 Unit- und 12 Produktions-Browsertests bestanden; keine Abnahme auf echter iPad-Hardware.
 
 **0.1 Foundation:** eigene Waldhütte, orthografische Kamera (frei/oben), Schwenken, Zoom, Grid, drei Sichtmodi, Layer und sichtbare Blockzahlen. Kein Weltzugriff. Git-Basis d9a63d9 enthielt nur README. Auftrag in REQUIREMENTS.md gesichert.

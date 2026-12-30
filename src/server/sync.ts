@@ -4,10 +4,11 @@ import { backup, DatabaseSync } from "node:sqlite";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { maxJSON, parseProject, serialize } from "../io/project";
 
-// One private library per installation. All endpoints, including the index, require the same high-entropy key.
-export function syncStore(path: string, secret: string) {
-  if (!/^[a-f0-9]{64}$/.test(secret)) throw Error("64 hex digits required");
-  const expected = Buffer.from("Bearer " + secret);
+// One private library per installation. Bearer auth remains available for agents and legacy deployments.
+export function syncStore(path: string, secret: string | undefined, trustPangolin = false) {
+  if (secret !== undefined && !/^[a-f0-9]{64}$/.test(secret))
+    throw Error("64 hex digits required");
+  const expected = secret === undefined ? undefined : Buffer.from("Bearer " + secret);
   const db = new DatabaseSync(path);
   db.exec(`PRAGMA busy_timeout=3000; PRAGMA journal_mode=WAL;
  CREATE TABLE IF NOT EXISTS projects(id TEXT PRIMARY KEY, name TEXT NOT NULL, revision INTEGER NOT NULL, body TEXT NOT NULL) STRICT;`);
@@ -35,13 +36,31 @@ export function syncStore(path: string, secret: string) {
     }
     try {
       const supplied = Buffer.from(req.headers.authorization ?? "");
-      if (
-        supplied.length !== expected.length ||
-        !timingSafeEqual(expected, supplied)
-      )
-        return error(401);
+      const bearerAuthorized =
+        expected !== undefined &&
+        supplied.length === expected.length &&
+        timingSafeEqual(expected, supplied);
+      const remoteUser = req.headers["remote-user"];
+      const pangolinAuthorized =
+        trustPangolin &&
+        req.headers["x-plancraft"] === "projects" &&
+        typeof remoteUser === "string" &&
+        remoteUser.trim().length > 0;
+      if (!bearerAuthorized && !pangolinAuthorized) return error(401);
       const site = req.headers["sec-fetch-site"];
       if (site && site !== "same-origin") return error(403);
+      if (pangolinAuthorized) {
+        const origin = req.headers.origin;
+        if (origin !== undefined) {
+          const host = req.headers.host;
+          if (
+            typeof host !== "string" ||
+            (origin !== `https://${host}` && origin !== `http://${host}`)
+          ) return error(403);
+        } else if (req.method === "POST" || req.method === "PUT") {
+          return error(403);
+        }
+      }
       const match = /^\/api\/projects(?:\/([a-f0-9-]{36}))?$/.exec(
         req.url ?? "",
       );

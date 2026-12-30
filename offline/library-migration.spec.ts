@@ -12,7 +12,7 @@ test("migrates inactive local drafts into the same library on two devices", asyn
   const secret = randomBytes(32).toString("hex");
   const directory = await mkdtemp(join(tmpdir(), "plancraft-sync-"));
   const database = join(directory, "migration.sqlite");
-  const { server, close } = app(database, secret);
+  const { server, close } = app(database, secret, false, undefined, true);
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const addr = server.address();
@@ -22,20 +22,16 @@ test("migrates inactive local drafts into the same library on two devices", asyn
   const b = await browser.newPage();
   const button = (p: Page, name: string) =>
     p.getByRole("button", { name, exact: true });
-  async function connect(p: Page) {
-    if ((await p.locator("dialog").count()) === 0)
-      await button(p, "Projekte").click();
-    await p.getByText("Auf allen Geräten weiterbauen", { exact: true }).click();
-    await p.getByLabel("Sync-Schlüssel").fill(secret);
-    await button(p, "Automatisches Speichern einschalten").click();
-    await expect(
-      p.getByText("Automatisches Speichern aktiv", { exact: true }),
-    ).toBeVisible();
-  }
   async function names(p: Page) {
     return p.locator(".project-list .entry span").allTextContents();
   }
   try {
+    await a.addInitScript(() => {
+      if (!sessionStorage.getItem("legacy-seeded")) {
+        localStorage.setItem("plancraft.sync.key.v1", "fixture-old-key");
+        sessionStorage.setItem("legacy-seeded", "1");
+      }
+    });
     await Promise.all([a.goto(url), b.goto(url)]);
     await button(a, "Projekte").click();
     for (const project of ["Draft Alpha", "Draft Beta", "Draft Gamma"]) {
@@ -47,7 +43,15 @@ test("migrates inactive local drafts into the same library on two devices", asyn
     await expect
       .poll(() => names(a))
       .toEqual(["Draft Alpha", "Draft Beta", "Draft Gamma", "Waldhütte"]);
-    await connect(a);
+    await expect(
+      a.getByText("Auf allen Geräten weiterbauen", { exact: true }),
+    ).toHaveCount(0);
+    await expect(a.getByLabel("Sync-Schlüssel")).toHaveCount(0);
+    expect(
+      await a.evaluate(() => localStorage.getItem("plancraft.sync.key.v1")),
+    ).toBeNull();
+    await a.context().setExtraHTTPHeaders({ "Remote-User": "fixture-browser" });
+    await a.reload();
     await expect
       .poll(async () => {
         const r = await fetch(url + "/api/projects", {
@@ -56,7 +60,10 @@ test("migrates inactive local drafts into the same library on two devices", asyn
         return (await r.json()).map((x: { name: string }) => x.name).sort();
       })
       .toEqual(["Draft Alpha", "Draft Beta", "Draft Gamma"]);
-    await connect(b);
+    await b.context().setExtraHTTPHeaders({ "Remote-User": "fixture-browser" });
+    await b.reload();
+    await button(b, "Projekte").click();
+    await button(a, "Projekte").click();
     await expect
       .poll(() => names(b))
       .toEqual(["Draft Alpha", "Draft Beta", "Draft Gamma", "Waldhütte"]);

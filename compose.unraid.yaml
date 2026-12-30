@@ -11,6 +11,8 @@ services:
     ports:
       - "127.0.0.1:8080:8080"
     environment:
+      # Only set to 1 after verifying the private, header-sanitizing Pangolin route.
+      PLANCRAFT_TRUST_PANGOLIN: "0"
       PLANCRAFT_KEY_FILE: /data/sync.key
       PLANCRAFT_CREATE_KEY: "1"
     volumes:

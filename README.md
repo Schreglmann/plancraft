@@ -119,7 +119,7 @@ Der App-Cache ist kein Backup. Browser dürfen Speicher räumen. Lokale Daten si
 
 `npm start` benötigt den Produktionsbuild sowie explizite Schlüssel- und Datenbankpfade. [Lokaler Start, API, Backup und Restore](docs/SYNC.md).
 
-Im Produktionsbuild auf HTTPS oder localhost: **Projekte → Auf allen Geräten weiterbauen**. Pro Browser einmal mit dem Schlüssel der eigenen Installation aktivieren. Vorhandene lokale, noch nicht verknüpfte Nutzerentwürfe werden beim Verbinden automatisch übertragen, ohne sie einzeln zu öffnen; unveränderte Waldhütte bleibt ein gemeinsames eingebautes Beispiel. Die Projektliste ist geräteübergreifend nach Name und ID stabil sortiert und aktualisiert sich bei Fokus/Online sowie begrenzt, solange sie offen ist. Offline bleibt dein Entwurf lokal gespeichert; bei widersprüchlichen Änderungen bleibt der Serverstand unverändert und die App meldet den Konflikt. Lokale Sicherungspunkte, Kamerapositionen, geladene Karten und Textur-Overrides bleiben im Browser.
+Hinter einem entsprechend abgesicherten Pangolin-Zugang synchronisiert der Produktionsbuild eigene Pläne, Baufortschritt und Packmarken automatisch. Vorhandene lokale Entwürfe werden auch ohne Einzelöffnung übernommen. Ohne Server bleibt Plancraft lokal nutzbar. Einrichtung und Grenzen: [Projektserver](docs/SYNC.md).
 
 [Compose-Vorlage für private Testumgebung](docs/SYNC.md#compose-für-einen-privaten-testhost): Port nur auf Loopback, persistentes Volume, Schlüsseldatei verpflichtend. Noch kein verifizierter Docker-Start.
 

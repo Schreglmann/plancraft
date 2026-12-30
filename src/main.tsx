@@ -41,6 +41,7 @@ import {
   Ruler,
 } from "lucide-react";
 import { load, useSave, migrateLocalDrafts, type Draft } from "./storage";
+import { forgetLegacySyncKey } from "./remoteSync";
 import { bounds, visible, type Mode, type Point } from "./core/plan";
 import { withinInteger } from "./core/limits";
 import { Measurement } from "./Measurement";
@@ -128,11 +129,10 @@ function App({ initial }: { initial: Draft }) {
     retry();
     window.addEventListener("online", retry);
     window.addEventListener("focus", retry);
-    window.addEventListener("plancraft-sync-changed", retry);
+    forgetLegacySyncKey();
     return () => {
       window.removeEventListener("online", retry);
       window.removeEventListener("focus", retry);
-      window.removeEventListener("plancraft-sync-changed", retry);
     };
   }, []);
   const [library, setLibrary] = useState(false),

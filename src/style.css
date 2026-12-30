@@ -939,8 +939,7 @@ dialog:has(.project-menu) {
   gap: 8px;
 }
 .project-action,
-.project-secondary,
-.project-connection {
+.project-secondary {
   min-width: 0;
   border: 1px solid var(--line);
   border-radius: 11px;
@@ -948,7 +947,6 @@ dialog:has(.project-menu) {
 }
 .project-action > summary,
 .project-secondary > summary,
-.project-connection > summary,
 .project-action-content > .sponge > summary {
   min-height: 44px;
   padding: 9px 12px;
@@ -960,13 +958,11 @@ dialog:has(.project-menu) {
   font-weight: 600;
 }
 .project-action > summary::-webkit-details-marker,
-.project-secondary > summary::-webkit-details-marker,
-.project-connection > summary::-webkit-details-marker {
+.project-secondary > summary::-webkit-details-marker {
   display: none;
 }
 .project-action > summary::after,
 .project-secondary > summary::after,
-.project-connection > summary::after,
 .project-action-content > .sponge > summary::after {
   content: "＋";
   margin-left: auto;
@@ -974,13 +970,11 @@ dialog:has(.project-menu) {
 }
 .project-action[open] > summary::after,
 .project-secondary[open] > summary::after,
-.project-connection[open] > summary::after,
 .project-action-content > .sponge[open] > summary::after {
   content: "−";
 }
 .project-action > summary svg,
-.project-secondary > summary svg,
-.project-connection > summary svg {
+.project-secondary > summary svg {
   width: 17px;
   height: 17px;
   color: var(--green);
@@ -1023,8 +1017,7 @@ dialog:has(.project-menu) {
   color: var(--muted);
   font-weight: 400;
 }
-.project-secondary .versions,
-.project-connection {
+.project-secondary .versions {
   margin-top: 8px;
 }
 .project-action-content .sponge {

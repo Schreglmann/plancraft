@@ -12,11 +12,12 @@ const types: Record<string, string> = {
 };
 export function app(
   path: string,
-  secret: string,
+  secret: string | undefined,
   allowTerrain = false,
   vanillaTextures?: string,
+  trustPangolin = false,
 ) {
-  const store = syncStore(path, secret);
+  const store = syncStore(path, secret, trustPangolin);
   const server = createServer(
     { requestTimeout: 30000, headersTimeout: 10000 },
     async (req, res) => {

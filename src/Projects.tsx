@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Versions } from "./Versions";
-import { Sync } from "./Sync";
-import { remoteEntries, savedSyncKey, SYNC_KEY } from "./remoteSync";
+import { remoteEntries, syncAvailable } from "./remoteSync";
 import { useOffline } from "./offline";
 import { schematic } from "./io/schem";
 import {
@@ -15,14 +14,7 @@ import {
   History,
   Cloud,
 } from "lucide-react";
-import {
-  projects,
-  create,
-  load,
-  openRemote,
-  migrateLocalDrafts,
-  type Draft,
-} from "./storage";
+import { projects, create, load, openRemote, type Draft } from "./storage";
 import Importer from "./io/import.worker?worker&inline";
 import { bounds, type Plan } from "./core/plan";
 import { color } from "./core/registry";
@@ -126,7 +118,6 @@ export function Projects({
     [shared, setShared] = useState<Awaited<ReturnType<typeof remoteEntries>>>(
       [],
     ),
-    [key, setKey] = useState(savedSyncKey),
     [sharedUnavailable, setSharedUnavailable] = useState(false),
     [localAlternative, setLocalAlternative] = useState<{
       id: string;
@@ -148,7 +139,6 @@ export function Projects({
     let generation = 0;
     const refresh = () => {
       const current = ++generation;
-      if (key) void migrateLocalDrafts(key);
       const valid = () => active && generation === current;
       projects()
         .then((items) => {
@@ -157,8 +147,8 @@ export function Projects({
         .catch(() => {
           if (valid()) setError("Projektliste nicht lesbar");
         });
-      if (key)
-        remoteEntries(key)
+      if (syncAvailable() && navigator.onLine)
+        remoteEntries()
           .then((entries) => {
             if (valid()) {
               setShared(entries);
@@ -181,27 +171,7 @@ export function Projects({
       window.removeEventListener("online", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [key, localStatus]);
-  async function connect(token: string) {
-    const entries = await remoteEntries(token);
-    localStorage.setItem(SYNC_KEY, token);
-    await migrateLocalDrafts(token);
-    setShared(entries);
-    setKey(token);
-    window.dispatchEvent(new Event("plancraft-sync-changed"));
-  }
-  function disconnect() {
-    try {
-      localStorage.removeItem(SYNC_KEY);
-    } catch {
-      setError("Verbindung konnte nicht entfernt werden.");
-      return;
-    }
-    setKey("");
-    setShared([]);
-    setSharedUnavailable(false);
-    window.dispatchEvent(new Event("plancraft-sync-changed"));
-  }
+  }, [localStatus]);
   useEffect(() => {
     if (!file) return;
     let worker: Worker;
@@ -301,21 +271,18 @@ export function Projects({
       id: p.id,
       name: p.name,
       local: p,
-      remote:
-        key && p.remote
-          ? (shared.find((e) => e.id === p.remote?.id) ?? p.remote)
-          : undefined,
+      remote: p.remote
+        ? (shared.find((e) => e.id === p.remote?.id) ?? p.remote)
+        : undefined,
     })),
-    ...(key
-      ? shared
-          .filter((entry) => !list.some((p) => p.remote?.id === entry.id))
-          .map((entry) => ({
-            kind: "remote" as const,
-            id: entry.id,
-            name: entry.name,
-            entry,
-          }))
-      : []),
+    ...shared
+      .filter((entry) => !list.some((p) => p.remote?.id === entry.id))
+      .map((entry) => ({
+        kind: "remote" as const,
+        id: entry.id,
+        name: entry.name,
+        entry,
+      })),
   ];
   const catalogById = new Map<string, (typeof catalog)[number]>();
   for (const item of catalog)
@@ -396,15 +363,12 @@ export function Projects({
             </button>
           </div>
         )}
-        {key && sharedUnavailable && (
-          <small role="status">
-            Server nicht erreichbar. Lokal gespeicherte Pläne bleiben verfügbar.
-          </small>
-        )}
-        {import.meta.env.PROD &&
-          window.isSecureContext &&
-          location.protocol !== "file:" && (
-            <Sync connected={!!key} connect={connect} disconnect={disconnect} />
+        {sharedUnavailable &&
+          (shared.length > 0 || list.some((item) => item.remote)) && (
+            <small role="status">
+              Server nicht erreichbar. Lokal gespeicherte Pläne bleiben
+              verfügbar.
+            </small>
           )}
         <form
           className="row new-project"

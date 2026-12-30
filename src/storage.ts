@@ -5,7 +5,9 @@ import { parseProject, serialize, type Portable } from "./io/project";
 import {
   createRemoteProject,
   pushLinkedProject,
-  savedSyncKey,
+  requestProject,
+  syncAvailable,
+  LibraryUnavailable,
 } from "./remoteSync";
 import type { Bookmark } from "./render/bookmarks";
 import type { Site } from "./world/World";
@@ -46,8 +48,8 @@ function withSyncFlight<T>(
 }
 /** Upload every existing local user draft without opening it. The bundled cabin is
  * deliberately excluded unless it has an actual pending edit. */
-export async function migrateLocalDrafts(key = savedSyncKey()) {
-  if (!key || !navigator.onLine) return;
+export async function migrateLocalDrafts() {
+  if (!syncAvailable() || !navigator.onLine) return;
   const ids = (await keys<string>(store)).filter(
     (id) => !id.startsWith("name:") && !["active"].includes(id),
   );
@@ -57,17 +59,17 @@ export async function migrateLocalDrafts(key = savedSyncKey()) {
         const draft = await get<Draft>(id, store);
         if (!draft?.syncId || !draft.pendingBody) continue;
       }
-      await syncLocalDraft(id, key);
+      await syncLocalDraft(id);
     } catch {
       // A failed draft must not block retries for the rest of the library.
     }
   }
 }
-async function syncLocalDraft(id: string, key: string) {
+async function syncLocalDraft(id: string) {
   const operation = () =>
     withSyncFlight(id, async () => {
       const draft = await get<Draft>(id, store);
-      if (!draft || key !== savedSyncKey()) return;
+      if (!draft) return;
       if (id === "cabin" && !draft.remote && !draft.syncId) return;
       const body =
         draft.pendingBody ?? (!draft.remote ? portableBody(draft) : undefined);
@@ -78,8 +80,8 @@ async function syncLocalDraft(id: string, key: string) {
         return draft.remote ? synced(draft.remote) : undefined;
       try {
         const link = draft.remote
-          ? await pushLinkedProject(fetch, key, draft.remote, body)
-          : await createRemoteProject(fetch, key, draft.syncId ?? draft.id, body);
+          ? await pushLinkedProject(fetch, draft.remote, body)
+          : await createRemoteProject(fetch, draft.syncId ?? draft.id, body);
         await update<Draft>(
           id,
           (current) => {
@@ -101,6 +103,7 @@ async function syncLocalDraft(id: string, key: string) {
         );
         return synced(link);
       } catch (e) {
+        if (e instanceof LibraryUnavailable && !draft.remote) return undefined;
         return result(
           e instanceof Error && e.message.startsWith("Konflikt")
             ? e.message
@@ -222,8 +225,6 @@ function portableBody(draft: Draft) {
   }
 }
 export async function openRemote(entry: Link): Promise<Draft> {
-  const key = savedSyncKey();
-  if (!key) throw Error("Sync nicht eingerichtet");
   if (
     !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(
       entry.id,
@@ -232,15 +233,7 @@ export async function openRemote(entry: Link): Promise<Draft> {
     entry.revision < 1
   )
     throw Error("Ungültiger Servereintrag");
-  const response = await fetch("/api/projects/" + entry.id, {
-    mode: "same-origin",
-    credentials: "same-origin",
-    cache: "no-store",
-    redirect: "error",
-    headers: { Authorization: "Bearer " + key },
-    signal: AbortSignal.timeout(20000),
-  });
-  if (response.status === 401) throw Error("Sync-Schlüssel abgelehnt");
+  const response = await requestProject(fetch, "/api/projects/" + entry.id);
   if (
     !response.ok ||
     !response.headers.get("Content-Type")?.startsWith("application/json")
@@ -347,14 +340,9 @@ export function useSave(
       try {
         do {
           again = false;
-          const key = savedSyncKey();
-          if (!key) {
-            if (mounted) reportCloud(undefined);
-            break;
-          }
-          const result = await syncLocalDraft(initial.id, key);
-          if (result && key === savedSyncKey())
-            publish(result.revision, result.status);
+          if (!syncAvailable() || !navigator.onLine) break;
+          const result = await syncLocalDraft(initial.id);
+          if (result) publish(result.revision, result.status);
         } while (again && mounted);
       } catch {
         publish(
@@ -372,7 +360,7 @@ export function useSave(
     const visible = () => {
       if (!document.hidden) resume();
     };
-    const events = ["online", "focus", "plancraft-sync-changed", "storage"];
+    const events = ["online", "focus"];
     events.forEach((ev) => window.addEventListener(ev, resume));
     document.addEventListener("visibilitychange", visible);
     resume();

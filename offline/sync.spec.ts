@@ -6,31 +6,22 @@ test("laptop and tablet automatically continue the same project after offline ed
   browser,
 }) => {
   const secret = randomBytes(32).toString("hex");
-  const { server, close } = app(":memory:", secret);
+  const { server, close } = app(":memory:", secret, false, undefined, true);
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const addr = server.address();
   if (!addr || typeof addr === "string") throw Error("port");
   const url = "http://127.0.0.1:" + addr.port;
-  const laptop = await browser.newPage();
+  const extraHTTPHeaders = { "Remote-User": "fixture-browser" };
+  const laptop = await browser.newPage({ extraHTTPHeaders });
   const tablet = await browser.newPage({
     viewport: { width: 1024, height: 768 },
     hasTouch: true,
+    extraHTTPHeaders,
   });
   const btn = (p: Page, name: string) =>
     p.getByRole("button", { name, exact: true });
   const menu = (p: Page) => btn(p, "Projekte").click();
-  async function connect(p: Page) {
-    await menu(p);
-    await p
-      .getByText("Auf allen Geräten weiterbauen", { exact: true })
-      .click({ timeout: 2000 });
-    await p.getByLabel("Sync-Schlüssel").fill(secret);
-    await btn(p, "Automatisches Speichern einschalten").click();
-    await expect(
-      p.getByText("Automatisches Speichern aktiv", { exact: true }),
-    ).toBeVisible();
-  }
   async function remote() {
     const response = await fetch(url + "/api/projects", {
       headers: { Authorization: `Bearer ${secret}` },
@@ -45,7 +36,10 @@ test("laptop and tablet automatically continue the same project after offline ed
   }
   try {
     await Promise.all([laptop.goto(url), tablet.goto(url)]);
-    await connect(laptop);
+    await menu(laptop);
+    await expect(
+      laptop.getByText("Auf allen Geräten weiterbauen", { exact: true }),
+    ).toHaveCount(0);
     expect(await remote()).toEqual([]);
     await laptop.getByText("Weitere Projektaktionen", { exact: false }).click();
     await btn(laptop, "Duplizieren").click();
@@ -57,7 +51,7 @@ test("laptop and tablet automatically continue the same project after offline ed
     await btn(laptop, "Layer abschließen").click();
     await expect.poll(async () => (await remote())[0]?.revision).toBe(2);
 
-    await connect(tablet);
+    await menu(tablet);
     await btn(tablet, "Waldhütte (Kopie)").click();
     await expect(tablet.locator("dialog")).toHaveCount(0);
     await btn(tablet, "Bauen").click();

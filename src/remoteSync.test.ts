@@ -10,7 +10,6 @@ import { serialize, type Portable } from "./io/project";
 import { createStore, update } from "idb-keyval";
 
 const projectId = "12345678-1234-4123-8123-123456789abc";
-const syncKey = "a".repeat(64);
 const portable: Portable = {
   name: "Sync test",
   plan: new Map(),
@@ -27,10 +26,14 @@ describe("remote project sync", () => {
       }),
     );
     await expect(
-      pushLinkedProject(fetcher, syncKey, { id: "abc", revision: 2 }, "{}"),
+      pushLinkedProject(fetcher, { id: "abc", revision: 2 }, "{}"),
     ).resolves.toEqual({ id: "abc", revision: 3 });
+    expect(fetcher.mock.calls[0][1].headers).not.toHaveProperty(
+      "Authorization",
+    );
+    expect(fetcher.mock.calls[0][1].credentials).toBe("same-origin");
     expect(fetcher.mock.calls[0][1].headers).toMatchObject({
-      Authorization: `Bearer ${syncKey}`,
+      "X-Plancraft": "projects",
       "If-Match": '\"2\"',
     });
   });
@@ -39,7 +42,7 @@ describe("remote project sync", () => {
       .fn()
       .mockResolvedValue(new Response("", { status: 412 }));
     await expect(
-      pushLinkedProject(conflict, syncKey, { id: "abc", revision: 2 }, "{}"),
+      pushLinkedProject(conflict, { id: "abc", revision: 2 }, "{}"),
     ).rejects.toThrow(/Konflikt/);
     const malformed = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ id: "other", revision: 3 }), {
@@ -48,7 +51,7 @@ describe("remote project sync", () => {
       }),
     );
     await expect(
-      pushLinkedProject(malformed, syncKey, { id: "abc", revision: 2 }, "{}"),
+      pushLinkedProject(malformed, { id: "abc", revision: 2 }, "{}"),
     ).rejects.toThrow(/bestätigt/);
   });
   it("retries unlinked creation with the same UUID and exact body", async () => {
@@ -60,8 +63,8 @@ describe("remote project sync", () => {
         }),
       ),
     );
-    await createRemoteProject(fetcher, syncKey, projectId, json);
-    await createRemoteProject(fetcher, syncKey, projectId, json);
+    await createRemoteProject(fetcher, projectId, json);
+    await createRemoteProject(fetcher, projectId, json);
     expect(fetcher.mock.calls.map((call) => call[1].body)).toEqual([
       json,
       json,
@@ -82,7 +85,7 @@ describe("remote project sync", () => {
           ),
         ),
     );
-    expect(await remoteEntries(syncKey)).toEqual([
+    expect(await remoteEntries()).toEqual([
       { id: projectId, revision: 3, name: "Sync test" },
     ]);
     vi.unstubAllGlobals();
@@ -93,7 +96,6 @@ describe("remote project sync", () => {
       revision: 1,
     });
     const body = serialize({ ...portable, name: "Server name" });
-    vi.stubGlobal("localStorage", { getItem: () => syncKey });
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(
@@ -125,19 +127,16 @@ describe("remote project sync", () => {
       (current) => ({ ...current!, name: "Local edits" }),
       store,
     );
-    vi.stubGlobal("localStorage", { getItem: () => syncKey });
     vi.stubGlobal(
       "fetch",
-      vi
-        .fn()
-        .mockImplementation(() =>
-          Promise.resolve(
-            new Response(json, {
-              status: 200,
-              headers: { "Content-Type": "application/json", ETag: '\"2\"' },
-            }),
-          ),
+      vi.fn().mockImplementation(() =>
+        Promise.resolve(
+          new Response(json, {
+            status: 200,
+            headers: { "Content-Type": "application/json", ETag: '\"2\"' },
+          }),
         ),
+      ),
     );
     await expect(openRemote({ id: remoteId, revision: 2 })).rejects.toThrow(
       /Konflikt/,
@@ -147,7 +146,6 @@ describe("remote project sync", () => {
   });
   it("opens a remote-only project once using its UUID as the local key", async () => {
     const remoteId = "98765432-4321-4321-8321-cba987654321";
-    vi.stubGlobal("localStorage", { getItem: () => syncKey });
     vi.stubGlobal(
       "fetch",
       vi.fn().mockImplementation(() =>

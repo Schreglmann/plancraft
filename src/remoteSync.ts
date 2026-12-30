@@ -1,12 +1,21 @@
 import type { Link } from "./storage";
-export const SYNC_KEY = "plancraft.sync.key.v1";
-export function savedSyncKey() {
+export function forgetLegacySyncKey() {
   try {
-    return localStorage.getItem(SYNC_KEY) ?? "";
+    localStorage.removeItem("plancraft.sync.key.v1");
   } catch {
-    return "";
+    // Storage can be blocked; no key is read or sent regardless.
   }
 }
+
+export function syncAvailable() {
+  return (
+    import.meta.env.PROD &&
+    window.isSecureContext &&
+    location.protocol !== "file:"
+  );
+}
+export class LibraryUnavailable extends Error {}
+
 const validLink = (v: unknown): v is Link => {
   const x = v as Link;
   return (
@@ -19,32 +28,33 @@ const validLink = (v: unknown): v is Link => {
     x.revision > 0
   );
 };
-async function request(
+export async function requestProject(
   fetcher: typeof fetch,
-  key: string,
   url: string,
   init: RequestInit = {},
 ) {
-  if (!/^[a-f0-9]{64}$/.test(key)) throw Error("Sync nicht eingerichtet");
   const response = await fetcher(url, {
     ...init,
     mode: "same-origin",
     credentials: "same-origin",
     cache: "no-store",
     redirect: "error",
-    headers: { Authorization: "Bearer " + key, ...(init.headers ?? {}) },
+    headers: { ...init.headers, "X-Plancraft": "projects" },
     signal: AbortSignal.timeout(20000),
   });
-  if (response.status === 401) throw Error("Sync-Schlüssel abgelehnt");
+  if (
+    [401, 403, 404, 405].includes(response.status) ||
+    response.headers.get("Content-Type")?.startsWith("text/html")
+  )
+    throw new LibraryUnavailable("Serverbibliothek nicht verfügbar");
   return response;
 }
 export async function pushLinkedProject(
   fetcher: typeof fetch,
-  key: string,
   link: Link,
   body: string,
 ): Promise<Link> {
-  const response = await request(fetcher, key, "/api/projects/" + link.id, {
+  const response = await requestProject(fetcher, "/api/projects/" + link.id, {
     method: "PUT",
     headers: {
       "Content-Type": "application/json",
@@ -68,7 +78,6 @@ export async function pushLinkedProject(
 }
 export async function createRemoteProject(
   fetcher: typeof fetch,
-  key: string,
   id: string,
   body: string,
 ): Promise<Link> {
@@ -76,7 +85,7 @@ export async function createRemoteProject(
     !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)
   )
     throw Error("Ungültige Projekt-ID");
-  const response = await request(fetcher, key, "/api/projects", {
+  const response = await requestProject(fetcher, "/api/projects", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -101,8 +110,8 @@ export async function createRemoteProject(
   return value;
 }
 export type RemoteEntry = Link & { name: string };
-export async function remoteEntries(key: string): Promise<RemoteEntry[]> {
-  const response = await request(fetch, key, "/api/projects");
+export async function remoteEntries(): Promise<RemoteEntry[]> {
+  const response = await requestProject(fetch, "/api/projects");
   if (
     !response.ok ||
     !response.headers.get("Content-Type")?.startsWith("application/json")

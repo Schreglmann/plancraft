@@ -1,5 +1,9 @@
 # Änderungen
 
+## Automatischer Projektabgleich
+
+- Die Web-App synchronisiert Pläne und Baufortschritt hinter einem abgesicherten Pangolin-Zugang automatisch. Der Einrichtungsdialog und die Schlüsseleingabe entfallen; alte Browser-Schlüssel werden entfernt. API-Clients können weiterhin einen serverseitigen Schlüssel verwenden.
+
 ## In Entwicklung · 0.1
 
 - Auftrag, Arbeitsregeln, Architektur und reproduzierbare npm-Umgebung angelegt.
