@@ -288,11 +288,16 @@ function App({ initial }: { initial: Draft }) {
   useEffect(() => {
     api.current?.measure(visibleA ? a : undefined, visibleB ? b : undefined);
   }, [a, b, visibleA, visibleB]);
-  const counts = useMemo(() => {
+  const { counts, listedCount } = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const b of shown) counts.set(b.id, (counts.get(b.id) ?? 0) + 1);
-    return counts;
-  }, [shown]);
+    let listedCount = 0;
+    for (const b of shown) {
+      if (mode === "below" && b.y !== y) continue;
+      counts.set(b.id, (counts.get(b.id) ?? 0) + 1);
+      listedCount++;
+    }
+    return { counts, listedCount };
+  }, [shown, mode, y]);
   const selection =
     selected && !terrainOnly
       ? shown.find((b) => posKey(b) === selected)
@@ -1282,7 +1287,9 @@ function App({ initial }: { initial: Draft }) {
               </div>
             </div>
             <h2>
-              <Boxes /> Sichtbare Blocks <small>{shown.length}</small>
+              <Boxes />{" "}
+              {mode === "below" ? "Blocks im Layer" : "Sichtbare Blocks"}{" "}
+              <small>{listedCount}</small>
             </h2>
             <div className="list">
               {[...counts]

@@ -46,3 +46,65 @@ for (const [name, [width, height]] of Object.entries(sizes))
     expect(errors).toEqual([]);
     await page.close();
   });
+
+test("Bis Layer keeps lower blocks in the view but lists only the selected layer", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await btn("Projekte").click();
+  await page.getByText("Import", { exact: true }).click();
+  await page.locator("input[type=file]").setInputFiles({
+    name: "Materialebenen.plancraft.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        format: "plancraft",
+        version: 1,
+        name: "Materialebenen",
+        built: [],
+        blocks: [
+          { x: 0, y: 0, z: 0, id: "minecraft:cobblestone", states: {} },
+          { x: 1, y: 1, z: 0, id: "minecraft:bricks", states: {} },
+          { x: 2, y: 1, z: 0, id: "minecraft:bricks", states: {} },
+          { x: 3, y: 2, z: 0, id: "minecraft:oak_planks", states: {} },
+        ],
+      }),
+    ),
+  });
+  await btn("Als neues Projekt importieren").click();
+  await expect(
+    page.getByRole("heading", { name: "Projekte", exact: true }),
+  ).toHaveCount(0);
+  const list = page.locator("aside .list");
+  const scene = page.locator('canvas[aria-label="3D-Bauplan"]');
+  await expect(
+    page.getByRole("heading", { name: "Sichtbare Blocks 4" }),
+  ).toBeVisible();
+  await btn("Vorheriger Layer").click();
+  await btn("Bis Layer").click();
+  await expect(list.locator(".item")).toHaveText(["Bricks2"]);
+  await expect(
+    page.getByRole("heading", { name: "Blocks im Layer 2" }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: "artifacts/Plancraft-Bis-Layer-Material.png",
+    animations: "disabled",
+  });
+  const cumulative = await scene.screenshot({ animations: "disabled" });
+  await btn("Einzeln").click();
+  await expect(list.locator(".item")).toHaveText(["Bricks2"]);
+  await expect
+    .poll(async () =>
+      (await scene.screenshot({ animations: "disabled" })).equals(cumulative),
+    )
+    .toBe(false);
+  await btn("Bis Layer").click();
+  await btn("Vorheriger Layer").click();
+  await expect(list.locator(".item")).toHaveText(["Cobblestone1"]);
+  await btn("Gesamt").click();
+  await expect(
+    page.getByRole("heading", { name: "Sichtbare Blocks 4" }),
+  ).toBeVisible();
+});

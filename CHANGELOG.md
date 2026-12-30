@@ -1,5 +1,7 @@
 # Änderungen
 
+- **Bis Layer:** In den Details werden nur die Blöcke des gewählten Layers gezählt. Tiefere Ebenen bleiben in der 3D-Ansicht sichtbar.
+
 ## Agent-Pläne mit BlueMap-Kontext
 
 - V1-Projektmarker `blueMap` mit Map und Radius, nur zusammen mit `origin`; CLI `set_bluemap` und gebündelter `npm run build:agent`-Einstieg.
