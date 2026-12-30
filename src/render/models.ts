@@ -29,13 +29,19 @@ const partialSurfaces = new Map<string, string>(
   ),
 );
 
+const torchSources = new Map([
+  ["minecraft:wall_torch", "minecraft:torch"],
+  ["minecraft:soul_wall_torch", "minecraft:soul_torch"],
+  ["minecraft:redstone_wall_torch", "minecraft:redstone_torch"],
+  ["minecraft:copper_wall_torch", "minecraft:copper_torch"],
+]);
 export function surfaceMaterialId(id: string) {
   if (id === "minecraft:oak_fence") return "minecraft:oak_planks";
   if (id === "minecraft:spruce_fence" || id === "minecraft:spruce_fence_gate")
     return "minecraft:spruce_planks";
   if (id === "minecraft:water_cauldron") return "minecraft:cauldron";
   if (id === "minecraft:cobblestone_wall") return "minecraft:cobblestone";
-  return partialSurfaces.get(id) ?? id;
+  return torchSources.get(id) ?? partialSurfaces.get(id) ?? id;
 }
 
 function builtInTile(slot: string) {
@@ -61,6 +67,7 @@ function usesCutout(slot: string) {
   const [id, half] = slot.split("|");
   return (
     isTexturedTrapdoor(id) ||
+    isCrossedPlant(id) ||
     (half !== undefined && isTexturedDoor(id)) ||
     leafIds.some((leaf) => leaf === id)
   );
@@ -157,6 +164,7 @@ export function material(id: string, textures: LocalTextures) {
     alphaTest: usesCutout(id) ? 0.5 : 0,
     transparent: glass || water,
     depthWrite: !water,
+    side: isCrossedPlant(id) ? T.DoubleSide : T.FrontSide,
     opacity: water ? 0.48 : glass ? 0.74 : 1,
     emissive:
       n === "lava"
@@ -304,6 +312,15 @@ function track(shape: string): Box[] {
   }
   return bars;
 }
+const crossedPlantIds = new Set([
+  "minecraft:poppy",
+  "minecraft:dandelion",
+  "minecraft:oxeye_daisy",
+]);
+export function isCrossedPlant(id: string) {
+  return crossedPlantIds.has(id);
+}
+
 export function parts(b: Block, plan: Plan): Box[] {
   const n = short(b.id),
     s = b.states;
@@ -437,15 +454,39 @@ export function parts(b: Block, plan: Plan): Box[] {
         : [0.25, 0.25, 0.25, dx * 0.375, -0.125, dz * 0.375],
     ];
   }
+  if (
+    [
+      "minecraft:torch",
+      "minecraft:soul_torch",
+      "minecraft:redstone_torch",
+      "minecraft:copper_torch",
+    ].includes(b.id) ||
+    torchSources.has(b.id)
+  ) {
+    const wall = torchSources.has(b.id) || (!!s.facing && s.facing !== "up");
+    const [fx, fz] =
+      directions.find(([name]) => name === s.facing)?.slice(1) ?? [0, 0];
+    const height = wall ? 0.62 : n === "redstone_torch" ? 0.62 : 0.72;
+    return [
+      [
+        wall ? (fx ? 0.12 : 0.13) : 0.13,
+        height,
+        wall ? (fz ? 0.12 : 0.13) : 0.13,
+        wall ? -fx * 0.34 : 0,
+        wall ? -0.14 : -0.14,
+        wall ? -fz * 0.34 : 0,
+      ],
+    ];
+  }
   if (n === "lantern")
     return [
       [0.48, 0.56, 0.48, 0, 0.01, 0],
       [0.22, 0.25, 0.22, 0, 0.38, 0],
     ];
-  if (n === "poppy" || n === "dandelion")
+  if (isCrossedPlant(b.id))
     return [
-      [0.37, 0.32, 0.37, 0, 0.04, 0],
-      [0.1, 0.4, 0.1, 0, -0.3, 0],
+      [0.86, 0.86, 0.006, 0, -0.07, 0],
+      [0.86, 0.86, 0.006, 0, -0.07, 0],
     ];
   return [[1, 1, 1, 0, 0, 0]];
 }

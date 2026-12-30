@@ -62,11 +62,11 @@ test("maps every Kuhstall material to an exact texture in the official client", 
 
 const officialArchive = process.env.PLANCRAFT_CLIENT_JAR;
 test.skipIf(!officialArchive || !existsSync(officialArchive))(
-  "matches 137 exact supported PNG paths in the pinned official client archive",
+  "matches 141 exact supported PNG paths in the pinned official client archive",
   async () => {
     const archive = await readFile(officialArchive!);
     const textures = await readPackTextures(new Blob([archive]), "client");
-    expect(textures.size).toBe(137);
+    expect(textures.size).toBe(141);
     expect([...textures.keys()].sort()).toEqual([...textureSlots].sort());
     for (const [slot, png] of textures) {
       const header = new DataView(png);

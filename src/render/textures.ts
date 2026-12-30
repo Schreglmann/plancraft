@@ -151,6 +151,10 @@ const broadCubeBlocks = [
 ] as const;
 const singleSlots = [
   ...broadCubeBlocks.map((name) => `minecraft:${name}` as const),
+  "minecraft:torch",
+  "minecraft:copper_torch",
+  "minecraft:soul_torch",
+  "minecraft:redstone_torch",
   "minecraft:cobblestone",
   "minecraft:dark_oak_planks",
   "minecraft:glass",

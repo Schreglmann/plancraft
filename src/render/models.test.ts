@@ -32,6 +32,34 @@ it("uses explicit connections before neighbor guesses and handles tall walls", (
       .sort(),
   ).toEqual([0.875, 1]);
 });
+it("renders supported flowers as petite crossed planes and torches as stems", () => {
+  for (const id of ["poppy", "dandelion", "oxeye_daisy"]) {
+    const boxes = model(id);
+    expect(boxes).toHaveLength(2);
+    expect(boxes.every(([w, h, d]) => h > 0.75 && w > 0.75 && d < 0.01)).toBe(true);
+  }
+  const torch = model("torch")[0];
+  expect(torch[0]).toBeLessThan(0.2);
+  expect(torch[1]).toBeGreaterThan(0.5);
+  const wallTorch = model("torch", { facing: "east" })[0];
+  expect(Math.abs(wallTorch[3])).toBeGreaterThan(0.2);
+  for (const [id, source] of [
+    ["wall_torch", "torch"],
+    ["soul_wall_torch", "soul_torch"],
+    ["redstone_wall_torch", "redstone_torch"],
+    ["copper_wall_torch", "copper_torch"],
+  ]) {
+    expect(surfaceMaterialId(`minecraft:${id}`)).toBe(`minecraft:${source}`);
+    const wall = model(id, { facing: "west" })[0];
+    expect(wall[1]).toBeLessThan(0.7);
+    expect(Math.abs(wall[3]) + Math.abs(wall[5])).toBeGreaterThan(0.2);
+  }
+  expect(surfaceMaterialId("mod:wall_torch")).toBe("mod:wall_torch");
+  expect(
+    parts({ x: 0, y: 0, z: 0, id: "mod:poppy", states: {} }, new Map()),
+  ).toEqual([[1, 1, 1, 0, 0, 0]]);
+});
+
 it("uses partial shapes for stairs, storage and directional components", () => {
   const volume = (s: string) =>
     model("oak_stairs", { facing: "west", shape: s }).reduce(

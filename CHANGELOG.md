@@ -1,6 +1,7 @@
 # Änderungen
 
 - **BlueMap:** Deckende, texturierte Oberfläche mit getrennten Materialgruppen. Untergrund und erkannte Bäume, Pflanzen und Fackeln sind standardmäßig ausgeblendet und lassen sich ohne erneuten Kacheldownload einblenden.
+- **3D-Bauplan:** Mohn, Löwenzahn und Margerite erscheinen als gekreuzte Flächen, unterstützte Stand- und Wandfackeln als schmale Modelle. Der Originaltexturimport umfasst 141 Slots.
 
 - **Gemeinsame Projekte:** Abweichende Projektänderungen haben eine ausdrückliche Auflösung im Projektdialog. Beide Optionen behalten die Projekt-ID bei; ein weiterer Schreibvorgang erfordert eine neue Entscheidung. Reine Revisionswechsel ohne Inhaltsänderung werden automatisch abgeglichen.
 

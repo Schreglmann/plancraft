@@ -32,6 +32,7 @@ import {
   materialTextureSlots,
   layers,
   surfaceMaterialId,
+  isCrossedPlant,
   type Box,
 } from "./models";
 import { partialBoxGeometry } from "./partialUv";
@@ -71,7 +72,7 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
     grass = grassGeometry(),
     mats = new Map<string, T.MeshLambertMaterial>();
   const logGeometries = new Map<LogAxis, T.BoxGeometry>();
-  const partialGeometries = new Map<string, T.BoxGeometry>();
+  const partialGeometries = new Map<string, T.BufferGeometry>();
   const noModels: LocalModels = new Map();
   let previousModels = noModels;
   function boxGeometry(
@@ -84,8 +85,16 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
       return logGeometries.get(axis)!;
     }
     if (variant) {
-      if (!partialGeometries.has(variant))
-        partialGeometries.set(variant, partialBoxGeometry(box));
+      if (!partialGeometries.has(variant)) {
+        const plantAngle = variant.startsWith("plant:")
+          ? Number(variant.slice("plant:".length))
+          : undefined;
+        const geo =
+          plantAngle === undefined
+            ? partialBoxGeometry(box)
+            : new T.PlaneGeometry(1, 1).rotateY(plantAngle);
+        partialGeometries.set(variant, geo);
+      }
       return partialGeometries.get(variant)!;
     }
     return geometry;
@@ -537,7 +546,7 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
         string,
         {
           surfaceId: string;
-          geo: T.BoxGeometry;
+          geo: T.BufferGeometry;
           items: { b: Block; m: T.Matrix4 }[];
         }
       >();
@@ -552,13 +561,19 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
               : undefined;
           const surfaceId = doorSlot ?? surfaceMaterialId(id);
           const custom = flat ? undefined : models.get(id);
-          for (const box of custom ?? boxes) {
+          const plant = !flat && !custom && isCrossedPlant(id);
+          for (const [partIndex, box] of (custom ?? boxes).entries()) {
             const [w, h, d, x, y, z] = box;
             const partial =
-              !flat &&
-              (surfaceId !== id || custom || isTexturedTrapdoor(id)) &&
-              (w < 1 || h < 1 || d < 1);
-            const variant = partial ? box.join(",") : undefined;
+              plant ||
+              (!flat &&
+                (surfaceId !== id || custom || isTexturedTrapdoor(id)) &&
+                (w < 1 || h < 1 || d < 1));
+            const variant = plant
+              ? `plant:${(partIndex * Math.PI) / 2 + Math.PI / 4}`
+              : partial
+                ? box.join(",")
+                : undefined;
             const groupKey = axis
               ? `${id}|${axis}`
               : variant
