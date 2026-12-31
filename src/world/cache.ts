@@ -22,6 +22,7 @@ export type Result = {
   positions: Float32Array;
   groups?: MaterialGroup[];
   sunlight?: Uint8Array;
+  uv?: Float32Array;
   time: number;
 };
 const db = createStore("plancraft-terrain-v1", "tiles");

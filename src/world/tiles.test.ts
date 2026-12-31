@@ -61,6 +61,22 @@ it("reads bounded unindexed v1 position triples and rejects truncated payloads",
   expect(decodeTile(raw.buffer).positions[0]).toBe(1.25);
   expect(() => decodeTile(raw.slice(0, 55).buffer)).toThrow();
 });
+it("keeps BlueMap's finite per-vertex texture coordinates", () => {
+  const raw = new Uint8Array(88);
+  raw.set([1, 2, 3]);
+  raw.set(new TextEncoder().encode("position"), 8);
+  raw[17] = 33;
+  raw.set([117, 118, 0, 17], 56);
+  const v = new DataView(raw.buffer);
+  [0.25, 0.75, 1, 0, 0, 1].forEach((value, i) =>
+    v.setFloat32(60 + 4 * i, value, true),
+  );
+  v.setInt32(84, -1, true);
+  expect([...decodeTile(raw.buffer).uv!]).toEqual([0.25, 0.75, 1, 0, 0, 1]);
+  v.setFloat32(60, NaN, true);
+  expect(decodeTile(raw.buffer).uv).toBeUndefined();
+});
+
 const file = process.env.PLANCRAFT_PRBM;
 it.skipIf(!file)(
   "decodes an external PRBM v1 sample without committing world data",

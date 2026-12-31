@@ -148,6 +148,36 @@ it("projects only bounded material categories, not BlueMap texture data", async 
   expect(result.headers).not.toHaveProperty("set-cookie");
 });
 
+it("negotiates exact Plancraft texture slots without passing through custom paths or images", async () => {
+  const json = Buffer.from(
+    JSON.stringify([
+      { resourcePath: "minecraft:block/grass_block_top", texture: "private" },
+      { resourcePath: "minecraft:block/spruce_log_top" },
+      { resourcePath: "minecraft:block/oak_planks" },
+      { resourcePath: "minecraft:block/cobblestone" },
+      { resourcePath: "custom:block/oak_planks" },
+    ]),
+  );
+  const response = await call(
+    { "x-plancraft-terrain-textures": "1" },
+    200,
+    { "content-type": "application/json" },
+    json,
+    "/decorations/world",
+  );
+  expect(JSON.parse(String(response.body))).toEqual({
+    styles: ["grass", "trunk", "wood", "stone", "stone"],
+    slots: [
+      "minecraft:grass_block|top",
+      "minecraft:spruce_log|end",
+      "minecraft:oak_planks",
+      "minecraft:cobblestone",
+      null,
+    ],
+  });
+  expect(response.upstream).toEqual({ "Accept-Encoding": "identity" });
+});
+
 it("rejects unsafe catalogue URLs, oversized catalogues and malformed entries", async () => {
   const mime = { "content-type": "application/json" };
   for (const path of [

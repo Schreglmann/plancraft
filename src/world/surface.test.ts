@@ -50,6 +50,48 @@ it("renders the sunny ground instead of cave triangles and canopy, keeping unmar
   ]).toEqual(["grass", "stone", "leaves", "wood"]);
 });
 
+it("keeps exact per-face textures and native UVs when batching terrain", () => {
+  const tile = {
+    positions: Float32Array.of(
+      0,
+      70,
+      0,
+      0,
+      70,
+      1,
+      1,
+      70,
+      0,
+      1,
+      70,
+      0,
+      1,
+      70,
+      1,
+      2,
+      70,
+      0,
+    ),
+    uv: Float32Array.of(0.25, 1, 0, 0.125, 0.5, 1, 1, 0.5, 1, 0, 0.5, 0),
+    groups: [
+      { material: 0, start: 0, count: 3 },
+      { material: 1, start: 3, count: 3 },
+    ],
+  };
+  const batches = surface.surfaceBatches(
+    tile,
+    ["stone", "stone"],
+    false,
+    false,
+    ["minecraft:cobblestone", "minecraft:andesite"],
+  );
+  expect([...batches.keys()]).toEqual([
+    "minecraft:cobblestone",
+    "minecraft:andesite",
+  ]);
+  expect(batches.get("minecraft:andesite")?.uv).toEqual(tile.uv.slice(6));
+});
+
 it("keeps exposed water despite zero BlueMap skylight, but not water under rock", () => {
   const positions = Float32Array.of(
     0,
@@ -94,6 +136,47 @@ it("keeps exposed water despite zero BlueMap skylight, but not water under rock"
   expect([...batches.get("water")!.positions]).toEqual([
     ...positions.slice(0, 9),
   ]);
+});
+
+it("deduplicates coplanar PRBM faces across material groups", () => {
+  const positions = Float32Array.of(
+    2,
+    70,
+    2,
+    10,
+    70,
+    2,
+    2,
+    70,
+    10,
+    2,
+    70,
+    2,
+    2,
+    70,
+    10,
+    10,
+    70,
+    2,
+  );
+  const batches = surface.surfaceBatches(
+    {
+      positions,
+      groups: [
+        { material: 0, start: 0, count: 3 },
+        { material: 1, start: 3, count: 3 },
+      ],
+    },
+    ["grass", "stone"],
+    true,
+    false,
+  );
+  expect(
+    [...batches.values()].reduce(
+      (sum, batch) => sum + batch.positions.length,
+      0,
+    ),
+  ).toBe(9);
 });
 
 it("keeps the upper surface and omits covered cave triangles without skylight data", () => {

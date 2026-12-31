@@ -133,18 +133,16 @@ function grassTiles(textures: LocalTextures) {
 
 export function blockTexture(slot: string, textures: LocalTextures) {
   const id = slot.split("|")[0];
-  const tile = (key: string) => textures.get(key) ?? builtInTile(key);
   const hasLogFaces = isLog(id);
   const hasGrassFaces = id === grassId;
   const image = hasLogFaces
-    ? atlas([tile(slot), tile(`${id}|end`)])
+    ? atlas([
+        blockFaceTile(slot, textures),
+        blockFaceTile(`${id}|end`, textures),
+      ])
     : hasGrassFaces
       ? atlas(grassTiles(textures))
-      : slot === "minecraft:oak_leaves" && textures.has(slot)
-        ? tintMask(textures.get(slot)!, [119, 171, 62])
-        : slot === "minecraft:spruce_leaves" && textures.has(slot)
-          ? tintMask(textures.get(slot)!, [97, 153, 97])
-          : tile(slot);
+      : blockFaceTile(slot, textures);
   const map = new T.CanvasTexture(image);
   map.colorSpace = T.SRGBColorSpace;
   map.magFilter = T.NearestFilter;
@@ -153,6 +151,15 @@ export function blockTexture(slot: string, textures: LocalTextures) {
     map.generateMipmaps = false; // preserve atlas boundaries and sharp alpha cutouts
   }
   return map;
+}
+export function blockFaceTile(slot: string, textures: LocalTextures) {
+  if (slot === grassId || slot === grassTop)
+    return grassTiles(textures)[slot === grassTop ? 1 : 0];
+  const image = textures.get(slot);
+  if (!image) return builtInTile(slot);
+  if (slot === "minecraft:oak_leaves") return tintMask(image, [119, 171, 62]);
+  if (slot === "minecraft:spruce_leaves") return tintMask(image, [97, 153, 97]);
+  return image;
 }
 export function material(id: string, textures: LocalTextures) {
   const n = short(id.split("|")[0]),
@@ -464,8 +471,9 @@ export function parts(b: Block, plan: Plan): Box[] {
     torchSources.has(b.id)
   ) {
     const wall = torchSources.has(b.id) || (!!s.facing && s.facing !== "up");
-    const [fx, fz] =
-      directions.find(([name]) => name === s.facing)?.slice(1) ?? [0, 0];
+    const [fx, fz] = directions
+      .find(([name]) => name === s.facing)
+      ?.slice(1) ?? [0, 0];
     const height = wall ? 0.62 : n === "redstone_torch" ? 0.62 : 0.72;
     return [
       [

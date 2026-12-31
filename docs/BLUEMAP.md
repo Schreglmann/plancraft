@@ -15,7 +15,7 @@ Lazy Loading nach explizitem Klick, Radius als quadratischer Ausschnitt ±0–32
 
 „Nur Gelände“ blendet in der normalen 3D-Ansicht Plan und Planungsmarkierungen aus, ohne Kameraposition, Schnitt, Projektdaten oder Terrain zu ändern. Es gibt keinen weiteren Tile-Abruf. Beim Starten des Editors oder Bau-Guides erscheint der Plan wieder. Auch „Nur Gelände“ zeigt nur die geladenen BlueMap-Oberflächen, nicht den ursprünglichen Blockbestand.
 
-Ist Gelände geladen, stellt der Regler **Gelände** direkt in der 3D-Ansicht die Deckkraft ein. 0 % blendet BlueMap aus, 100 % stellt die deckende Ansicht wieder her. Die Einstellung bleibt pro Entwurf im Browser gespeichert; sie verändert weder Kacheln noch Bauplan.
+Ist Gelände geladen, stellt der Regler **Gelände** direkt in der 3D-Ansicht die Deckkraft ein. 0 % blendet BlueMap aus, 100 % stellt die deckende Ansicht wieder her. Die Einstellung bleibt pro Entwurf im Browser gespeichert; sie verändert weder Kacheln noch Bauplan. Bekannte BlueMap-Materialien nutzen dieselben Texturen wie der Plan (lokaler Import vor Server-JAR vor eingebauter Darstellung), mit leicht dunklerem, kühlerem Farbton. PRBM-Texturkoordinaten bleiben erhalten; unbekannte Materialien behalten eine Annäherung. Der Proxy liefert dafür nur freigegebene Plancraft-Slotnamen, keine BlueMap-Bilddateien.
 
 ## 2D-Gebietswahl
 

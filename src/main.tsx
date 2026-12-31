@@ -184,15 +184,15 @@ function App({
   }, [initial]);
   useEffect(() => {
     let active = true;
-    void upgradeTerrainMaterials(land).then((materials) => {
-      if (!active || !materials) return;
-      displayLand((previous) => previous.tiles === land.tiles && !previous.materials
-        ? { ...previous, materials } : previous);
-      setSite((previous) => previous?.map === land.map && !previous.materials
-        ? { ...previous, materials } : previous);
+    void upgradeTerrainMaterials(land).then((palette) => {
+      if (!active || !palette) return;
+      displayLand((previous) => previous.tiles === land.tiles && !previous.materialSlots
+        ? { ...previous, ...palette } : previous);
+      setSite((previous) => previous?.map === land.map && !previous.materialSlots
+        ? { ...previous, ...palette } : previous);
     });
     return () => { active = false; };
-  }, [land.tiles, land.materials]);
+  }, [land.tiles, land.materialSlots]);
   function setLand(next: Landscape) {
     const { tiles, ...settings } = next;
     displayLand(next);

@@ -345,7 +345,18 @@ test("renders opaque textured terrain and toggles decorations and caves without 
   raw.writeInt32LE(-1, 236);
   const paths: string[] = [];
   await page.route("**/api/terrain/decorations/world", async (route) => {
-    await route.fulfill({ json: ["grass", "water", "light", "stone"] });
+    expect(route.request().headers()["x-plancraft-terrain-textures"]).toBe("1");
+    await route.fulfill({
+      json: {
+        styles: ["grass", "water", "light", "stone"],
+        slots: [
+          "minecraft:grass_block|top",
+          null,
+          "minecraft:soul_torch",
+          "minecraft:cobblestone",
+        ],
+      },
+    });
   });
   await page.route("**/api/terrain/world/0/0", async (route) => {
     paths.push(new URL(route.request().url()).pathname);
@@ -398,6 +409,46 @@ test("renders opaque textured terrain and toggles decorations and caves without 
   }, png.toString("base64"));
   expect(colors[0]).toBeGreaterThan(10);
   expect(colors[1]).toBeGreaterThan(10);
+  // The already-loaded surface must update when the user replaces the plan's
+  // matching texture, without a second terrain request.
+  const override = await page.evaluate(() => {
+    const tile = document.createElement("canvas");
+    tile.width = tile.height = 16;
+    const ctx = tile.getContext("2d")!;
+    ctx.fillStyle = "#f2048a";
+    ctx.fillRect(0, 0, 16, 16);
+    return tile.toDataURL("image/png").split(",")[1];
+  });
+  await page.getByLabel("Kamerawinkel").selectOption("textures");
+  const textures = page.getByRole("dialog", { name: "Lokale Blocktexturen" });
+  await textures.getByLabel("Block").selectOption("minecraft:grass_block");
+  await textures.getByLabel("Grasfläche").selectOption("top");
+  await textures.getByLabel("PNG-Datei").setInputFiles({
+    name: "grass-top.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(override, "base64"),
+  });
+  await expect(textures.getByRole("status")).toHaveText("Lokale PNG aktiv");
+  await textures
+    .getByRole("button", { name: "Schließen", exact: true })
+    .click();
+  const changed = await canvas.screenshot({ animations: "disabled" });
+  const tintedPixels = await page.evaluate(async (data) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${data}`;
+    await img.decode();
+    const c = document.createElement("canvas");
+    c.width = img.width;
+    c.height = img.height;
+    const ctx = c.getContext("2d")!;
+    ctx.drawImage(img, 0, 0);
+    const bytes = ctx.getImageData(0, 0, c.width, c.height).data;
+    let magenta = 0;
+    for (let i = 0; i < bytes.length; i += 4)
+      if (bytes[i] > 110 && bytes[i + 2] > 65 && bytes[i + 1] < 35) magenta++;
+    return magenta;
+  }, changed.toString("base64"));
+  expect(tintedPixels).toBeGreaterThan(100);
   await btn("BlueMap").click();
   await page
     .getByLabel("Bäume, kleine Pflanzen und Fackeln ausblenden")
@@ -493,6 +544,116 @@ test("the planned block wins over a coplanar BlueMap face", async ({
   await expect(scene).toHaveAttribute("data-terrain", "1");
   await btn("Nur Gelände").click();
   expect((await capture()).equals(solid)).toBe(true);
+});
+
+test("faded terrain overlays only the nearest surface and keeps a plan behind it visible while orbiting", async ({
+  page,
+}) => {
+  const raw = Buffer.alloc(20 + 12 * 3 * 4 + 28);
+  raw.set([1, 1, 12]);
+  raw.write("position", 8);
+  raw[17] = 33;
+  const quad = (y: number) => [
+    9,
+    y,
+    9,
+    9,
+    y,
+    20,
+    20,
+    y,
+    20,
+    9,
+    y,
+    9,
+    20,
+    y,
+    20,
+    20,
+    y,
+    9,
+  ];
+  [...quad(73), ...quad(64)].forEach((value, i) =>
+    raw.writeFloatLE(value, 20 + i * 4),
+  );
+  [0, 0, 6, 1, 6, 6, -1].forEach((value, i) =>
+    raw.writeInt32LE(value, 164 + i * 4),
+  );
+  await page.route("**/api/terrain/decorations/world", (route) =>
+    route.fulfill({ json: ["stone", "nether"] }),
+  );
+  await page.route("**/api/terrain/world/0/0", (route) =>
+    route.fulfill({ contentType: "application/gzip", body: gzipSync(raw) }),
+  );
+  await page.goto("/");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await btn("Projekte").click();
+  await page.getByText("Import", { exact: true }).click();
+  await page.locator("input[type=file]").setInputFiles({
+    name: "plan-under-terrain.plancraft.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        format: "plancraft",
+        version: 1,
+        name: "Plan unter Gelände",
+        origin: { x: 13, y: 70, z: 13 },
+        built: [],
+        blocks: Array.from({ length: 64 }, (_, i) => ({
+          x: i % 8,
+          y: 0,
+          z: i >> 3,
+          id: "minecraft:gold_block",
+          states: {},
+        })),
+      }),
+    ),
+  });
+  await btn("Als neues Projekt importieren").click();
+  await btn("BlueMap").click();
+  await page.getByLabel("Y", { exact: true }).fill("70");
+  await page.getByLabel("Radius").fill("0");
+  await btn("Bereich laden").click();
+  await expect(page.getByTestId("tile-info")).toContainText("1 / 1");
+  await btn("Karte schließen").click();
+  const scene = page.getByLabel("3D-Bauplan");
+  if ((await btn("Details").getAttribute("aria-pressed")) === "true")
+    await btn("Details").click();
+  const opacity = page.getByRole("slider", { name: "Gelände-Deckkraft" });
+  await opacity.fill("45");
+  const box = (await scene.boundingBox())!;
+  const x = Math.floor(box.x + box.width / 2),
+    y = Math.floor(box.y + box.height / 2);
+  const shot = () =>
+    page.screenshot({
+      animations: "disabled",
+      clip: { x: x - 14, y: y - 14, width: 28, height: 28 },
+    });
+  const rotate = async (delta: number) => {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + delta, y + 16, { steps: 5 });
+    await page.mouse.up();
+  };
+  await btn("Draufsicht").click();
+  const fadedPlan = await shot();
+  await btn("Nur Gelände").click();
+  expect((await shot()).equals(fadedPlan)).toBe(false);
+  await page.getByLabel("Kamerawinkel").selectOption("iso");
+  for (const delta of [34, -71]) {
+    const previousAngle = await shot();
+    await rotate(delta);
+    const surfaceOnly = await shot();
+    expect(surfaceOnly.equals(previousAngle)).toBe(false);
+    await btn("BlueMap").click();
+    await page.getByLabel("Untergrund anzeigen").check();
+    await btn("Karte schließen").click();
+    await expect(scene).toHaveAttribute("data-terrain-vertices", "12");
+    expect((await shot()).equals(surfaceOnly)).toBe(true);
+    await btn("BlueMap").click();
+    await page.getByLabel("Untergrund anzeigen").uncheck();
+    await btn("Karte schließen").click();
+  }
 });
 
 test("moves a clipping plane without changing the saved plan or material counts", async ({
@@ -611,7 +772,9 @@ test("compares the same synthetic terrain with and without the plan, without ano
   await btn("Editor").click();
   await expect(switchView).toHaveAttribute("aria-pressed", "false");
   await opacity.fill("35");
-  await expect(page.getByRole("status", { name: "Speicherstatus" })).toHaveText("Gespeichert");
+  await expect(page.getByRole("status", { name: "Speicherstatus" })).toHaveText(
+    "Gespeichert",
+  );
   await page.reload();
   await expect(opacity).toHaveValue("35");
   await expect(scene).toHaveAttribute("data-terrain", "1");
@@ -620,8 +783,12 @@ test("compares the same synthetic terrain with and without the plan, without ano
     await btn("Details").click();
   await expect(page.locator(".views")).toBeInViewport({ ratio: 1 });
   const slider = (await opacity.boundingBox())!;
-  await opacity.click({ position: { x: slider.width - 6, y: slider.height / 2 } });
+  await opacity.click({
+    position: { x: slider.width - 6, y: slider.height / 2 },
+  });
   await expect(opacity).not.toHaveValue("35");
-  await page.screenshot({ path: "artifacts/Plancraft-Gelaende-Deckkraft-Mobil.png" });
+  await page.screenshot({
+    path: "artifacts/Plancraft-Gelaende-Deckkraft-Mobil.png",
+  });
   expect(requests).toBe(1);
 });

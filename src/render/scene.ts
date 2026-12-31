@@ -3,8 +3,12 @@ import type { Zone } from "../core/space";
 import type { Landscape } from "../world/World";
 import { tileStart, terrainCrop, terrainOpacity } from "../world/tiles";
 import { surfaceBatches } from "../world/surface";
-import type { TerrainStyle } from "../world/decorations";
-import { terrainMaterial } from "./terrainMaterial";
+import type { TerrainBatch } from "../world/decorations";
+import {
+  terrainMaterial,
+  terrainTexture,
+  terrainTextureSlot,
+} from "./terrainMaterial";
 import type { Point } from "../core/plan";
 import { MAX_EDITOR_SELECTION } from "../core/edit";
 import * as T from "three";
@@ -247,14 +251,30 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   line.renderOrder = 11;
   ends.renderOrder = 12;
   proposal.add(line, ends);
+  const surfaceDepth = new T.Group();
+  world.add(surfaceDepth);
   const surface = new T.Group();
   world.add(surface);
+  const terrainDepthMaterial = new T.MeshBasicMaterial({
+    colorWrite: false,
+    depthTest: true,
+    depthWrite: true,
+    side: T.DoubleSide,
+    forceSinglePass: true,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
+  });
   renderer.localClippingEnabled = true;
-  const terrainMaterials = new Map<TerrainStyle, T.MeshLambertMaterial>();
+  const terrainMaterials = new Map<TerrainBatch, T.MeshLambertMaterial>();
   let source: Landscape["tiles"] | undefined;
-  let palette: Landscape["materials"], wasSurfaceOnly: boolean, wereDecorationsHidden: boolean;
+  let palette: Landscape["materials"],
+    wasSurfaceOnly: boolean,
+    wereDecorationsHidden: boolean;
+  let paletteSlots: Landscape["materialSlots"];
   function freeTerrain() {
     for (const mesh of surface.children) (mesh as T.Mesh).geometry.dispose();
+    surfaceDepth.clear();
     surface.clear();
   }
   const overlays: T.InstancedMesh[] = [];
@@ -290,6 +310,13 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
           continue;
         mat.map?.dispose();
         mat.map = blockTexture(id, next);
+      }
+      for (const [style, mat] of terrainMaterials) {
+        const slot = terrainTextureSlot(style);
+        const sources = slot === grassId ? materialTextureSlots(slot) : [slot];
+        if (sources.every((id) => next.get(id) === textures.get(id))) continue;
+        mat.map?.dispose();
+        mat.map = terrainTexture(style, next);
       }
       textures = next;
       if (localCount !== undefined)
@@ -334,28 +361,58 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
     terrain(land: Landscape, origin: Point) {
       const surfaceOnly = land.map === "world" && !land.showUnderground;
       const hideDecorations = land.hideDecorations !== false;
-      if (source !== land.tiles || palette !== land.materials || wasSurfaceOnly !== surfaceOnly || wereDecorationsHidden !== hideDecorations) {
+      if (
+        source !== land.tiles ||
+        palette !== land.materials ||
+        paletteSlots !== land.materialSlots ||
+        wasSurfaceOnly !== surfaceOnly ||
+        wereDecorationsHidden !== hideDecorations
+      ) {
         freeTerrain();
         source = land.tiles;
         palette = land.materials;
+        paletteSlots = land.materialSlots;
         wasSurfaceOnly = surfaceOnly;
         wereDecorationsHidden = hideDecorations;
         for (const item of source) {
-          for (const [style, { positions, uv }] of surfaceBatches(item, palette ?? [], surfaceOnly, hideDecorations)) {
+          for (const [style, { positions, uv }] of surfaceBatches(
+            item,
+            palette ?? [],
+            surfaceOnly,
+            hideDecorations,
+            paletteSlots,
+          )) {
             let material = terrainMaterials.get(style);
-            if (!material) terrainMaterials.set(style, material = terrainMaterial(style));
+            if (!material)
+              terrainMaterials.set(
+                style,
+                (material = terrainMaterial(style, textures)),
+              );
             const geo = new T.BufferGeometry();
             geo.setAttribute("position", new T.BufferAttribute(positions, 3));
             geo.setAttribute("uv", new T.BufferAttribute(uv, 2));
             geo.computeVertexNormals();
             const mesh = new T.Mesh(geo, material);
             mesh.renderOrder = -1;
-            mesh.position.set(tileStart(item.tile.x), 0, tileStart(item.tile.z));
+            const depthMesh = new T.Mesh(geo, terrainDepthMaterial);
+            depthMesh.renderOrder = -2;
+            depthMesh.position.set(
+              tileStart(item.tile.x),
+              0,
+              tileStart(item.tile.z),
+            );
+            surfaceDepth.add(depthMesh);
+            mesh.position.set(
+              tileStart(item.tile.x),
+              0,
+              tileStart(item.tile.z),
+            );
             surface.add(mesh);
           }
         }
       }
       surface.position.set(-origin.x - 0.5, -origin.y - 0.5, -origin.z - 0.5);
+      surfaceDepth.position.copy(surface.position);
       const { minX, maxX, minZ, maxZ } = terrainCrop(
         land.center.x,
         land.center.z,
@@ -369,21 +426,31 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
         new T.Plane(new T.Vector3(0, 0, 1), -minZ),
         new T.Plane(new T.Vector3(0, 0, -1), maxZ),
       ];
+      terrainDepthMaterial.clippingPlanes = clippingPlanes;
       const opacity = terrainOpacity(land.opacity);
+      // When fading, retain the opaque plan's color behind the terrain.
+      // Write the nearest terrain depth after opaque geometry but before its blend pass.
+      if (terrainDepthMaterial.transparent !== opacity < 1) {
+        terrainDepthMaterial.transparent = opacity < 1;
+        terrainDepthMaterial.needsUpdate = true;
+      }
       for (const material of terrainMaterials.values()) {
         material.clippingPlanes = clippingPlanes;
+        material.depthFunc = T.LessEqualDepth;
+        material.depthWrite = false;
         material.opacity = opacity;
-        if (material.transparent !== (opacity < 1)) {
+        if (material.transparent !== opacity < 1) {
           material.transparent = opacity < 1;
           material.needsUpdate = true;
         }
-        material.depthWrite = opacity === 1;
       }
       surface.visible = land.visible && opacity > 0;
+      surfaceDepth.visible = surface.visible;
       el.dataset.terrain = String(surface.visible ? land.tiles.length : 0);
       el.dataset.terrainVertices = String(
         surface.children.reduce(
-          (sum, mesh) => sum + (mesh as T.Mesh).geometry.getAttribute("position").count,
+          (sum, mesh) =>
+            sum + (mesh as T.Mesh).geometry.getAttribute("position").count,
           0,
         ),
       );
@@ -659,6 +726,7 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
         m.dispose();
       }
       freeTerrain();
+      terrainDepthMaterial.dispose();
       for (const material of terrainMaterials.values()) {
         material.map?.dispose();
         material.dispose();

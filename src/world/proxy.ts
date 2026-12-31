@@ -2,7 +2,11 @@ import { get } from "node:https";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { conditions, validators } from "./validators.ts";
 import { maps, maxPacked, tilePath } from "./tiles.ts";
-import { terrainMaterials, maxCatalogueBytes } from "./decorations.ts";
+import {
+  terrainMaterials,
+  terrainPalette,
+  maxCatalogueBytes,
+} from "./decorations.ts";
 import {
   maxOverview,
   overviewLod,
@@ -96,7 +100,11 @@ export function terrain(req: IncomingMessage, res: ServerResponse) {
         }
         const data = Buffer.concat(chunks);
         if (catalogue) {
-          const ids = terrainMaterials(JSON.parse(data.toString("utf8")));
+          const catalogue = JSON.parse(data.toString("utf8"));
+          const ids =
+            req.headers["x-plancraft-terrain-textures"] === "1"
+              ? terrainPalette(catalogue)
+              : terrainMaterials(catalogue);
           res.setHeader("Content-Type", "application/json");
           res.end(JSON.stringify(ids));
           return;

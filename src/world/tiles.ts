@@ -61,6 +61,7 @@ export type DecodedTile = {
   positions: Float32Array;
   groups: MaterialGroup[];
   sunlight?: Uint8Array;
+  uv?: Float32Array;
 };
 export function decodeTile(buffer: ArrayBuffer): DecodedTile {
   const b = new Uint8Array(buffer),
@@ -81,7 +82,8 @@ export function decodeTile(buffer: ArrayBuffer): DecodedTile {
   check(n % 3 === 0 && n <= 500000);
   let cursor = 8,
     positions: Float32Array | undefined,
-    sunlight: Uint8Array | undefined;
+    sunlight: Uint8Array | undefined,
+    uv: Float32Array | undefined;
   const decoder = new TextDecoder();
   for (let i = 0; i < (b[1] & 31); i++) {
     const zero = b.indexOf(0, cursor);
@@ -102,6 +104,16 @@ export function decodeTile(buffer: ArrayBuffer): DecodedTile {
         check(Number.isFinite(val) && Math.abs(val) < 100000);
         positions[j] = val;
       }
+    } else if (name === "uv" && channels === 2 && encoding === 1) {
+      const values = new Float32Array(n * 2);
+      for (let j = 0; j < values.length; j++)
+        values[j] = v.getFloat32(start + j * 4, little);
+      if (
+        values.every(
+          (value) => Number.isFinite(value) && Math.abs(value) <= 1024,
+        )
+      )
+        uv = values;
     } else if (name === "sunlight") {
       check(!sunlight && channels === 1 && (encoding === 3 || encoding === 7));
       sunlight = b.slice(start, cursor);
@@ -132,7 +144,7 @@ export function decodeTile(buffer: ArrayBuffer): DecodedTile {
   groups.sort((a, b) => a.start - b.start);
   for (let i = 1; i < groups.length; i++)
     check(groups[i - 1].start + groups[i - 1].count <= groups[i].start);
-  return { positions, groups, sunlight };
+  return { positions, groups, sunlight, uv };
 }
 export async function inflate(data: ArrayBuffer) {
   check(data.byteLength <= maxPacked);

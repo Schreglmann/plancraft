@@ -1,20 +1,26 @@
 import type { DecodedTile } from "./tiles";
-import type { TerrainStyle } from "./decorations";
+import type { TerrainBatch, TerrainStyle } from "./decorations";
+import type { TextureSlot } from "../render/textures";
 
 export function surfaceBatches(
   {
     positions,
     groups,
     sunlight,
+    uv: nativeUV,
   }: Omit<DecodedTile, "groups"> & Partial<Pick<DecodedTile, "groups">>,
   materials: readonly TerrainStyle[],
   surfaceOnly: boolean,
   hideDecorations: boolean,
+  slots: readonly (TextureSlot | null)[] = [],
 ) {
   const count = positions.length / 9;
   const styles: TerrainStyle[] = Array(count).fill("stone");
-  for (const { material, start, count } of groups ?? [])
+  const faces: (TextureSlot | null)[] = Array(count).fill(null);
+  for (const { material, start, count } of groups ?? []) {
     styles.fill(materials[material] ?? "stone", start / 3, (start + count) / 3);
+    faces.fill(slots[material] ?? null, start / 3, (start + count) / 3);
+  }
 
   // PRBM has no block identities. Treat unstripped logs under a nearby canopy
   // as possible tree trunks; leave standalone timber and all plans untouched.
@@ -68,7 +74,8 @@ export function surfaceBatches(
       }
     return false;
   }
-  const triangles = new Map<TerrainStyle, number[]>();
+  const triangles = new Map<TerrainBatch, number[]>();
+  const seenFaces = new Set<string>();
   for (let i = 0; i < count; i++) {
     const s = styles[i];
     if (
@@ -98,8 +105,16 @@ export function surfaceBatches(
       coord(i, 1) < (roof[topCell(i)] ?? -Infinity) - 1
     )
       continue;
+    const vertices = [0, 3, 6].map((offset) =>
+      [0, 1, 2].map((axis) => positions[i * 9 + offset + axis]).join(","),
+    );
+    vertices.sort();
+    const faceKey = vertices.join("|");
+    if (seenFaces.has(faceKey)) continue;
+    seenFaces.add(faceKey);
     const style =
-      s === "trunk" || s === "light" ? "wood" : s === "plant" ? "leaves" : s;
+      faces[i] ??
+      (s === "trunk" || s === "light" ? "wood" : s === "plant" ? "leaves" : s);
     const batch = triangles.get(style) ?? [];
     batch.push(i * 9);
     triangles.set(style, batch);
@@ -110,6 +125,11 @@ export function surfaceBatches(
       const uv = new Float32Array(offsets.length * 6);
       offsets.forEach((start, i) => {
         points.set(positions.subarray(start, start + 9), i * 9);
+        if (nativeUV) {
+          const begin = (start / 9) * 6;
+          uv.set(nativeUV.subarray(begin, begin + 6), i * 6);
+          return;
+        }
         const ax = positions[start + 3] - positions[start];
         const ay = positions[start + 4] - positions[start + 1];
         const az = positions[start + 5] - positions[start + 2];

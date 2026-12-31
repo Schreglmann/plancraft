@@ -1,3 +1,8 @@
+import {
+  textureAssetName,
+  textureSlots,
+  type TextureSlot,
+} from "../render/textures.ts";
 // BlueMap material groups index the per-map texture catalogue, not block IDs.
 // Restrict this visual filter to known ground plants and small light sources.
 const names = new Set([
@@ -82,6 +87,20 @@ export const terrainStyles = [
   "trunk",
 ] as const;
 export type TerrainStyle = (typeof terrainStyles)[number];
+export type TerrainBatch = TerrainStyle | TextureSlot;
+const byAsset = new Map(
+  textureSlots.map((slot) => [textureAssetName(slot), slot]),
+);
+export function terrainPalette(catalogue: unknown) {
+  const styles = terrainMaterials(catalogue);
+  const slots = (catalogue as { resourcePath: string }[]).map(
+    ({ resourcePath }) =>
+      resourcePath.startsWith(prefix)
+        ? (byAsset.get(resourcePath.slice(prefix.length)) ?? null)
+        : null,
+  );
+  return { styles, slots };
+}
 const species =
   "(?:oak|dark_oak|pale_oak|birch|spruce|jungle|acacia|mangrove|cherry)";
 const leaves = new RegExp(`^(?:${species}|azalea|flowering_azalea)_leaves$`);

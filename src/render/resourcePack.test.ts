@@ -19,46 +19,48 @@ async function zip(entries: [string, Uint8Array<ArrayBuffer>][], level = 6) {
 }
 const payload = Uint8Array.from({ length: 64 }, (_, i) => i);
 
-test("maps every Kuhstall material to an exact texture in the official client", async () => {
-  const archive = await readFile(
-    "/opt/data/cache/scratch/plancraft-client-26.4.1.jar",
-  );
-  const textures = await readPackTextures(new Blob([archive]), "client");
-  const expected = [
-    "minecraft:spruce_planks",
-    "minecraft:stripped_spruce_log",
-    "minecraft:cobblestone",
-    "minecraft:coarse_dirt",
-    "minecraft:hay_block",
-    "minecraft:lantern",
-    "minecraft:barrel",
-    "minecraft:cauldron",
-    "minecraft:oxeye_daisy",
-    "minecraft:poppy",
-  ];
-  expect([...textures.keys()]).toEqual(expect.arrayContaining(expected));
-  const blocks = [
-    "minecraft:spruce_stairs",
-    "minecraft:spruce_fence",
-    "minecraft:spruce_planks",
-    "minecraft:stripped_spruce_log",
-    "minecraft:cobblestone",
-    "minecraft:cobblestone_stairs",
-    "minecraft:cobblestone_wall",
-    "minecraft:coarse_dirt",
-    "minecraft:spruce_slab",
-    "minecraft:hay_block",
-    "minecraft:lantern",
-    "minecraft:barrel",
-    "minecraft:water_cauldron",
-    "minecraft:spruce_fence_gate",
-    "minecraft:oxeye_daisy",
-    "minecraft:poppy",
-  ];
-  const available = new Set<string>(textures.keys());
-  for (const id of blocks)
-    expect(available.has(surfaceMaterialId(id)), id).toBe(true);
-});
+const officialJar = process.env.PLANCRAFT_CLIENT_JAR;
+test.skipIf(!officialJar)(
+  "maps every Kuhstall material to an exact texture in the official client",
+  async () => {
+    const archive = await readFile(officialJar!);
+    const textures = await readPackTextures(new Blob([archive]), "client");
+    const expected = [
+      "minecraft:spruce_planks",
+      "minecraft:stripped_spruce_log",
+      "minecraft:cobblestone",
+      "minecraft:coarse_dirt",
+      "minecraft:hay_block",
+      "minecraft:lantern",
+      "minecraft:barrel",
+      "minecraft:cauldron",
+      "minecraft:oxeye_daisy",
+      "minecraft:poppy",
+    ];
+    expect([...textures.keys()]).toEqual(expect.arrayContaining(expected));
+    const blocks = [
+      "minecraft:spruce_stairs",
+      "minecraft:spruce_fence",
+      "minecraft:spruce_planks",
+      "minecraft:stripped_spruce_log",
+      "minecraft:cobblestone",
+      "minecraft:cobblestone_stairs",
+      "minecraft:cobblestone_wall",
+      "minecraft:coarse_dirt",
+      "minecraft:spruce_slab",
+      "minecraft:hay_block",
+      "minecraft:lantern",
+      "minecraft:barrel",
+      "minecraft:water_cauldron",
+      "minecraft:spruce_fence_gate",
+      "minecraft:oxeye_daisy",
+      "minecraft:poppy",
+    ];
+    const available = new Set<string>(textures.keys());
+    for (const id of blocks)
+      expect(available.has(surfaceMaterialId(id)), id).toBe(true);
+  },
+);
 
 const officialArchive = process.env.PLANCRAFT_CLIENT_JAR;
 test.skipIf(!officialArchive || !existsSync(officialArchive))(

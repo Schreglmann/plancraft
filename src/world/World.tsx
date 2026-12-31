@@ -9,20 +9,46 @@ import {
 } from "./decorations";
 import { MapOverview } from "./Overview";
 import type { Point } from "../core/plan";
+import { textureSlots, type TextureSlot } from "../render/textures";
 const cache = new TileCache();
-async function loadMaterials(map: string): Promise<TerrainStyle[] | undefined> {
+type TerrainPalette = {
+  materials: TerrainStyle[];
+  materialSlots: (TextureSlot | null)[];
+};
+async function loadMaterials(map: string): Promise<TerrainPalette | undefined> {
   try {
     const response = await fetch(`/api/terrain/decorations/${map}`, {
-      headers: { "X-Plancraft": "terrain" },
+      headers: {
+        "X-Plancraft": "terrain",
+        "X-Plancraft-Terrain-Textures": "1",
+      },
       signal: AbortSignal.timeout(6000),
     });
     if (!response.ok) return undefined;
-    const ids: unknown = await response.json();
-    return Array.isArray(ids) &&
-      ids.length <= maxCatalogueEntries &&
-      ids.every((id) => terrainStyles.includes(id))
-      ? (ids as TerrainStyle[])
-      : undefined;
+    const data: unknown = await response.json();
+    const palette =
+      data && typeof data === "object" && "styles" in data && "slots" in data
+        ? data
+        : undefined;
+    const styles = palette ? palette.styles : data;
+    if (
+      !Array.isArray(styles) ||
+      styles.length > maxCatalogueEntries ||
+      !styles.every((id) => terrainStyles.includes(id))
+    )
+      return undefined;
+    const slots = palette?.slots;
+    if (
+      palette &&
+      (!Array.isArray(slots) ||
+        slots.length !== styles.length ||
+        !slots.every((slot) => slot === null || textureSlots.includes(slot)))
+    )
+      return undefined;
+    return {
+      materials: styles,
+      materialSlots: Array.isArray(slots) ? slots : [],
+    };
   } catch {
     return undefined;
   }
@@ -36,6 +62,7 @@ export type Landscape = {
   radius: number;
   requested: number;
   materials?: TerrainStyle[];
+  materialSlots?: (TextureSlot | null)[];
   hideDecorations?: boolean;
   showUnderground?: boolean;
 };
@@ -46,14 +73,17 @@ export async function restore(site: Site) {
   for (const t of area(site.map, site.center.x, site.center.z, site.radius)) {
     const item = await cache.cached(t).catch(() => undefined);
     if (!item) continue;
-    used += item.positions.byteLength + (item.sunlight?.byteLength ?? 0);
+    used +=
+      item.positions.byteLength +
+      (item.sunlight?.byteLength ?? 0) +
+      (item.uv?.byteLength ?? 0);
     if (used > 24 * 1024 * 1024) break;
     tiles.push(item);
   }
   return { ...site, tiles, visible: site.visible && tiles.length > 0 };
 }
 export function upgradeTerrainMaterials(land: Landscape) {
-  return land.tiles.length && !land.materials && navigator.onLine
+  return land.tiles.length && !land.materialSlots && navigator.onLine
     ? loadMaterials(land.map)
     : Promise.resolve(undefined);
 }
@@ -130,7 +160,10 @@ export function World({
         if (cancelled.current) return;
         try {
           const item = await cache.read(tile, refresh);
-          used += item.positions.byteLength + (item.sunlight?.byteLength ?? 0);
+          used +=
+            item.positions.byteLength +
+            (item.sunlight?.byteLength ?? 0) +
+            (item.uv?.byteLength ?? 0);
           if (used > 24 * 1024 * 1024) break;
           tiles.push(item);
         } catch {
@@ -142,11 +175,14 @@ export function World({
         throw Error(
           "Keine Tiles verfügbar. Karte, Bereich und lokalen Plancraft-Server prüfen.",
         );
-      const knownMaterials = land.map === map ? land.materials : undefined;
-      const materials =
-        !refresh && knownMaterials
-          ? knownMaterials
-          : ((await loadMaterials(map)) ?? knownMaterials);
+      const known =
+        land.map === map
+          ? { materials: land.materials, materialSlots: land.materialSlots }
+          : { materials: undefined, materialSlots: undefined };
+      const palette =
+        !refresh && known.materialSlots
+          ? known
+          : ((await loadMaterials(map)) ?? known);
       if (cancelled.current) return;
       if (tiles.length < selected.length)
         setError("Teilweise geladen. Fehlende Bereiche sind unbekannt.");
@@ -155,7 +191,7 @@ export function World({
         map,
         tiles,
         requested: selected.length,
-        materials,
+        ...palette,
         hideDecorations: filterDecorations,
         visible: true,
         center: { x, y, z },

@@ -1,6 +1,8 @@
 import * as T from "three";
-import type { TerrainStyle } from "../world/decorations";
-import { defaultPixels, tileSize } from "./defaultPixels";
+import type { TerrainBatch, TerrainStyle } from "../world/decorations";
+import { blockFaceTile } from "./models";
+import { grassOverlay, type LocalTextures } from "./textures";
+import { grassId } from "./logFaces";
 
 const textures: Record<TerrainStyle, string> = {
   stone: "stone",
@@ -17,19 +19,32 @@ const textures: Record<TerrainStyle, string> = {
   trunk: "spruce_log",
 };
 
-export function terrainMaterial(style: TerrainStyle) {
-  const pixels = defaultPixels(`minecraft:${textures[style]}`);
-  for (let i = 3; i < pixels.length; i += 4) pixels[i] = 255;
-  const map = new T.DataTexture(new Uint8Array(pixels), tileSize, tileSize);
+export function terrainTextureSlot(style: TerrainBatch) {
+  if (style === grassOverlay) return grassId;
+  return style in textures
+    ? `minecraft:${textures[style as TerrainStyle]}`
+    : style;
+}
+
+export function terrainTexture(style: TerrainBatch, active: LocalTextures) {
+  const map = new T.CanvasTexture(
+    blockFaceTile(terrainTextureSlot(style), active),
+  );
   map.colorSpace = T.SRGBColorSpace;
   map.magFilter = T.NearestFilter;
   map.minFilter = T.LinearMipmapLinearFilter;
+  map.anisotropy = 4;
   map.generateMipmaps = true;
   map.wrapS = map.wrapT = T.RepeatWrapping;
-  map.needsUpdate = true;
+  return map;
+}
+
+export function terrainMaterial(style: TerrainBatch, active: LocalTextures) {
   return new T.MeshLambertMaterial({
-    map,
+    map: terrainTexture(style, active),
+    color: 0xd8dfe5,
     side: T.DoubleSide,
+    forceSinglePass: true,
     flatShading: true,
     // Give coplanar plan faces precedence without shifting world coordinates.
     polygonOffset: true,

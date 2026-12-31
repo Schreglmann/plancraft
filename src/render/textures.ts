@@ -4,8 +4,8 @@ import {
   parseLocalModel,
   type LocalModels,
   type ModelId,
-} from "./localModels";
-import { grassId, logIds, type LogId } from "./logFaces";
+} from "./localModels.ts";
+import { grassId, logIds, type LogId } from "./logFaces.ts";
 
 export const leafIds = [
   "minecraft:oak_leaves",
@@ -183,6 +183,33 @@ export const textureSlots: readonly TextureSlot[] = [
     doorHalves.map((half) => doorTextureSlot(id, half)),
   ),
 ];
+const textureNames = new Map<TextureSlot, string>([
+  [grassId, "grass_block_side"],
+  [grassTop, "grass_block_top"],
+  [grassOverlay, "grass_block_side_overlay"],
+  ["minecraft:ancient_debris", "ancient_debris_side"],
+  ["minecraft:barrel", "barrel_side"],
+  ["minecraft:cauldron", "cauldron_side"],
+  ["minecraft:basalt", "basalt_side"],
+  ["minecraft:bone_block", "bone_block_side"],
+  ["minecraft:dried_kelp_block", "dried_kelp_side"],
+  ["minecraft:hay_block", "hay_block_side"],
+  ["minecraft:honey_block", "honey_block_side"],
+  ["minecraft:mycelium", "mycelium_top"],
+  ["minecraft:polished_basalt", "polished_basalt_side"],
+  ["minecraft:purpur_pillar", "purpur_pillar_side"],
+  ["minecraft:quartz_block", "quartz_block_side"],
+  ["minecraft:smooth_quartz", "quartz_block_bottom"],
+  ["minecraft:smooth_red_sandstone", "red_sandstone_top"],
+  ["minecraft:smooth_sandstone", "sandstone_top"],
+  ["minecraft:snow_block", "snow"],
+]);
+export const textureAssetName = (slot: TextureSlot) =>
+  textureNames.get(slot) ??
+  slot
+    .slice("minecraft:".length)
+    .replace(/\|(?:end|upper)$/, "_top")
+    .replace(/\|lower$/, "_bottom");
 export type LocalTextures = ReadonlyMap<string, HTMLCanvasElement>;
 const store = createStore("plancraft-textures-v1", "blocks");
 const signature = [137, 80, 78, 71, 13, 10, 26, 10];

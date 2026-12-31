@@ -1,5 +1,7 @@
 # Stand · 2026-12-30
 
+**BlueMap-Renderstabilität:** Identische Gelände-Dreiecke über Materialgruppen hinweg entfernt; ein Tiefenvorlauf hält beim Schwenken verdeckte Schichten aus der Mischung, ohne bei reduzierter Deckkraft den Plan dahinter zu verlieren. PRBM-UVs und freigegebene Plancraft-Texturslots ersetzen die grobe Projektion für bekannte Materialien. Chromium-Regression mit zwei geschwenkten Blickwinkeln und lokalen Texturwechseln; Live-Kachel, Original-JAR-Import und Produktions-Build geprüft.
+
 **Gelände-Deckkraft:** Direkter Regler an der 3D-Ansicht (0–100 %), pro Entwurf lokal gespeichert; keine Änderung an Plan, Analyse oder Tilecache.
 
 **BlueMap und kleine Blockmodelle:** Bauplanflächen haben bei gleicher Tiefe Vorrang, ohne Gelände zu verschieben. Radius-Clipping und Materialfilter begrenzen die 3D-Anzeige, nicht den Kachelcache oder Geländeanalysen. Der Filter für bekannte Pflanzen/Fackeln ist standardmäßig an und pro lokalem Standort abschaltbar. Mohn, Löwenzahn und Margerite nutzen gekreuzte Flächen; unterstützte Stand-/Wandfackeln kompakte Modelle. 141 unterstützte Texturslots. WebGL-Pixelregression bei deckungsgleichen Flächen, Cache-Wiederöffnung und offizielle Client-JAR geprüft.
