@@ -2,7 +2,7 @@ import type { Bookmark } from "./bookmarks";
 import type { Zone } from "../core/space";
 import type { Landscape } from "../world/World";
 import { tileStart, terrainCrop, terrainOpacity } from "../world/tiles";
-import { surfaceBatches } from "../world/surface";
+import { hiddenTerrainCategories, surfaceBatches } from "../world/surface";
 import type { TerrainBatch } from "../world/decorations";
 import {
   terrainMaterial,
@@ -42,7 +42,21 @@ import {
 import { partialBoxGeometry } from "./partialUv";
 import { touchTwist } from "./touchTwist";
 import type { LocalModels } from "./localModels";
-export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
+import { bakeVanillaGeometry, type VanillaRenderPart } from "./vanillaGeometry";
+export type VanillaRenderSource = (
+  block: Block,
+  plan: Plan,
+) => {
+  parts: readonly VanillaRenderPart[];
+  particle?: string;
+};
+import { vanillaAssetKey } from "./vanillaAssetWire";
+export function scene(
+  el: HTMLCanvasElement,
+  initial: Plan,
+  sample: boolean,
+  requestAssets?: (keys: Set<string>) => void,
+) {
   let scale = 1,
     current: View = "free";
   const renderer = new T.WebGLRenderer({
@@ -77,6 +91,11 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
     mats = new Map<string, T.MeshLambertMaterial>();
   const logGeometries = new Map<LogAxis, T.BoxGeometry>();
   const partialGeometries = new Map<string, T.BufferGeometry>();
+  const vanillaGeometries = new Map<
+    string,
+    ReturnType<typeof bakeVanillaGeometry>
+  >();
+  let vanillaSource: VanillaRenderSource | undefined;
   const noModels: LocalModels = new Map();
   let previousModels = noModels;
   function boxGeometry(
@@ -255,23 +274,44 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
   world.add(surfaceDepth);
   const surface = new T.Group();
   world.add(surface);
-  const terrainDepthMaterial = new T.MeshBasicMaterial({
-    colorWrite: false,
-    depthTest: true,
-    depthWrite: true,
-    side: T.DoubleSide,
-    forceSinglePass: true,
-    polygonOffset: true,
-    polygonOffsetFactor: 1,
-    polygonOffsetUnits: 1,
-  });
+  const terrainDepth = new Map<TerrainBatch, T.MeshBasicMaterial>();
+  const terrainDepthMaterial = () =>
+    new T.MeshBasicMaterial({
+      colorWrite: false,
+      depthTest: true,
+      depthWrite: true,
+      side: T.DoubleSide,
+      forceSinglePass: true,
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
+    });
   renderer.localClippingEnabled = true;
   const terrainMaterials = new Map<TerrainBatch, T.MeshLambertMaterial>();
   let source: Landscape["tiles"] | undefined;
   let palette: Landscape["materials"],
     wasSurfaceOnly: boolean,
-    wereDecorationsHidden: boolean;
+    wereCategoriesHidden: string;
   let paletteSlots: Landscape["materialSlots"];
+  let paletteAssets: Landscape["materialAssets"];
+  let planAssets = new Set<string>();
+  let terrainAssets = new Set<string>();
+  function recordOriginalTextures() {
+    el.dataset.originalPlanTextures = String(
+      [...planAssets].filter((key) => textures.has(key)).length,
+    );
+    el.dataset.originalTerrainTextures = String(
+      [...terrainAssets].filter((key) => textures.has(key)).length,
+    );
+  }
+  function terrainSources(style: TerrainBatch) {
+    const [original, fallback] = style.split("|fallback:");
+    const slot = terrainTextureSlot((fallback ?? style) as TerrainBatch);
+    return [
+      ...(slot === grassId ? materialTextureSlots(slot) : [slot]),
+      ...(fallback ? [original.split("|")[0]] : []),
+    ];
+  }
   function freeTerrain() {
     for (const mesh of surface.children) (mesh as T.Mesh).geometry.dispose();
     surfaceDepth.clear();
@@ -312,13 +352,14 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
         mat.map = blockTexture(id, next);
       }
       for (const [style, mat] of terrainMaterials) {
-        const slot = terrainTextureSlot(style);
-        const sources = slot === grassId ? materialTextureSlots(slot) : [slot];
+        const sources = terrainSources(style);
         if (sources.every((id) => next.get(id) === textures.get(id))) continue;
         mat.map?.dispose();
         mat.map = terrainTexture(style, next);
+        terrainDepth.get(style)!.map = mat.map;
       }
       textures = next;
+      recordOriginalTextures();
       if (localCount !== undefined)
         el.dataset.localTextures = String(localCount);
       el.dataset.serverTextures = String(serverCount);
@@ -359,28 +400,33 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
       draw();
     },
     terrain(land: Landscape, origin: Point) {
-      const surfaceOnly = land.map === "world" && !land.showUnderground;
-      const hideDecorations = land.hideDecorations !== false;
+      const hiddenCategories = hiddenTerrainCategories(land);
+      const surfaceOnly =
+        land.map === "world" && hiddenCategories.includes("underground");
       if (
         source !== land.tiles ||
         palette !== land.materials ||
         paletteSlots !== land.materialSlots ||
+        paletteAssets !== land.materialAssets ||
         wasSurfaceOnly !== surfaceOnly ||
-        wereDecorationsHidden !== hideDecorations
+        wereCategoriesHidden !== JSON.stringify(hiddenCategories)
       ) {
         freeTerrain();
         source = land.tiles;
         palette = land.materials;
         paletteSlots = land.materialSlots;
+        paletteAssets = land.materialAssets;
+        terrainAssets = new Set();
         wasSurfaceOnly = surfaceOnly;
-        wereDecorationsHidden = hideDecorations;
+        wereCategoriesHidden = JSON.stringify(hiddenCategories);
         for (const item of source) {
           for (const [style, { positions, uv }] of surfaceBatches(
             item,
             palette ?? [],
             surfaceOnly,
-            hideDecorations,
+            hiddenCategories.filter((category) => category !== "underground"),
             paletteSlots,
+            paletteAssets,
           )) {
             let material = terrainMaterials.get(style);
             if (!material)
@@ -394,7 +440,16 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
             geo.computeVertexNormals();
             const mesh = new T.Mesh(geo, material);
             mesh.renderOrder = -1;
-            const depthMesh = new T.Mesh(geo, terrainDepthMaterial);
+            for (const key of terrainSources(style))
+              if (vanillaAssetKey(key)) terrainAssets.add(key);
+            let depth = terrainDepth.get(style);
+            if (!depth) {
+              depth = terrainDepthMaterial();
+              depth.map = material.map;
+              depth.alphaTest = 0.08;
+              terrainDepth.set(style, depth);
+            }
+            const depthMesh = new T.Mesh(geo, depth);
             depthMesh.renderOrder = -2;
             depthMesh.position.set(
               tileStart(item.tile.x),
@@ -411,6 +466,8 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
           }
         }
       }
+      requestAssets?.(terrainAssets);
+      recordOriginalTextures();
       surface.position.set(-origin.x - 0.5, -origin.y - 0.5, -origin.z - 0.5);
       surfaceDepth.position.copy(surface.position);
       const { minX, maxX, minZ, maxZ } = terrainCrop(
@@ -426,19 +483,22 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
         new T.Plane(new T.Vector3(0, 0, 1), -minZ),
         new T.Plane(new T.Vector3(0, 0, -1), maxZ),
       ];
-      terrainDepthMaterial.clippingPlanes = clippingPlanes;
       const opacity = terrainOpacity(land.opacity);
       // When fading, retain the opaque plan's color behind the terrain.
       // Write the nearest terrain depth after opaque geometry but before its blend pass.
-      if (terrainDepthMaterial.transparent !== opacity < 1) {
-        terrainDepthMaterial.transparent = opacity < 1;
-        terrainDepthMaterial.needsUpdate = true;
+      for (const depth of terrainDepth.values()) {
+        depth.clippingPlanes = clippingPlanes;
+        if (depth.transparent !== opacity < 1) {
+          depth.transparent = opacity < 1;
+          depth.needsUpdate = true;
+        }
       }
       for (const material of terrainMaterials.values()) {
         material.clippingPlanes = clippingPlanes;
         material.depthFunc = T.LessEqualDepth;
         material.depthWrite = false;
         material.opacity = opacity;
+        material.alphaTest = 0.08 * Math.max(opacity, 0.001);
         if (material.transparent !== opacity < 1) {
           material.transparent = opacity < 1;
           material.needsUpdate = true;
@@ -519,7 +579,12 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
       if (hit?.face && hit.instanceId !== undefined) {
         const b = meshes.get(hit.object as T.InstancedMesh)![hit.instanceId],
           n = hit.face.normal;
-        return { b, target: { x: b.x + n.x, y: b.y + n.y, z: b.z + n.z } };
+        const direction = (["x", "y", "z"] as const).reduce((a, axis) =>
+          Math.abs(n[axis]) > Math.abs(n[a]) ? axis : a,
+        );
+        const target = { x: b.x, y: b.y, z: b.z };
+        target[direction] += Math.sign(n[direction]);
+        return { b, target };
       }
       if (Math.abs(ray.ray.direction.y) < 1e-8) return;
       const p = ray.ray.intersectPlane(
@@ -584,8 +649,15 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
       hide = false,
       focus = "",
       models = noModels,
+      originals?: VanillaRenderSource,
     ) {
       clear();
+      if (vanillaSource !== originals) {
+        for (const batches of vanillaGeometries.values())
+          for (const geometry of batches.values()) geometry.dispose();
+        vanillaGeometries.clear();
+        vanillaSource = originals;
+      }
       if (models !== previousModels) {
         partialGeometries.forEach((geo) => geo.dispose());
         partialGeometries.clear();
@@ -628,14 +700,51 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
       >();
       const surfaceBlocks =
         flat || blocks.length < 1024 ? blocks : exposed(blocks, models);
+      let originalModels = 0;
       for (const b of surfaceBlocks) {
+        const vanilla =
+          b.id.startsWith("minecraft:") && !models.has(b.id)
+            ? originals?.(b, plan)
+            : undefined;
+        // The build layer view remains flat; use a corresponding original tile instead of the full 3D model.
+        if (!flat && vanilla?.parts.length) {
+          let drawn = false;
+          for (const part of vanilla.parts) {
+            let batches = vanillaGeometries.get(part.key);
+            if (!batches) {
+              batches = bakeVanillaGeometry(part.model);
+              vanillaGeometries.set(part.key, batches);
+            }
+            for (const [surfaceId, geo] of batches) {
+              const groupKey = `vanilla|${part.key}|${surfaceId}`;
+              let group = groups.get(groupKey);
+              if (!group)
+                groups.set(groupKey, (group = { surfaceId, geo, items: [] }));
+              group.items.push({
+                b,
+                m: new T.Matrix4().makeTranslation(b.x, b.y, b.z),
+              });
+              drawn = true;
+            }
+          }
+          if (drawn) {
+            originalModels++;
+            continue;
+          }
+        }
         for (const { id, boxes } of layers(b, plan, flat)) {
           const axis = logAxis(id, b.states.axis);
           const doorSlot =
             !flat && isTexturedDoor(id)
               ? doorTextureSlot(id, b.states.half)
               : undefined;
-          const surfaceId = doorSlot ?? surfaceMaterialId(id);
+          const legacySurface = doorSlot ?? surfaceMaterialId(id);
+          const surfaceId =
+            id === b.id &&
+            vanilla?.particle &&
+            (flat || !textures.has(legacySurface))
+              ? vanilla.particle
+              : legacySurface;
           const custom = flat ? undefined : models.get(id);
           const plant = !flat && !custom && isCrossedPlant(id);
           for (const [partIndex, box] of (custom ?? boxes).entries()) {
@@ -650,16 +759,19 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
               : partial
                 ? box.join(",")
                 : undefined;
-            const groupKey = axis
-              ? `${id}|${axis}`
-              : variant
-                ? `${doorSlot ?? id}|${variant}`
-                : (doorSlot ?? id);
+            const groupKey = JSON.stringify([id, surfaceId, axis, variant]);
             let group = groups.get(groupKey);
             if (!group) {
               group = {
                 surfaceId,
-                geo: id === grassId ? grass : boxGeometry(axis, variant, box),
+                geo:
+                  id === grassId && surfaceId === legacySurface
+                    ? grass
+                    : boxGeometry(
+                        surfaceId === legacySurface ? axis : undefined,
+                        variant,
+                        box,
+                      ),
                 items: [],
               };
               groups.set(groupKey, group);
@@ -673,6 +785,13 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
           }
         }
       }
+      el.dataset.originalPlanModels = String(originalModels);
+      planAssets = new Set();
+      for (const { surfaceId } of groups.values())
+        for (const key of materialTextureSlots(surfaceId))
+          if (vanillaAssetKey(key)) planAssets.add(key);
+      requestAssets?.(planAssets);
+      recordOriginalTextures();
       for (const { surfaceId, geo, items } of groups.values()) {
         if (!mats.has(surfaceId))
           mats.set(surfaceId, material(surfaceId, textures));
@@ -713,6 +832,9 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
       grass.dispose();
       logGeometries.forEach((geo) => geo.dispose());
       partialGeometries.forEach((geo) => geo.dispose());
+      for (const batches of vanillaGeometries.values())
+        for (const geometry of batches.values()) geometry.dispose();
+      vanillaGeometries.clear();
       grid.dispose();
       ghostMats.forEach((m) => m.dispose());
       measureGeometry.dispose();
@@ -726,7 +848,7 @@ export function scene(el: HTMLCanvasElement, initial: Plan, sample: boolean) {
         m.dispose();
       }
       freeTerrain();
-      terrainDepthMaterial.dispose();
+      for (const depth of terrainDepth.values()) depth.dispose();
       for (const material of terrainMaterials.values()) {
         material.map?.dispose();
         material.dispose();

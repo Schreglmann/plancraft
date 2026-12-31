@@ -1,4 +1,6 @@
-# Stand · 2026-12-30
+# Stand
+
+**Vanilla-Katalog und BlueMap-Filter:** Alle 1.313 Block-IDs der Java-26.4.1-Client-JAR geprüft: 1.219 mit 3D-Geometrie im Standardzustand, 88 mit Originaltextur und vereinfachter Form, sechs ohne reguläre Vanilla-Oberfläche. 2.904 PNGs im serverseitigen Asset-Index; nur benötigte Texturen werden geladen. Die drei aktiven BlueMap-Kataloge referenzieren 2.174 vorhandene PNGs plus BlueMaps eigenen Fehltextur-Platzhalter. Unabhängige Filter über „Geländekategorien“, keine Standard-Ausblendung und kein Tile-Refetch beim Umschalten. Keine Änderung der Live-Instanz.
 
 **BlueMap-Materialien am Kuhstall:** Doppeltruhen, Werkbänke und weitere bekannte Materialien über 158 Original-Slots. PRBM-V-Achse für PNG-Texturen umgerechnet und Cache-Materialkatalog versioniert. Die echte Doppeltruhe im lokalen Produktionsbuild mit Original-JAR visuell geprüft; alter Materialkatalog wird ohne erneuten Kacheldownload aktualisiert.
 

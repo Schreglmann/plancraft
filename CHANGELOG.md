@@ -1,5 +1,7 @@
 # Änderungen
 
+- **Minecraft-Originale:** Bauplanmodelle und BlueMap-Materialien verwenden die geprüfte Client-JAR als gemeinsame Quelle. BlueMap hat ein Dropdown für Pflanzen, Fackeln, Bäume und Untergrund; standardmäßig bleibt alles sichtbar.
+
 - **BlueMap:** Doppeltruhen und Werkbänke nutzen ihre Originaltexturen statt des Stein-Ersatzes. Texturkoordinaten der Karte werden korrekt auf die PNGs abgebildet; Büsche und Laubstreu zählen als ausblendbare Dekoration.
 - **BlueMap:** Doppelte Gelände-Dreiecke werden entfernt und beim Ausblenden nur die vorderste Geländefläche gemischt. Bekannte Materialien nutzen die Texturen des Bauplans mit einem leicht dunkleren, kühleren Farbton.
 - **BlueMap:** Der Regler „Gelände-Deckkraft“ blendet die Welt von 0 bis 100 % ein, ohne den Bauplan zu verändern oder Kacheln neu anzufragen.

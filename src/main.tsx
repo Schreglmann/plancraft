@@ -84,11 +84,20 @@ import {
   type LocalTextures,
 } from "./render/textures";
 import { loadServerTextures } from "./render/serverTextures";
+import { loadVanillaAsset } from "./render/vanillaAssets";
+import { loadVanillaPlan, vanillaPlanSource } from "./render/vanillaPlan";
+import type { VanillaFiles } from "./render/vanillaModels";
 import type { LocalModels } from "./render/localModels";
 import { Inventory } from "./Inventory";
 import { stamp, toggle } from "./core/materials";
 import { Projects } from "./Projects";
-import { World, restore, upgradeTerrainMaterials, hasCurrentTerrainPalette, type Landscape } from "./world/World";
+import {
+  World,
+  restore,
+  upgradeTerrainMaterials,
+  hasCurrentTerrainPalette,
+  type Landscape,
+} from "./world/World";
 import { terrainOpacity } from "./world/tiles";
 import { Map as MapIcon } from "lucide-react";
 import { Spaces, type Inspection } from "./Spaces";
@@ -152,8 +161,8 @@ function App({
   const [library, setLibrary] = useState(!!conflict),
     sample = initial.id === "cabin";
   const [origin, place] = useState(
-      initial.origin ?? { x: 0, y: sample ? 64 : 0, z: 0 },
-    );
+    initial.origin ?? { x: 0, y: sample ? 64 : 0, z: 0 },
+  );
   const [worldOpen, setWorldOpen] = useState<false | "manual" | "auto">(
     initial.blueMap && !initial.site ? "auto" : false,
   );
@@ -186,12 +195,20 @@ function App({
     let active = true;
     void upgradeTerrainMaterials(land).then((palette) => {
       if (!active || !palette) return;
-      displayLand((previous) => previous.tiles === land.tiles && !hasCurrentTerrainPalette(previous)
-        ? { ...previous, ...palette } : previous);
-      setSite((previous) => previous?.map === land.map && !hasCurrentTerrainPalette(previous)
-        ? { ...previous, ...palette } : previous);
+      displayLand((previous) =>
+        previous.tiles === land.tiles && !hasCurrentTerrainPalette(previous)
+          ? { ...previous, ...palette }
+          : previous,
+      );
+      setSite((previous) =>
+        previous?.map === land.map && !hasCurrentTerrainPalette(previous)
+          ? { ...previous, ...palette }
+          : previous,
+      );
     });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [land.tiles, land.materialSlots, land.materialRevision]);
   function setLand(next: Landscape) {
     const { tiles, ...settings } = next;
@@ -236,6 +253,14 @@ function App({
     () => new Map(),
   );
   const [models, setModels] = useState<LocalModels>();
+  const [vanillaAssets, setVanillaAssets] = useState<LocalTextures>(
+    () => new Map(),
+  );
+  const [vanillaFiles, setVanillaFiles] = useState<VanillaFiles>();
+  const originals = useMemo(
+    () => vanillaFiles && vanillaPlanSource(vanillaFiles),
+    [vanillaFiles],
+  );
   const status = useSave(
     initial,
     plan,
@@ -410,14 +435,39 @@ function App({
     if (mode === "all") setMode("below");
   }
   useEffect(() => {
-    const s = scene(canvas.current!, initial.plan, sample);
+    let active = true;
+    let frame = 0;
+    const requested = new Set<string>();
+    const ready = new Map<string, HTMLCanvasElement>();
+    const s = scene(canvas.current!, initial.plan, sample, (ids) => {
+      for (const id of ids) {
+        if (requested.has(id)) continue;
+        requested.add(id);
+        void loadVanillaAsset(id).then((image) => {
+          if (!active || !image) return;
+          ready.set(id, image);
+          if (!frame)
+            frame = requestAnimationFrame(() => {
+              frame = 0;
+              setVanillaAssets(new Map(ready));
+            });
+        });
+      }
+    });
     api.current = s;
-    return () => s.dispose();
+    return () => {
+      active = false;
+      cancelAnimationFrame(frame);
+      s.dispose();
+    };
   }, []);
   useEffect(() => {
     let active = true;
     loadServerTextures().then((items) => {
       if (active) setServerTextures(items);
+    });
+    loadVanillaPlan().then((files) => {
+      if (active) setVanillaFiles(files);
     });
     loadModels()
       .then((items) => {
@@ -439,11 +489,11 @@ function App({
   }, []);
   useEffect(() => {
     api.current?.setTextures(
-      new Map([...serverTextures, ...(textures ?? [])]),
+      new Map([...vanillaAssets, ...serverTextures, ...(textures ?? [])]),
       textures?.size,
       serverTextures.size,
     );
-  }, [textures, serverTextures]);
+  }, [textures, serverTextures, vanillaAssets]);
   useEffect(() => {
     api.current?.clip(axis, cut ? limit : undefined);
     api.current?.show(
@@ -457,6 +507,7 @@ function App({
       hide,
       focus,
       models,
+      originals,
     );
   }, [
     plan,
@@ -472,6 +523,7 @@ function App({
     axis,
     limit,
     models,
+    originals,
   ]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -1051,22 +1103,31 @@ function App({
                   aria-valuetext={`${landPercent} %`}
                   value={landPercent}
                   onChange={(e) =>
-                    setLand({ ...land, opacity: e.currentTarget.valueAsNumber / 100 })
+                    setLand({
+                      ...land,
+                      opacity: e.currentTarget.valueAsNumber / 100,
+                    })
                   }
                 />
-                <span className="terrain-opacity-value" aria-hidden="true">{landPercent} %</span>
+                <span className="terrain-opacity-value" aria-hidden="true">
+                  {landPercent} %
+                </span>
               </label>
             )}
-            {!editor && !guide && land.visible && land.tiles.length > 0 && landPercent > 0 && (
-              <Tool
-                name="Nur Gelände"
-                active={terrainOnly}
-                action={() => setTerrainOnly(!terrainOnly)}
-              >
-                <MountainSnow />
-                <span>Nur Gelände</span>
-              </Tool>
-            )}
+            {!editor &&
+              !guide &&
+              land.visible &&
+              land.tiles.length > 0 &&
+              landPercent > 0 && (
+                <Tool
+                  name="Nur Gelände"
+                  active={terrainOnly}
+                  action={() => setTerrainOnly(!terrainOnly)}
+                >
+                  <MountainSnow />
+                  <span>Nur Gelände</span>
+                </Tool>
+              )}
           </div>
           {guide && (
             <div className="guidebar panel">

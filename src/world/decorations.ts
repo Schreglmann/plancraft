@@ -3,6 +3,7 @@ import {
   textureSlots,
   type TextureSlot,
 } from "../render/textures.ts";
+import { vanillaAssetKey as validAssetKey } from "../render/vanillaAssetWire.ts";
 // BlueMap material groups index the per-map texture catalogue, not block IDs.
 // Restrict this visual filter to known ground plants and small light sources.
 const names = new Set([
@@ -89,7 +90,8 @@ export const terrainStyles = [
   "trunk",
 ] as const;
 export type TerrainStyle = (typeof terrainStyles)[number];
-export type TerrainBatch = TerrainStyle | TextureSlot;
+export type TerrainBatch =
+  TerrainStyle | TextureSlot | `${string}|fallback:${TerrainStyle}`;
 const byAsset = new Map(
   textureSlots.map((slot) => [`minecraft:${textureAssetPath(slot)}`, slot]),
 );
@@ -98,8 +100,23 @@ export function terrainPalette(catalogue: unknown) {
   const slots = (catalogue as { resourcePath: string }[]).map(
     ({ resourcePath }) => byAsset.get(resourcePath) ?? null,
   );
-  return { styles, slots };
+  return {
+    styles,
+    slots,
+    assetKeys: (catalogue as { resourcePath: string }[]).map(
+      ({ resourcePath }) => vanillaAssetKey(resourcePath),
+    ),
+  };
 }
+
+// Keep BlueMap's vanilla resource path as the canonical per-asset key. This
+// deliberately does not resolve or fetch non-Minecraft namespaces or URLs.
+export function vanillaAssetKey(resourcePath: unknown): string | null {
+  return typeof resourcePath === "string" && validAssetKey(resourcePath)
+    ? resourcePath
+    : null;
+}
+
 const species =
   "(?:oak|dark_oak|pale_oak|birch|spruce|jungle|acacia|mangrove|cherry)";
 const leaves = new RegExp(`^(?:${species}|azalea|flowering_azalea)_leaves$`);

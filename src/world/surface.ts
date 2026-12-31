@@ -2,6 +2,14 @@ import type { DecodedTile } from "./tiles";
 import type { TerrainBatch, TerrainStyle } from "./decorations";
 import type { TextureSlot } from "../render/textures";
 
+export type TerrainCategory = "plants" | "lights" | "trees" | "underground";
+export function hiddenTerrainCategories(land: {
+  hiddenCategories?: TerrainCategory[];
+}): TerrainCategory[] {
+  // Old saves only carried coarse defaults, not explicit per-category choices.
+  return land.hiddenCategories ?? [];
+}
+
 export function surfaceBatches(
   {
     positions,
@@ -11,15 +19,21 @@ export function surfaceBatches(
   }: Omit<DecodedTile, "groups"> & Partial<Pick<DecodedTile, "groups">>,
   materials: readonly TerrainStyle[],
   surfaceOnly: boolean,
-  hideDecorations: boolean,
+  hiddenCategories: readonly ("plants" | "lights" | "trees" | "underground")[],
   slots: readonly (TextureSlot | null)[] = [],
+  assets: readonly (string | null)[] = [],
 ) {
   const count = positions.length / 9;
+  const hidePlants = hiddenCategories.includes("plants");
+  const hideLights = hiddenCategories.includes("lights");
+  const hideTrees = hiddenCategories.includes("trees");
   const styles: TerrainStyle[] = Array(count).fill("stone");
   const faces: (TextureSlot | null)[] = Array(count).fill(null);
+  const originals: (string | null)[] = Array(count).fill(null);
   for (const { material, start, count } of groups ?? []) {
     styles.fill(materials[material] ?? "stone", start / 3, (start + count) / 3);
     faces.fill(slots[material] ?? null, start / 3, (start + count) / 3);
+    originals.fill(assets[material] ?? null, start / 3, (start + count) / 3);
   }
 
   // PRBM has no block identities. Treat unstripped logs under a nearby canopy
@@ -57,7 +71,7 @@ export function surfaceBatches(
       if (cell >= 0) roof[cell] = Math.max(roof[cell], coord(i, 1));
     }
   }
-  if (hideDecorations)
+  if (hideTrees)
     for (let i = 0; i < count; i++) {
       if (styles[i] !== "leaves") continue;
       const cell = topCell(i);
@@ -79,11 +93,9 @@ export function surfaceBatches(
   for (let i = 0; i < count; i++) {
     const s = styles[i];
     if (
-      hideDecorations &&
-      (s === "plant" ||
-        s === "light" ||
-        s === "leaves" ||
-        (s === "trunk" && beneathCanopy(i)))
+      (hidePlants && s === "plant") ||
+      (hideLights && s === "light") ||
+      (hideTrees && (s === "leaves" || (s === "trunk" && beneathCanopy(i))))
     )
       continue;
     if (
@@ -112,9 +124,21 @@ export function surfaceBatches(
     const faceKey = vertices.join("|");
     if (seenFaces.has(faceKey)) continue;
     seenFaces.add(faceKey);
-    const style =
+    const original = originals[i];
+    const fallback =
+      s === "trunk" || s === "light" ? "wood" : s === "plant" ? "leaves" : s;
+    const tint =
+      original &&
+      (s === "leaves" ||
+        original === "minecraft:block/water_still" ||
+        /\/(?:grass_block_top|short_grass|tall_grass_(?:top|bottom)|fern|large_fern_(?:top|bottom)|vine)$/.test(
+          original,
+        ))
+        ? "|tint"
+        : "";
+    const style: TerrainBatch =
       faces[i] ??
-      (s === "trunk" || s === "light" ? "wood" : s === "plant" ? "leaves" : s);
+      (original ? `${original}${tint}|fallback:${fallback}` : fallback);
     const batch = triangles.get(style) ?? [];
     batch.push(i * 9);
     triangles.set(style, batch);

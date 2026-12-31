@@ -379,7 +379,7 @@ test("renders opaque textured terrain and toggles decorations and caves without 
   await expect(page.getByTestId("tile-info")).toContainText("1 / 1");
   await btn("Karte schließen").click();
   const canvas = page.locator("canvas[aria-label='3D-Bauplan']");
-  await expect(canvas).toHaveAttribute("data-terrain-vertices", "6");
+  await expect(canvas).toHaveAttribute("data-terrain-vertices", "12");
   await expect(canvas).toHaveAttribute(
     "data-terrain-bounds",
     "5.5,14.5,5.5,14.5",
@@ -452,13 +452,21 @@ test("renders opaque textured terrain and toggles decorations and caves without 
   }, changed.toString("base64"));
   expect(tintedPixels).toBeGreaterThan(100);
   await btn("BlueMap").click();
-  await page
-    .getByLabel("Bäume, kleine Pflanzen und Fackeln ausblenden")
-    .uncheck();
+  await page.getByText("Geländekategorien", { exact: true }).click();
+  const lights = page.getByLabel("Fackeln und kleine Lichter");
+  await expect(lights).toBeChecked();
+  await lights.uncheck();
   await expect(canvas).toHaveAttribute("data-terrain-vertices", "9");
-  await page.getByLabel("Untergrund anzeigen").check();
-  await btn("Karte schließen").click();
+  await lights.check();
   await expect(canvas).toHaveAttribute("data-terrain-vertices", "12");
+  const underground = page.getByLabel("Untergrund");
+  await underground.uncheck();
+  await expect(canvas).toHaveAttribute("data-terrain-vertices", "9");
+  await underground.check();
+  await expect(canvas).toHaveAttribute("data-terrain-vertices", "12");
+  await lights.uncheck();
+  await expect(canvas).toHaveAttribute("data-terrain-vertices", "9");
+  await btn("Karte schließen").click();
   await expect(page.getByRole("status", { name: "Speicherstatus" })).toHaveText(
     "Gespeichert",
   );
@@ -495,11 +503,14 @@ test("renders opaque textured terrain and toggles decorations and caves without 
   );
   await page.reload();
   await expect.poll(() => catalogueRequests).toBe(2);
-  await expect(canvas).toHaveAttribute("data-terrain-vertices", "12");
+  await expect(canvas).toHaveAttribute("data-terrain-vertices", "9");
   await btn("BlueMap").click();
-  await expect(
-    page.getByLabel("Bäume, kleine Pflanzen und Fackeln ausblenden"),
-  ).not.toBeChecked();
+  const categorySummary = page.getByText("Geländekategorien", { exact: true });
+  await expect(categorySummary).toBeVisible();
+  await categorySummary.evaluate((summary) => {
+    (summary.parentElement as HTMLDetailsElement).open = true;
+  });
+  await expect(page.getByLabel("Fackeln und kleine Lichter")).not.toBeChecked();
   expect(paths).toEqual(["/api/terrain/world/0/0"]);
 });
 
@@ -680,13 +691,17 @@ test("faded terrain overlays only the nearest surface and keeps a plan behind it
     const surfaceOnly = await shot();
     expect(surfaceOnly.equals(previousAngle)).toBe(false);
     await btn("BlueMap").click();
-    await page.getByLabel("Untergrund anzeigen").check();
+    await page.getByText("Geländekategorien", { exact: true }).click();
+    const underground = page.getByLabel("Untergrund");
+    await underground.uncheck();
+    await btn("Karte schließen").click();
+    await expect(scene).toHaveAttribute("data-terrain-vertices", "6");
+    await btn("BlueMap").click();
+    await page.getByText("Geländekategorien", { exact: true }).click();
+    await underground.check();
     await btn("Karte schließen").click();
     await expect(scene).toHaveAttribute("data-terrain-vertices", "12");
     expect((await shot()).equals(surfaceOnly)).toBe(true);
-    await btn("BlueMap").click();
-    await page.getByLabel("Untergrund anzeigen").uncheck();
-    await btn("Karte schließen").click();
   }
 });
 

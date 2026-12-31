@@ -2,7 +2,12 @@ import { access } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { app } from "./app";
 import { syncStore } from "./sync";
-import { loadVanillaDefaults } from "./vanillaTextures";
+import {
+  loadVanillaDefaults,
+  readVerifiedVanillaClient,
+} from "./vanillaTextures";
+import { vanillaTextureAssets } from "./vanillaTextureAssets";
+import { loadVanillaModelCatalog } from "./vanillaModelCatalog";
 process.umask(0o077);
 const {
   PLANCRAFT_DB,
@@ -30,21 +35,39 @@ if (command === "backup" && target) {
   await access("dist/sw.js");
   const enableProjects =
     PLANCRAFT_CONTAINER !== "1" || PLANCRAFT_PRIVATE_PROXY === "1";
-  const vanillaTextures = await loadVanillaDefaults(
-    join(dirname(PLANCRAFT_DB), "minecraft-client.jar"),
-  ).catch((error: NodeJS.ErrnoException) => {
-    if (error.code !== "ENOENT")
-      console.warn(
-        "Minecraft-Originaltexturen nicht geladen; Plancraft nutzt Standardtexturen.",
-        error.message,
-      );
-    return undefined;
-  });
+  const clientJar = join(dirname(PLANCRAFT_DB), "minecraft-client.jar");
+  const archive = await readVerifiedVanillaClient(clientJar).catch(
+    (error: NodeJS.ErrnoException) => {
+      if (error.code !== "ENOENT")
+        console.warn(
+          "Minecraft-Originaltexturen nicht geladen; Plancraft nutzt Standardtexturen.",
+          error.message,
+        );
+      return undefined;
+    },
+  );
+  const vanillaTextures = archive
+    ? await loadVanillaDefaults(archive)
+    : undefined;
+  const assets = archive ? vanillaTextureAssets(archive) : undefined;
+  const catalogue = archive
+    ? await loadVanillaModelCatalog(archive).catch((error: Error) => {
+        console.warn("Minecraft-Originalmodelle nicht geladen.", error.message);
+        return undefined;
+      })
+    : undefined;
   const { server, close } = app(
     PLANCRAFT_DB,
     PLANCRAFT_TERRAIN === "1",
     vanillaTextures,
     enableProjects,
+    catalogue &&
+      JSON.stringify({
+        version: 1,
+        blockstates: [...catalogue.blockstates],
+        models: [...catalogue.models],
+      }),
+    assets,
   );
   server.listen(
     port,

@@ -3,6 +3,43 @@ import { decodeTile } from "./tiles";
 import * as surface from "./surface";
 import { terrainMaterials } from "./decorations";
 
+it("defaults all sites to all visible and preserves explicit filter choices", () => {
+  expect(surface.hiddenTerrainCategories({})).toEqual([]);
+  expect(
+    surface.hiddenTerrainCategories({ hiddenCategories: ["plants"] }),
+  ).toEqual(["plants"]);
+});
+it("filters plant, light, and tree categories independently", () => {
+  const triangle = (x: number) => [x, 70, 0, x, 70, 1, x + 1, 70, 0];
+  const tile = {
+    positions: Float32Array.from([
+      ...triangle(0),
+      ...triangle(2),
+      ...triangle(4),
+      ...triangle(6),
+    ]),
+    groups: [
+      { material: 0, start: 0, count: 3 },
+      { material: 1, start: 3, count: 3 },
+      { material: 2, start: 6, count: 3 },
+      { material: 3, start: 9, count: 3 },
+    ],
+  };
+  const materials = ["plant", "light", "leaves", "stone"] as const;
+  const visible = surface.surfaceBatches(tile, materials, false, []);
+  expect(
+    [...visible.values()].reduce((n, batch) => n + batch.positions.length, 0),
+  ).toBe(36);
+  expect([
+    ...surface.surfaceBatches(tile, materials, false, ["plants"]).keys(),
+  ]).toEqual(["wood", "leaves", "stone"]);
+  expect([
+    ...surface.surfaceBatches(tile, materials, false, ["lights"]).keys(),
+  ]).toEqual(["leaves", "stone"]);
+  expect([
+    ...surface.surfaceBatches(tile, materials, false, ["trees"]).keys(),
+  ]).toEqual(["leaves", "wood", "stone"]);
+});
 it("retains the BlueMap per-vertex skylight attribute", () => {
   const data = new Uint8Array(72);
   data.set([1, 2, 3]);
@@ -40,13 +77,17 @@ it("renders the sunny ground instead of cave triangles and canopy, keeping unmar
       count: material === 4 ? 6 : 3,
     })),
   };
-  const batches = surface.surfaceBatches(tile, materials, true, true);
+  const batches = surface.surfaceBatches(tile, materials, true, [
+    "plants",
+    "lights",
+    "trees",
+  ]);
   expect([...batches.keys()]).toEqual(["grass", "wood"]);
   expect([...batches.get("grass")!.positions]).toEqual(triangle(70));
   expect([...batches.get("grass")!.uv]).toEqual([0, 0, 0, 1, 1, 0]);
   expect([...batches.get("wood")!.positions]).toEqual(triangle(73, 7));
   expect([
-    ...surface.surfaceBatches(tile, materials, false, false).keys(),
+    ...surface.surfaceBatches(tile, materials, false, []).keys(),
   ]).toEqual(["grass", "stone", "leaves", "wood"]);
 });
 
@@ -82,7 +123,7 @@ it("keeps exact per-face textures and native UVs when batching terrain", () => {
     tile,
     ["stone", "stone"],
     false,
-    false,
+    [],
     ["minecraft:cobblestone", "minecraft:andesite"],
   );
   expect([...batches.keys()]).toEqual([
@@ -133,7 +174,7 @@ it("keeps exposed water despite zero BlueMap skylight, but not water under rock"
     { positions, groups, sunlight },
     ["water", "stone"],
     true,
-    true,
+    [],
   );
   expect([...batches.get("water")!.positions]).toEqual([
     ...positions.slice(0, 9),
@@ -171,7 +212,7 @@ it("deduplicates coplanar PRBM faces across material groups", () => {
     },
     ["grass", "stone"],
     true,
-    false,
+    [],
   );
   expect(
     [...batches.values()].reduce(
@@ -203,11 +244,12 @@ it("keeps the upper surface and omits covered cave triangles without skylight da
     0,
   );
   expect([
-    ...surface.surfaceBatches({ positions }, [], true, true).get("stone")!
+    ...surface.surfaceBatches({ positions }, [], true, []).get("stone")!
       .positions,
   ]).toEqual([...positions.slice(9)]);
   expect([
-    ...surface.surfaceBatches({ positions }, [], false, true).get("stone")!
-      .positions,
+    ...surface
+      .surfaceBatches({ positions }, [], false, ["plants", "lights", "trees"])
+      .get("stone")!.positions,
   ]).toEqual([...positions]);
 });

@@ -1,6 +1,6 @@
 import * as T from "three";
 import type { TerrainBatch, TerrainStyle } from "../world/decorations";
-import { blockFaceTile } from "./models";
+import { blockFaceTile, vanillaFaceTile } from "./models";
 import { grassOverlay, isChestAtlas, type LocalTextures } from "./textures";
 import { grassId } from "./logFaces";
 
@@ -27,11 +27,20 @@ export function terrainTextureSlot(style: TerrainBatch) {
 }
 
 export function terrainTexture(style: TerrainBatch, active: LocalTextures) {
-  const slot = terrainTextureSlot(style);
-  const map = new T.CanvasTexture(blockFaceTile(slot, active));
+  const [original, fallback] = style.split("|fallback:");
+  const useOriginal = !!fallback && active.has(original.split("|")[0]);
+  const slot = terrainTextureSlot((fallback ?? style) as TerrainBatch);
+  const map = new T.CanvasTexture(
+    useOriginal
+      ? vanillaFaceTile(original, active)
+      : blockFaceTile(slot, active),
+  );
   map.colorSpace = T.SRGBColorSpace;
   map.magFilter = T.NearestFilter;
-  if (isChestAtlas(slot)) {
+  if (
+    isChestAtlas(slot) ||
+    (useOriginal && original.startsWith("minecraft:entity/"))
+  ) {
     // UVs in BlueMap point into the original entity atlas, not a repeated tile.
     map.minFilter = T.NearestFilter;
     map.generateMipmaps = false;

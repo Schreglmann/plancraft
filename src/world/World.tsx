@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { X, RefreshCw, Trash2 } from "lucide-react";
 import { TileCache, type Result } from "./cache";
+import { hiddenTerrainCategories, type TerrainCategory } from "./surface";
 import { area, maps } from "./tiles";
 import {
   maxCatalogueEntries,
@@ -10,12 +11,14 @@ import {
 import { MapOverview } from "./Overview";
 import type { Point } from "../core/plan";
 import { textureSlots, type TextureSlot } from "../render/textures";
+import { vanillaAssetKey } from "../render/vanillaAssetWire";
 const cache = new TileCache();
-const paletteRevision = 2;
+const paletteRevision = 3;
 type TerrainPalette = {
   materials: TerrainStyle[];
   materialSlots: (TextureSlot | null)[];
   materialRevision: number;
+  materialAssets?: (string | null)[];
 };
 async function loadMaterials(map: string): Promise<TerrainPalette | undefined> {
   try {
@@ -47,7 +50,16 @@ async function loadMaterials(map: string): Promise<TerrainPalette | undefined> {
         !slots.every((slot) => slot === null || textureSlots.includes(slot)))
     )
       return undefined;
+    const assets =
+      palette && "assetKeys" in palette ? palette.assetKeys : undefined;
+    const materialAssets =
+      Array.isArray(assets) && assets.length === styles.length
+        ? assets.map((key) =>
+            typeof key === "string" && vanillaAssetKey(key) ? key : null,
+          )
+        : undefined;
     return {
+      materialAssets,
       materials: styles,
       materialSlots: Array.isArray(slots) ? slots : [],
       materialRevision: paletteRevision,
@@ -66,9 +78,9 @@ export type Landscape = {
   requested: number;
   materials?: TerrainStyle[];
   materialSlots?: (TextureSlot | null)[];
+  materialAssets?: (string | null)[];
   materialRevision?: number;
-  hideDecorations?: boolean;
-  showUnderground?: boolean;
+  hiddenCategories?: TerrainCategory[];
 };
 export type Site = Omit<Landscape, "tiles">;
 export function hasCurrentTerrainPalette(site: Site) {
@@ -122,8 +134,8 @@ export function World({
   const cancelled = useRef(false);
   const initialCenter = !hasSite && location ? location : land.center;
   const dlg = useRef<HTMLDialogElement>(null);
-  const [filterDecorations, setFilterDecorations] = useState(
-    land.hideDecorations ?? true,
+  const [hiddenCategories, setHiddenCategories] = useState<TerrainCategory[]>(
+    hiddenTerrainCategories(land),
   );
   const [map, setMap] = useState(intendedMap ?? land.map),
     [coords, setCoords] = useState(
@@ -189,11 +201,13 @@ export function World({
           ? {
               materials: land.materials,
               materialSlots: land.materialSlots,
+              materialAssets: land.materialAssets,
               materialRevision: land.materialRevision,
             }
           : {
               materials: undefined,
               materialSlots: undefined,
+              materialAssets: undefined,
               materialRevision: undefined,
             };
       const palette =
@@ -209,7 +223,7 @@ export function World({
         tiles,
         requested: selected.length,
         ...palette,
-        hideDecorations: filterDecorations,
+        hiddenCategories,
         visible: true,
         center: { x, y, z },
         radius: r,
@@ -251,7 +265,7 @@ export function World({
           <X />
         </button>
       </div>
-      <p>Nur sichtbare Oberflächen. Untergrund unbekannt.</p>
+      <p>Geländefilter ändern nur die Anzeige, nicht Kacheln oder Analyse.</p>
       <fieldset disabled={busy} className="world">
         <select
           aria-label="Map"
@@ -292,18 +306,41 @@ export function World({
         <small>
           Radius 1–32: begrenzter Ausschnitt · Radius 0: eine ganze Kachel
         </small>
-        <label>
-          <input
-            type="checkbox"
-            checked={filterDecorations}
-            onChange={(e) => {
-              setFilterDecorations(e.target.checked);
-              if (land.tiles.length && land.map === map)
-                setLand({ ...land, hideDecorations: e.target.checked });
-            }}
-          />
-          Bäume, kleine Pflanzen und Fackeln ausblenden
-        </label>
+        <details className="terrain-filters">
+          <summary>Geländekategorien</summary>
+          {(
+            [
+              ["plants", "Bodenpflanzen und Laubstreu"],
+              ["lights", "Fackeln und kleine Lichter"],
+              ["trees", "Bäume"],
+              ["underground", "Untergrund"],
+            ] as const
+          )
+            .filter(
+              ([category]) => category !== "underground" || map === "world",
+            )
+            .map(([category, label]) => (
+              <label key={category}>
+                <input
+                  type="checkbox"
+                  aria-label={label}
+                  checked={!hiddenCategories.includes(category)}
+                  onChange={(e) => {
+                    const next = e.target.checked
+                      ? hiddenCategories.filter((item) => item !== category)
+                      : [...hiddenCategories, category];
+                    setHiddenCategories(next);
+                    if (land.tiles.length && land.map === map)
+                      setLand({
+                        ...land,
+                        hiddenCategories: next,
+                      });
+                  }}
+                />
+                {label}
+              </label>
+            ))}
+        </details>
         <MapOverview
           key={map}
           map={map}
@@ -348,18 +385,6 @@ export function World({
             >
               {land.visible ? "Terrain ausblenden" : "Terrain einblenden"}
             </button>
-            {land.map === "world" && (
-              <label>
-                <input
-                  type="checkbox"
-                  checked={!!land.showUnderground}
-                  onChange={(e) =>
-                    setLand({ ...land, showUnderground: e.target.checked })
-                  }
-                />
-                Untergrund anzeigen
-              </label>
-            )}
             {!land.materials && (
               <small>
                 Materialien nicht verfügbar. Gelände wird in Steinoptik

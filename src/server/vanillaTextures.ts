@@ -8,7 +8,7 @@ const jarSize = 42_629_497;
 const jarSha256 =
   "32a48281531d930e37901a7dda4bfa945f4ad92cbd3bd00308bfcc63a52809a1";
 
-export async function loadVanillaDefaults(path: string) {
+export async function readVerifiedVanillaClient(path: string) {
   const file = await open(path, "r");
   try {
     const stat = await file.stat();
@@ -28,18 +28,28 @@ export async function loadVanillaDefaults(path: string) {
     }
     if (createHash("sha256").update(bytes).digest("hex") !== jarSha256)
       throw Error("Client-JAR: SHA-256 stimmt nicht");
-    const textures = await readPackTextures(new Blob([bytes]), "client");
-    const body = JSON.stringify({
-      version: 1,
-      textures: Array.from(textures, ([slot, png]) => [
-        slot,
-        Buffer.from(png).toString("base64"),
-      ]),
-    });
-    if (Buffer.byteLength(body) > serverTextureByteLimit)
-      throw Error("Texturantwort zu groß");
-    return body;
+    return bytes;
   } finally {
     await file.close();
   }
+}
+
+export async function loadVanillaDefaults(
+  source: string | Buffer<ArrayBuffer>,
+) {
+  const bytes =
+    typeof source === "string"
+      ? await readVerifiedVanillaClient(source)
+      : source;
+  const textures = await readPackTextures(new Blob([bytes]), "client");
+  const body = JSON.stringify({
+    version: 1,
+    textures: Array.from(textures, ([slot, png]) => [
+      slot,
+      Buffer.from(png).toString("base64"),
+    ]),
+  });
+  if (Buffer.byteLength(body) > serverTextureByteLimit)
+    throw Error("Texturantwort zu groß");
+  return body;
 }

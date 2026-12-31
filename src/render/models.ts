@@ -9,8 +9,16 @@ import {
   leafIds,
   isTexturedDoor,
   isTexturedTrapdoor,
+  textureAssetPath,
+  textureSlots,
   type LocalTextures,
 } from "./textures";
+const slotsByAsset = new Map(
+  textureSlots.map((id) => [`minecraft:${textureAssetPath(id)}`, id]),
+);
+import { vanillaAssetKey } from "./vanillaAssetWire";
+const assetKey = (id: string) => vanillaAssetKey(id.split("|")[0]);
+const assetId = (id: string) => id.split("|")[0];
 // These vanilla models use their full-block counterpart on all faces.
 const partialSurfaces = new Map<string, string>(
   [
@@ -74,6 +82,12 @@ function usesCutout(slot: string) {
 }
 
 export function materialTextureSlots(slot: string): readonly string[] {
+  if (assetKey(slot)) {
+    const raw = assetId(slot),
+      alias = slotsByAsset.get(raw);
+    if (alias === grassId) return [...materialTextureSlots(grassId), raw];
+    return alias ? [alias, raw] : [raw];
+  }
   if (slot === grassId) return [slot, grassTop, grassOverlay, "minecraft:dirt"];
   if (isLog(slot)) return [slot, `${slot}|end`];
   return [slot];
@@ -132,6 +146,13 @@ function grassTiles(textures: LocalTextures) {
 }
 
 export function blockTexture(slot: string, textures: LocalTextures) {
+  if (assetKey(slot)) {
+    const map = new T.CanvasTexture(vanillaFaceTile(slot, textures));
+    map.colorSpace = T.SRGBColorSpace;
+    map.magFilter = T.NearestFilter;
+    map.minFilter = T.NearestMipmapLinearFilter;
+    return map;
+  }
   const id = slot.split("|")[0];
   const hasLogFaces = isLog(id);
   const hasGrassFaces = id === grassId;
@@ -161,20 +182,41 @@ export function blockFaceTile(slot: string, textures: LocalTextures) {
   if (slot === "minecraft:spruce_leaves") return tintMask(image, [97, 153, 97]);
   return image;
 }
+export function vanillaFaceTile(slot: string, textures: LocalTextures) {
+  const raw = assetId(slot),
+    alias = slotsByAsset.get(raw);
+  if (alias === grassId) return blockFaceTile(grassId, textures);
+  const base = (alias ? textures.get(alias) : undefined) ?? textures.get(raw);
+  if (!base)
+    return builtInTile(alias ?? raw.replace("minecraft:block/", "minecraft:"));
+  if (!slot.endsWith("|tint")) return base;
+  if (raw.endsWith("/spruce_leaves")) return tintMask(base, [97, 153, 97]);
+  if (raw.endsWith("/birch_leaves")) return tintMask(base, [128, 167, 85]);
+  if (raw.includes("redstone_dust")) return tintMask(base, [156, 0, 0]);
+  if (raw.endsWith("/water_still")) return tintMask(base, [68, 120, 214]);
+  return tintMask(base, [145, 189, 89]);
+}
 export function material(id: string, textures: LocalTextures) {
+  const vanillaFace = assetKey(id);
   const n = short(id.split("|")[0]),
     map = blockTexture(id, textures);
   const glass = n.includes("glass"),
-    water = n === "water";
+    water = n === "water" || n === "block/water_still";
   return new T.MeshLambertMaterial({
     map,
-    alphaTest: usesCutout(id) ? 0.5 : 0,
+    alphaTest: vanillaFace
+      ? glass || water
+        ? 0.01
+        : 0.5
+      : usesCutout(id)
+        ? 0.5
+        : 0,
     transparent: glass || water,
     depthWrite: !water,
     side: isCrossedPlant(id) ? T.DoubleSide : T.FrontSide,
     opacity: water ? 0.48 : glass ? 0.74 : 1,
     emissive:
-      n === "lava"
+      n === "lava" || n === "block/lava_still"
         ? 0xc43905
         : n === "lantern"
           ? 0xff8c20

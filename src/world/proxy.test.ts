@@ -3,11 +3,33 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { Readable } from "node:stream";
 import { beforeEach, expect, it, vi } from "vitest";
 import { terrain } from "./proxy";
+import { vanillaAssetKey } from "./decorations";
 
 const get = vi.hoisted(() => vi.fn());
 vi.mock("node:https", () => ({ get }));
 beforeEach(() => {
   get.mockReset();
+});
+
+it("keeps exact bounded vanilla block/entity asset keys and rejects path tricks", () => {
+  expect(vanillaAssetKey("minecraft:block/oak_planks")).toBe(
+    "minecraft:block/oak_planks",
+  );
+  expect(vanillaAssetKey("minecraft:entity/chest/normal_left")).toBe(
+    "minecraft:entity/chest/normal_left",
+  );
+  expect(vanillaAssetKey("minecraft:item/diamond")).toBe(
+    "minecraft:item/diamond",
+  );
+  for (const invalid of [
+    "custom:block/oak_planks",
+    "minecraft:gui/container",
+    "minecraft:block/../secret",
+    "minecraft:block/",
+    "minecraft:block/a?url=https://evil",
+    "minecraft:block/" + "a".repeat(250),
+  ])
+    expect(vanillaAssetKey(invalid)).toBeNull();
 });
 
 async function call(
@@ -174,6 +196,13 @@ it("negotiates exact Plancraft texture slots without passing through custom path
       "minecraft:cobblestone",
       null,
     ],
+    assetKeys: [
+      "minecraft:block/grass_block_top",
+      "minecraft:block/spruce_log_top",
+      "minecraft:block/oak_planks",
+      "minecraft:block/cobblestone",
+      null,
+    ],
   });
   expect(response.upstream).toEqual({ "Accept-Encoding": "identity" });
 });
@@ -207,6 +236,15 @@ it("keeps double chest atlas halves and crafting table faces distinct", async ()
       "minecraft:leaf_litter",
       "minecraft:bush",
       null,
+    ],
+    assetKeys: [
+      "minecraft:entity/chest/normal_left",
+      "minecraft:entity/chest/normal_right",
+      "minecraft:block/crafting_table_front",
+      "minecraft:block/crafting_table_top",
+      "minecraft:block/leaf_litter",
+      "minecraft:block/bush",
+      "minecraft:entity/other/normal_left",
     ],
   });
 });
