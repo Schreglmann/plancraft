@@ -1,5 +1,7 @@
 # Änderungen
 
+- **BlueMap:** Kein Texturwechsel mehr an Kachelkanten durch übereinanderliegende Vorder- und Rückseiten.
+
 - **Minecraft-Originale:** Bauplanmodelle und BlueMap-Materialien verwenden die geprüfte Client-JAR als gemeinsame Quelle. BlueMap hat ein Dropdown für Pflanzen, Fackeln, Bäume und Untergrund; standardmäßig bleibt alles sichtbar.
 
 - **BlueMap:** Doppeltruhen und Werkbänke nutzen ihre Originaltexturen statt des Stein-Ersatzes. Texturkoordinaten der Karte werden korrekt auf die PNGs abgebildet; Büsche und Laubstreu zählen als ausblendbare Dekoration.

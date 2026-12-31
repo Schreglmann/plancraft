@@ -53,11 +53,15 @@ export function terrainTexture(style: TerrainBatch, active: LocalTextures) {
   return map;
 }
 
-export function terrainMaterial(style: TerrainBatch, active: LocalTextures) {
+export function terrainMaterial(
+  style: TerrainBatch,
+  active: LocalTextures,
+  side: T.Side,
+) {
   return new T.MeshLambertMaterial({
     map: terrainTexture(style, active),
     color: 0xd8dfe5,
-    side: T.DoubleSide,
+    side,
     forceSinglePass: true,
     flatShading: true,
     // Give coplanar plan faces precedence without shifting world coordinates.

@@ -120,8 +120,11 @@ export function surfaceBatches(
     const vertices = [0, 3, 6].map((offset) =>
       [0, 1, 2].map((axis) => positions[i * 9 + offset + axis]).join(","),
     );
-    vertices.sort();
-    const faceKey = vertices.join("|");
+    const [a, b, c] = vertices;
+    // Preserve native faces with opposite winding; the back-face test will choose
+    // the correct one regardless of which material came first in the catalogue.
+    const parity = (Number(a > b) + Number(a > c) + Number(b > c)) % 2;
+    const faceKey = vertices.sort().join("|") + (nativeUV ? `:${parity}` : "");
     if (seenFaces.has(faceKey)) continue;
     seenFaces.add(faceKey);
     const original = originals[i];
