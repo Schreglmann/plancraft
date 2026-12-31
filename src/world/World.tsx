@@ -11,9 +11,11 @@ import { MapOverview } from "./Overview";
 import type { Point } from "../core/plan";
 import { textureSlots, type TextureSlot } from "../render/textures";
 const cache = new TileCache();
+const paletteRevision = 2;
 type TerrainPalette = {
   materials: TerrainStyle[];
   materialSlots: (TextureSlot | null)[];
+  materialRevision: number;
 };
 async function loadMaterials(map: string): Promise<TerrainPalette | undefined> {
   try {
@@ -48,6 +50,7 @@ async function loadMaterials(map: string): Promise<TerrainPalette | undefined> {
     return {
       materials: styles,
       materialSlots: Array.isArray(slots) ? slots : [],
+      materialRevision: paletteRevision,
     };
   } catch {
     return undefined;
@@ -63,10 +66,14 @@ export type Landscape = {
   requested: number;
   materials?: TerrainStyle[];
   materialSlots?: (TextureSlot | null)[];
+  materialRevision?: number;
   hideDecorations?: boolean;
   showUnderground?: boolean;
 };
 export type Site = Omit<Landscape, "tiles">;
+export function hasCurrentTerrainPalette(site: Site) {
+  return site.materialRevision === paletteRevision && !!site.materialSlots;
+}
 export async function restore(site: Site) {
   const tiles: Result[] = [];
   let used = 0;
@@ -83,7 +90,9 @@ export async function restore(site: Site) {
   return { ...site, tiles, visible: site.visible && tiles.length > 0 };
 }
 export function upgradeTerrainMaterials(land: Landscape) {
-  return land.tiles.length && !land.materialSlots && navigator.onLine
+  return land.tiles.length &&
+    !hasCurrentTerrainPalette(land) &&
+    navigator.onLine
     ? loadMaterials(land.map)
     : Promise.resolve(undefined);
 }
@@ -177,10 +186,18 @@ export function World({
         );
       const known =
         land.map === map
-          ? { materials: land.materials, materialSlots: land.materialSlots }
-          : { materials: undefined, materialSlots: undefined };
+          ? {
+              materials: land.materials,
+              materialSlots: land.materialSlots,
+              materialRevision: land.materialRevision,
+            }
+          : {
+              materials: undefined,
+              materialSlots: undefined,
+              materialRevision: undefined,
+            };
       const palette =
-        !refresh && known.materialSlots
+        !refresh && land.map === map && hasCurrentTerrainPalette(land)
           ? known
           : ((await loadMaterials(map)) ?? known);
       if (cancelled.current) return;

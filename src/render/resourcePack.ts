@@ -8,7 +8,7 @@ import {
   decodeTexture,
   textureByteLimit,
   textureSlots,
-  textureAssetName,
+  textureAssetPath,
   type ModelAsset,
   type PackBatch,
   type TextureAsset,
@@ -30,7 +30,7 @@ const clientEntryLimit = 65536;
 type ArchiveSource = "pack" | "client";
 const texturePaths = new Map(
   textureSlots.map((slot) => [
-    `assets/minecraft/textures/block/${textureAssetName(slot)}.png`,
+    `assets/minecraft/textures/${textureAssetPath(slot)}.png`,
     slot,
   ]),
 );

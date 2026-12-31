@@ -89,7 +89,9 @@ it("keeps exact per-face textures and native UVs when batching terrain", () => {
     "minecraft:cobblestone",
     "minecraft:andesite",
   ]);
-  expect(batches.get("minecraft:andesite")?.uv).toEqual(tile.uv.slice(6));
+  expect([...batches.get("minecraft:andesite")!.uv]).toEqual([
+    1, 0.5, 1, 1, 0.5, 1,
+  ]);
 });
 
 it("keeps exposed water despite zero BlueMap skylight, but not water under rock", () => {

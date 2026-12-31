@@ -168,14 +168,42 @@ const singleSlots = [
 ] as const;
 export const textureBlocks = [...singleSlots, ...doorIds] as const;
 export type TextureBlock = (typeof textureBlocks)[number];
+const chestAtlases = [
+  "normal",
+  "normal_left",
+  "normal_right",
+  "trapped",
+  "trapped_left",
+  "trapped_right",
+  "ender",
+] as const;
+const terrainChestSlots = chestAtlases.map(
+  (kind) => `minecraft:chest|${kind}` as const,
+);
+const terrainFaceSlots = [
+  "minecraft:crafting_table|front",
+  "minecraft:crafting_table|side",
+  "minecraft:crafting_table|top",
+  "minecraft:bush",
+  "minecraft:leaf_litter",
+  "minecraft:birch_leaves",
+  "minecraft:birch_log",
+  "minecraft:birch_log|end",
+  "minecraft:stripped_oak_log",
+  "minecraft:stripped_oak_log|end",
+] as const;
 export type TextureSlot =
   | (typeof singleSlots)[number]
+  | (typeof terrainChestSlots)[number]
+  | (typeof terrainFaceSlots)[number]
   | `${LogId}|end`
   | DoorSlot
   | typeof grassTop
   | typeof grassOverlay;
 export const textureSlots: readonly TextureSlot[] = [
   ...singleSlots,
+  ...terrainChestSlots,
+  ...terrainFaceSlots,
   grassTop,
   grassOverlay,
   ...logIds.map((id) => `${id}|end` as const),
@@ -203,6 +231,9 @@ const textureNames = new Map<TextureSlot, string>([
   ["minecraft:smooth_red_sandstone", "red_sandstone_top"],
   ["minecraft:smooth_sandstone", "sandstone_top"],
   ["minecraft:snow_block", "snow"],
+  ["minecraft:crafting_table|front", "crafting_table_front"],
+  ["minecraft:crafting_table|side", "crafting_table_side"],
+  ["minecraft:crafting_table|top", "crafting_table_top"],
 ]);
 export const textureAssetName = (slot: TextureSlot) =>
   textureNames.get(slot) ??
@@ -210,6 +241,16 @@ export const textureAssetName = (slot: TextureSlot) =>
     .slice("minecraft:".length)
     .replace(/\|(?:end|upper)$/, "_top")
     .replace(/\|lower$/, "_bottom");
+const entityTextures = new Map<TextureSlot, string>(
+  chestAtlases.map((kind) => [
+    `minecraft:chest|${kind}`,
+    `entity/chest/${kind}`,
+  ]),
+);
+export const isChestAtlas = (slot: string) =>
+  entityTextures.has(slot as TextureSlot);
+export const textureAssetPath = (slot: TextureSlot) =>
+  entityTextures.get(slot) ?? `block/${textureAssetName(slot)}`;
 export type LocalTextures = ReadonlyMap<string, HTMLCanvasElement>;
 const store = createStore("plancraft-textures-v1", "blocks");
 const signature = [137, 80, 78, 71, 13, 10, 26, 10];

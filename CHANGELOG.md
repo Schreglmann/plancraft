@@ -1,5 +1,6 @@
 # Änderungen
 
+- **BlueMap:** Doppeltruhen und Werkbänke nutzen ihre Originaltexturen statt des Stein-Ersatzes. Texturkoordinaten der Karte werden korrekt auf die PNGs abgebildet; Büsche und Laubstreu zählen als ausblendbare Dekoration.
 - **BlueMap:** Doppelte Gelände-Dreiecke werden entfernt und beim Ausblenden nur die vorderste Geländefläche gemischt. Bekannte Materialien nutzen die Texturen des Bauplans mit einem leicht dunkleren, kühleren Farbton.
 - **BlueMap:** Der Regler „Gelände-Deckkraft“ blendet die Welt von 0 bis 100 % ein, ohne den Bauplan zu verändern oder Kacheln neu anzufragen.
 - **BlueMap:** Deckende, texturierte Oberfläche mit getrennten Materialgruppen. Untergrund und erkannte Bäume, Pflanzen und Fackeln sind standardmäßig ausgeblendet und lassen sich ohne erneuten Kacheldownload einblenden.

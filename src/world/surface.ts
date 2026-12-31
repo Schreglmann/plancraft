@@ -127,7 +127,11 @@ export function surfaceBatches(
         points.set(positions.subarray(start, start + 9), i * 9);
         if (nativeUV) {
           const begin = (start / 9) * 6;
-          uv.set(nativeUV.subarray(begin, begin + 6), i * 6);
+          // BlueMap measures v down from the PNG's top; CanvasTexture uses v up.
+          for (let j = 0; j < 6; j += 2) {
+            uv[i * 6 + j] = nativeUV[begin + j];
+            uv[i * 6 + j + 1] = 1 - nativeUV[begin + j + 1];
+          }
           return;
         }
         const ax = positions[start + 3] - positions[start];

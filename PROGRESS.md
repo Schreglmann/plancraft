@@ -1,5 +1,7 @@
 # Stand · 2026-12-30
 
+**BlueMap-Materialien am Kuhstall:** Doppeltruhen, Werkbänke und weitere bekannte Materialien über 158 Original-Slots. PRBM-V-Achse für PNG-Texturen umgerechnet und Cache-Materialkatalog versioniert. Die echte Doppeltruhe im lokalen Produktionsbuild mit Original-JAR visuell geprüft; alter Materialkatalog wird ohne erneuten Kacheldownload aktualisiert.
+
 **BlueMap-Renderstabilität:** Identische Gelände-Dreiecke über Materialgruppen hinweg entfernt; ein Tiefenvorlauf hält beim Schwenken verdeckte Schichten aus der Mischung, ohne bei reduzierter Deckkraft den Plan dahinter zu verlieren. PRBM-UVs und freigegebene Plancraft-Texturslots ersetzen die grobe Projektion für bekannte Materialien. Chromium-Regression mit zwei geschwenkten Blickwinkeln und lokalen Texturwechseln; Live-Kachel, Original-JAR-Import und Produktions-Build geprüft.
 
 **Gelände-Deckkraft:** Direkter Regler an der 3D-Ansicht (0–100 %), pro Entwurf lokal gespeichert; keine Änderung an Plan, Analyse oder Tilecache.

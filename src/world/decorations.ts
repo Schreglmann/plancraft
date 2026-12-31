@@ -1,5 +1,5 @@
 import {
-  textureAssetName,
+  textureAssetPath,
   textureSlots,
   type TextureSlot,
 } from "../render/textures.ts";
@@ -22,6 +22,8 @@ const names = new Set([
   "red_tulip",
   "white_tulip",
   "wither_rose",
+  "bush",
+  "leaf_litter",
   "short_grass",
   "short_dry_grass",
   "tall_dry_grass",
@@ -89,15 +91,12 @@ export const terrainStyles = [
 export type TerrainStyle = (typeof terrainStyles)[number];
 export type TerrainBatch = TerrainStyle | TextureSlot;
 const byAsset = new Map(
-  textureSlots.map((slot) => [textureAssetName(slot), slot]),
+  textureSlots.map((slot) => [`minecraft:${textureAssetPath(slot)}`, slot]),
 );
 export function terrainPalette(catalogue: unknown) {
   const styles = terrainMaterials(catalogue);
   const slots = (catalogue as { resourcePath: string }[]).map(
-    ({ resourcePath }) =>
-      resourcePath.startsWith(prefix)
-        ? (byAsset.get(resourcePath.slice(prefix.length)) ?? null)
-        : null,
+    ({ resourcePath }) => byAsset.get(resourcePath) ?? null,
   );
   return { styles, slots };
 }
@@ -112,6 +111,8 @@ export function terrainMaterials(catalogue: unknown): TerrainStyle[] {
     const path: unknown = item?.resourcePath;
     if (typeof path !== "string" || path.length > 256)
       throw Error("Invalid BlueMap material resource path");
+    if (path.startsWith("minecraft:entity/chest/") && byAsset.has(path))
+      return "wood";
     if (!path.startsWith(prefix)) return "stone";
     const name = path.slice(prefix.length);
     if (leaves.test(name)) return "leaves";
@@ -142,7 +143,11 @@ export function terrainMaterials(catalogue: unknown): TerrainStyle[] {
     )
       return "nether";
     if (trunk.test(name)) return "trunk";
-    if (/(?:_log(?:_top)?|_wood|_planks|_stem(?:_top)?)$/.test(name))
+    if (
+      /^(?:crafting_table_(?:side|front|top))$|(?:_log(?:_top)?|_wood|_planks|_stem(?:_top)?)$/.test(
+        name,
+      )
+    )
       return "wood";
     return "stone";
   });

@@ -178,6 +178,39 @@ it("negotiates exact Plancraft texture slots without passing through custom path
   expect(response.upstream).toEqual({ "Accept-Encoding": "identity" });
 });
 
+it("keeps double chest atlas halves and crafting table faces distinct", async () => {
+  const json = Buffer.from(
+    JSON.stringify([
+      { resourcePath: "minecraft:entity/chest/normal_left" },
+      { resourcePath: "minecraft:entity/chest/normal_right" },
+      { resourcePath: "minecraft:block/crafting_table_front" },
+      { resourcePath: "minecraft:block/crafting_table_top" },
+      { resourcePath: "minecraft:block/leaf_litter" },
+      { resourcePath: "minecraft:block/bush" },
+      { resourcePath: "minecraft:entity/other/normal_left" },
+    ]),
+  );
+  const response = await call(
+    { "x-plancraft-terrain-textures": "1" },
+    200,
+    { "content-type": "application/json" },
+    json,
+    "/decorations/world",
+  );
+  expect(JSON.parse(String(response.body))).toEqual({
+    styles: ["wood", "wood", "wood", "wood", "plant", "plant", "stone"],
+    slots: [
+      "minecraft:chest|normal_left",
+      "minecraft:chest|normal_right",
+      "minecraft:crafting_table|front",
+      "minecraft:crafting_table|top",
+      "minecraft:leaf_litter",
+      "minecraft:bush",
+      null,
+    ],
+  });
+});
+
 it("rejects unsafe catalogue URLs, oversized catalogues and malformed entries", async () => {
   const mime = { "content-type": "application/json" };
   for (const path of [

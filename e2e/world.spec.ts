@@ -344,7 +344,9 @@ test("renders opaque textured terrain and toggles decorations and caves without 
   }
   raw.writeInt32LE(-1, 236);
   const paths: string[] = [];
+  let catalogueRequests = 0;
   await page.route("**/api/terrain/decorations/world", async (route) => {
+    catalogueRequests++;
     expect(route.request().headers()["x-plancraft-terrain-textures"]).toBe("1");
     await route.fulfill({
       json: {
@@ -460,7 +462,39 @@ test("renders opaque textured terrain and toggles decorations and caves without 
   await expect(page.getByRole("status", { name: "Speicherstatus" })).toHaveText(
     "Gespeichert",
   );
+  // Simulate a saved site from the build that did not recognise chest atlases.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open("plancraft-v1");
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          const tx = db.transaction("drafts", "readwrite");
+          const store = tx.objectStore("drafts");
+          const draft = store.get("cabin");
+          draft.onsuccess = () => {
+            const value = draft.result;
+            if (!value?.site) {
+              tx.abort();
+              return;
+            }
+            value.site.materialRevision = 1;
+            store.put(value, "cabin");
+          };
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onabort = () => {
+            db.close();
+            reject(tx.error ?? Error("Missing test draft"));
+          };
+        };
+      }),
+  );
   await page.reload();
+  await expect.poll(() => catalogueRequests).toBe(2);
   await expect(canvas).toHaveAttribute("data-terrain-vertices", "12");
   await btn("BlueMap").click();
   await expect(

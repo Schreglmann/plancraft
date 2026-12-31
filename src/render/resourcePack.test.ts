@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { readPackTextures } from "./resourcePack";
 import { surfaceMaterialId } from "./models";
 import { serverTextureByteLimit } from "./serverTextureWire";
-import { textureSlots } from "./textures";
+import { isChestAtlas, textureSlots, type TextureSlot } from "./textures";
 
 const assets = "assets/minecraft/textures/block/";
 async function zip(entries: [string, Uint8Array<ArrayBuffer>][], level = 6) {
@@ -20,6 +20,27 @@ async function zip(entries: [string, Uint8Array<ArrayBuffer>][], level = 6) {
 const payload = Uint8Array.from({ length: 64 }, (_, i) => i);
 
 const officialJar = process.env.PLANCRAFT_CLIENT_JAR;
+test.skipIf(!officialJar)(
+  "loads the real chest atlases and workbench faces used at the BlueMap site",
+  async () => {
+    const archive = await readFile(officialJar!);
+    const entries = await readPackTextures(new Blob([archive]), "client");
+    for (const [slot, size] of [
+      ["minecraft:chest|normal_left", 64],
+      ["minecraft:chest|normal_right", 64],
+      ["minecraft:crafting_table|front", 16],
+      ["minecraft:crafting_table|side", 16],
+      ["minecraft:crafting_table|top", 16],
+    ] as const) {
+      const bytes = entries.get(slot as TextureSlot);
+      expect(bytes, slot).toBeDefined();
+      expect([
+        new DataView(bytes!).getUint32(16),
+        new DataView(bytes!).getUint32(20),
+      ]).toEqual([size, size]);
+    }
+  },
+);
 test.skipIf(!officialJar)(
   "maps every Kuhstall material to an exact texture in the official client",
   async () => {
@@ -64,16 +85,20 @@ test.skipIf(!officialJar)(
 
 const officialArchive = process.env.PLANCRAFT_CLIENT_JAR;
 test.skipIf(!officialArchive || !existsSync(officialArchive))(
-  "matches 141 exact supported PNG paths in the pinned official client archive",
+  "matches 158 exact supported PNG paths in the pinned official client archive",
   async () => {
     const archive = await readFile(officialArchive!);
     const textures = await readPackTextures(new Blob([archive]), "client");
-    expect(textures.size).toBe(141);
+    expect(textures.size).toBe(158);
     expect([...textures.keys()].sort()).toEqual([...textureSlots].sort());
     for (const [slot, png] of textures) {
       const header = new DataView(png);
       expect([header.getUint32(16), header.getUint32(20)], slot).toEqual(
-        slot === "minecraft:lantern" ? [16, 48] : [16, 16],
+        isChestAtlas(slot)
+          ? [64, 64]
+          : slot === "minecraft:lantern"
+            ? [16, 48]
+            : [16, 16],
       );
     }
     const response = JSON.stringify({

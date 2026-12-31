@@ -88,7 +88,7 @@ import type { LocalModels } from "./render/localModels";
 import { Inventory } from "./Inventory";
 import { stamp, toggle } from "./core/materials";
 import { Projects } from "./Projects";
-import { World, restore, upgradeTerrainMaterials, type Landscape } from "./world/World";
+import { World, restore, upgradeTerrainMaterials, hasCurrentTerrainPalette, type Landscape } from "./world/World";
 import { terrainOpacity } from "./world/tiles";
 import { Map as MapIcon } from "lucide-react";
 import { Spaces, type Inspection } from "./Spaces";
@@ -186,13 +186,13 @@ function App({
     let active = true;
     void upgradeTerrainMaterials(land).then((palette) => {
       if (!active || !palette) return;
-      displayLand((previous) => previous.tiles === land.tiles && !previous.materialSlots
+      displayLand((previous) => previous.tiles === land.tiles && !hasCurrentTerrainPalette(previous)
         ? { ...previous, ...palette } : previous);
-      setSite((previous) => previous?.map === land.map && !previous.materialSlots
+      setSite((previous) => previous?.map === land.map && !hasCurrentTerrainPalette(previous)
         ? { ...previous, ...palette } : previous);
     });
     return () => { active = false; };
-  }, [land.tiles, land.materialSlots]);
+  }, [land.tiles, land.materialSlots, land.materialRevision]);
   function setLand(next: Landscape) {
     const { tiles, ...settings } = next;
     displayLand(next);

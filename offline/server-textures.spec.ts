@@ -80,7 +80,7 @@ test("server textures load without input, stay offline and remain below local ov
   }
 });
 
-test("official server payload draws 141 original textures immediately", async ({
+test("official server payload draws 158 original textures immediately", async ({
   page,
 }) => {
   const archive = process.env.PLANCRAFT_CLIENT_JAR;
@@ -95,7 +95,7 @@ test("official server payload draws 141 original textures immediately", async ({
     await page.goto(`http://127.0.0.1:${address.port}/`);
     await expect(page.getByLabel("3D-Bauplan")).toHaveAttribute(
       "data-server-textures",
-      "141",
+      "158",
     );
     await expect(page.getByLabel("3D-Bauplan")).toHaveAttribute(
       "data-local-textures",

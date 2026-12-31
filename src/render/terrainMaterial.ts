@@ -1,7 +1,7 @@
 import * as T from "three";
 import type { TerrainBatch, TerrainStyle } from "../world/decorations";
 import { blockFaceTile } from "./models";
-import { grassOverlay, type LocalTextures } from "./textures";
+import { grassOverlay, isChestAtlas, type LocalTextures } from "./textures";
 import { grassId } from "./logFaces";
 
 const textures: Record<TerrainStyle, string> = {
@@ -27,11 +27,16 @@ export function terrainTextureSlot(style: TerrainBatch) {
 }
 
 export function terrainTexture(style: TerrainBatch, active: LocalTextures) {
-  const map = new T.CanvasTexture(
-    blockFaceTile(terrainTextureSlot(style), active),
-  );
+  const slot = terrainTextureSlot(style);
+  const map = new T.CanvasTexture(blockFaceTile(slot, active));
   map.colorSpace = T.SRGBColorSpace;
   map.magFilter = T.NearestFilter;
+  if (isChestAtlas(slot)) {
+    // UVs in BlueMap point into the original entity atlas, not a repeated tile.
+    map.minFilter = T.NearestFilter;
+    map.generateMipmaps = false;
+    return map;
+  }
   map.minFilter = T.LinearMipmapLinearFilter;
   map.anisotropy = 4;
   map.generateMipmaps = true;
