@@ -1,5 +1,7 @@
 # Stand
 
+**Offene BlueMap-Erdkanten:** Live-Frontend auf `f527535` bestätigt. Die vier Kacheln des gespeicherten Kuhstalls lokal aus 52 Kameraeinstellungen geprüft; Rückseiten schließen in 39 Einstellungen vorher leere Pixel, ohne bisher deckende Pixel zu entfernen. Exponierte Erde nutzt dieselbe Textur beidseitig, mit Tiefenvorrang für originale Vorderseiten. Kein künstliches Füllen fehlender Gelände-Geometrie. Synthetischer WebGL-Test deckt einzelne Erdflächen, Kachelnähte und reduzierte Deckkraft ab.
+
 **BlueMap-Kanten:** In realen PRBM-Kacheln lagen entgegengesetzt ausgerichtete Flächen auf derselben Ebene, teils kachelübergreifend und mit anderem Dreiecksverlauf. Der Farb- und Tiefenpass rendern bei nativen UVs jeweils nur die Vorderseite. WebGL-Regression für mehrere Drehwinkel bei voller und reduzierter Deckkraft, Live-BlueMap und Builds bestanden. Keine Änderung der Live-Instanz.
 
 **Vanilla-Katalog und BlueMap-Filter:** Alle 1.313 Block-IDs der Java-26.4.1-Client-JAR geprüft: 1.219 mit 3D-Geometrie im Standardzustand, 88 mit Originaltextur und vereinfachter Form, sechs ohne reguläre Vanilla-Oberfläche. 2.904 PNGs im serverseitigen Asset-Index; nur benötigte Texturen werden geladen. Die drei aktiven BlueMap-Kataloge referenzieren 2.174 vorhandene PNGs plus BlueMaps eigenen Fehltextur-Platzhalter. Unabhängige Filter über „Geländekategorien“, keine Standard-Ausblendung und kein Tile-Refetch beim Umschalten. Keine Änderung der Live-Instanz.

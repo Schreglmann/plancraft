@@ -53,13 +53,24 @@ export function terrainTexture(style: TerrainBatch, active: LocalTextures) {
   return map;
 }
 
-export function terrainMaterial(
-  style: TerrainBatch,
-  active: LocalTextures,
-  side: T.Side,
-) {
+// Soil on a clipped, open mesh may have no opposing triangle. Keep a
+// secondary back face for these materials, not for leaves, plants or props.
+export function hasTerrainBackface(style: TerrainBatch) {
+  const [original, fallback] = style.split("|fallback:");
+  if (fallback) return fallback === "dirt";
+  return (
+    style === "dirt" ||
+    style === grassId ||
+    style === grassOverlay ||
+    /^minecraft:(?:(?:rooted_|coarse_)?dirt|mud|podzol_side|farmland(?:_moist)?)$/.test(
+      original,
+    )
+  );
+}
+
+export function terrainMaterial(map: T.CanvasTexture, side: T.Side) {
   return new T.MeshLambertMaterial({
-    map: terrainTexture(style, active),
+    map,
     color: 0xd8dfe5,
     side,
     forceSinglePass: true,

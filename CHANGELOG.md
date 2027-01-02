@@ -1,5 +1,7 @@
 # Änderungen
 
+- **BlueMap:** Offene Erdflächen bleiben beim Drehen auch von der Rückseite sichtbar; echte Vorderseiten haben an Kachelnähten weiterhin Vorrang.
+
 - **BlueMap:** Kein Texturwechsel mehr an Kachelkanten durch übereinanderliegende Vorder- und Rückseiten.
 
 - **Minecraft-Originale:** Bauplanmodelle und BlueMap-Materialien verwenden die geprüfte Client-JAR als gemeinsame Quelle. BlueMap hat ein Dropdown für Pflanzen, Fackeln, Bäume und Untergrund; standardmäßig bleibt alles sichtbar.

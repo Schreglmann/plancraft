@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { writeFile } from "node:fs/promises";
 
-test("opposing BlueMap faces at a tile edge keep the correct texture during an orbit", async ({
+test("exposed BlueMap dirt stays visible during an orbit without fighting the opposite tile", async ({
   page,
 }, testInfo) => {
   await page.goto("/");
@@ -27,7 +27,7 @@ test("opposing BlueMap faces at a tile edge keep the correct texture during an o
     };
     drawing.setTextures(
       new Map([
-        ["minecraft:stone", texture("#fc0505")],
+        ["minecraft:dirt", texture("#fc0505")],
         ["minecraft:netherrack", texture("#05fc05")],
       ]),
       0,
@@ -59,7 +59,7 @@ test("opposing BlueMap faces at a tile edge keep the correct texture during an o
       };
     };
     const output = [];
-    for (const otherDiagonal of [true, false]) {
+    for (const mode of ["seam", "paired", "exposed"]) {
       for (const opacity of [1, 0.55]) {
         drawing.terrain(
           {
@@ -69,23 +69,26 @@ test("opposing BlueMap faces at a tile edge keep the correct texture during an o
             radius: 8,
             opacity,
             requested: 2,
-            materials: ["stone", "nether"],
-            tiles: otherDiagonal
-              ? [tile(0, 32, 0, true), tile(1, 0, 1, true)]
-              : [
-                  {
-                    ...tile(0, 32, 0, false),
-                    positions: Float32Array.from([
-                      ...tile(0, 32, 0, false).positions,
-                      ...tile(0, 32, 1, false).positions,
-                    ]),
-                    uv: new Float32Array(24),
-                    groups: [
-                      { material: 0, start: 0, count: 6 },
-                      { material: 1, start: 6, count: 6 },
+            materials: ["dirt", "nether"],
+            tiles:
+              mode === "exposed"
+                ? [tile(0, 32, 0, false)]
+                : mode === "seam"
+                  ? [tile(0, 32, 0, true), tile(1, 0, 1, true)]
+                  : [
+                      {
+                        ...tile(0, 32, 0, false),
+                        positions: Float32Array.from([
+                          ...tile(0, 32, 0, false).positions,
+                          ...tile(0, 32, 1, false).positions,
+                        ]),
+                        uv: new Float32Array(24),
+                        groups: [
+                          { material: 0, start: 0, count: 6 },
+                          { material: 1, start: 6, count: 6 },
+                        ],
+                      },
                     ],
-                  },
-                ],
           },
           { x: 34, y: 70, z: 16 },
         );
@@ -120,7 +123,7 @@ test("opposing BlueMap faces at a tile edge keep the correct texture during an o
             if (pixels[i] > 45 && pixels[i] > pixels[i + 1] + 30) red++;
             if (pixels[i + 1] > 45 && pixels[i + 1] > pixels[i] + 30) green++;
           }
-          output.push({ otherDiagonal, opacity, x, red, green });
+          output.push({ mode, opacity, x, red, green });
         }
       }
     }
@@ -133,7 +136,11 @@ test("opposing BlueMap faces at a tile edge keep the correct texture during an o
     Buffer.from(views.png.split(",")[1], "base64"),
   );
   for (const view of views.output) {
-    expect(view.red, JSON.stringify(view)).toBe(view.x > 0 ? 64 : 0);
-    expect(view.green, JSON.stringify(view)).toBe(view.x < 0 ? 64 : 0);
+    expect(view.red, JSON.stringify(view)).toBe(
+      view.x > 0 || view.mode === "exposed" ? 64 : 0,
+    );
+    expect(view.green, JSON.stringify(view)).toBe(
+      view.x < 0 && view.mode !== "exposed" ? 64 : 0,
+    );
   }
 });

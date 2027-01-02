@@ -5,6 +5,7 @@ import { tileStart, terrainCrop, terrainOpacity } from "../world/tiles";
 import { hiddenTerrainCategories, surfaceBatches } from "../world/surface";
 import type { TerrainBatch } from "../world/decorations";
 import {
+  hasTerrainBackface,
   terrainMaterial,
   terrainTexture,
   terrainTextureSlot,
@@ -286,6 +287,7 @@ export function scene(
       polygonOffsetUnits: 1,
     });
   renderer.localClippingEnabled = true;
+  const terrainTextures = new Map<TerrainBatch, T.CanvasTexture>();
   const terrainMaterials = new Map<
     string,
     {
@@ -318,8 +320,10 @@ export function scene(
       ...(fallback ? [original.split("|")[0]] : []),
     ];
   }
+  const terrainGeometry = new Set<T.BufferGeometry>();
   function freeTerrain() {
-    for (const mesh of surface.children) (mesh as T.Mesh).geometry.dispose();
+    for (const geo of terrainGeometry) geo.dispose();
+    terrainGeometry.clear();
     surfaceDepth.clear();
     surface.clear();
   }
@@ -357,13 +361,16 @@ export function scene(
         mat.map?.dispose();
         mat.map = blockTexture(id, next);
       }
-      for (const { style, color: mat, depth } of terrainMaterials.values()) {
-        const sources = terrainSources(style);
-        if (sources.every((id) => next.get(id) === textures.get(id))) continue;
-        mat.map?.dispose();
-        mat.map = terrainTexture(style, next);
-        depth.map = mat.map;
+      for (const [style, map] of terrainTextures) {
+        if (
+          terrainSources(style).every((id) => next.get(id) === textures.get(id))
+        )
+          continue;
+        terrainTextures.set(style, terrainTexture(style, next));
+        map.dispose();
       }
+      for (const { style, color, depth } of terrainMaterials.values())
+        color.map = depth.map = terrainTextures.get(style)!;
       textures = next;
       recordOriginalTextures();
       if (localCount !== undefined)
@@ -434,40 +441,57 @@ export function scene(
             paletteSlots,
             paletteAssets,
           )) {
-            // Native BlueMap triangles already describe which side is visible.
-            // Opposite faces can share a plane even across adjacent tiles.
-            const side = item.uv ? T.FrontSide : T.DoubleSide;
-            const key = `${side}:${style}`;
-            let material = terrainMaterials.get(key);
-            if (!material) {
-              const color = terrainMaterial(style, textures, side);
-              const depth = terrainDepthMaterial(side);
-              depth.map = color.map;
-              depth.alphaTest = 0.08;
-              terrainMaterials.set(key, (material = { style, color, depth }));
-            }
             const geo = new T.BufferGeometry();
+            terrainGeometry.add(geo);
             geo.setAttribute("position", new T.BufferAttribute(positions, 3));
             geo.setAttribute("uv", new T.BufferAttribute(uv, 2));
             geo.computeVertexNormals();
-            const mesh = new T.Mesh(geo, material.color);
-            mesh.renderOrder = -1;
             for (const key of terrainSources(style))
               if (vanillaAssetKey(key)) terrainAssets.add(key);
-            const depthMesh = new T.Mesh(geo, material.depth);
-            depthMesh.renderOrder = -2;
-            depthMesh.position.set(
-              tileStart(item.tile.x),
-              0,
-              tileStart(item.tile.z),
-            );
-            surfaceDepth.add(depthMesh);
-            mesh.position.set(
-              tileStart(item.tile.x),
-              0,
-              tileStart(item.tile.z),
-            );
-            surface.add(mesh);
+            // Native BlueMap triangles already describe which side is visible.
+            // Opposite faces can share a plane even across adjacent tiles.
+            const sides = !item.uv
+              ? [T.DoubleSide]
+              : hasTerrainBackface(style)
+                ? [T.FrontSide, T.BackSide]
+                : [T.FrontSide];
+            for (const side of sides) {
+              const key = `${side}:${style}`;
+              let material = terrainMaterials.get(key);
+              if (!material) {
+                let map = terrainTextures.get(style);
+                if (!map)
+                  terrainTextures.set(
+                    style,
+                    (map = terrainTexture(style, textures)),
+                  );
+                const color = terrainMaterial(map, side);
+                const depth = terrainDepthMaterial(side);
+                depth.map = color.map;
+                depth.alphaTest = 0.08;
+                // A real front face wins on a shared plane, even if its quad
+                // uses the opposite diagonal. Keep both passes biased identically.
+                if (side === T.BackSide)
+                  depth.polygonOffsetUnits = color.polygonOffsetUnits = 9;
+                terrainMaterials.set(key, (material = { style, color, depth }));
+              }
+              const mesh = new T.Mesh(geo, material.color);
+              mesh.renderOrder = -1;
+              const depthMesh = new T.Mesh(geo, material.depth);
+              depthMesh.renderOrder = -2;
+              depthMesh.position.set(
+                tileStart(item.tile.x),
+                0,
+                tileStart(item.tile.z),
+              );
+              surfaceDepth.add(depthMesh);
+              mesh.position.set(
+                tileStart(item.tile.x),
+                0,
+                tileStart(item.tile.z),
+              );
+              surface.add(mesh);
+            }
           }
         }
       }
@@ -511,9 +535,8 @@ export function scene(
       surfaceDepth.visible = surface.visible;
       el.dataset.terrain = String(surface.visible ? land.tiles.length : 0);
       el.dataset.terrainVertices = String(
-        surface.children.reduce(
-          (sum, mesh) =>
-            sum + (mesh as T.Mesh).geometry.getAttribute("position").count,
+        [...terrainGeometry].reduce(
+          (sum, geo) => sum + geo.getAttribute("position").count,
           0,
         ),
       );
@@ -851,8 +874,8 @@ export function scene(
         m.dispose();
       }
       freeTerrain();
+      for (const map of terrainTextures.values()) map.dispose();
       for (const { color, depth } of terrainMaterials.values()) {
-        color.map?.dispose();
         color.dispose();
         depth.dispose();
       }
